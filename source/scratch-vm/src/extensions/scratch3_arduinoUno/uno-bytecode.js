@@ -87,6 +87,19 @@ const compileBytecode = program => {
         switch (s.t) {
         case 'dwrite': ex(s.pin); ex(s.val); emit(OP.DWRITE); break;
         case 'pwm': ex(s.pin); ex(s.val); emit(OP.PWM); break;
+        case 'rgb':
+            s.pins.forEach((p, i) => {
+                ex(p);
+                if (s.anode) {
+                    push(255);
+                    ex(s.vals[i]);
+                    emit(OP.SUB);
+                } else {
+                    ex(s.vals[i]);
+                }
+                emit(OP.PWM);
+            });
+            break;
         case 'servo': ex(s.pin); ex(s.angle); emit(OP.SERVO); break;
         case 'delay': ex(s.ms); emit(OP.DELAY); break;
         case 'print':

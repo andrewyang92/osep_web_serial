@@ -11,6 +11,9 @@ module.exports = {
     digitalWrite: t('set pin [PIN] to [LEVEL]', '腳位 [PIN] 輸出 [LEVEL]', '引脚 [PIN] 输出 [LEVEL]'),
     pwmWrite: t('set brightness of pin [PIN] to [VALUE] (0~255)', '腳位 [PIN] 亮度設為 [VALUE]（0～255）',
         '引脚 [PIN] 亮度设为 [VALUE]（0～255）'),
+    rgbLed: t('RGB LED pins R [RPIN] G [GPIN] B [BPIN] color R [R] G [G] B [B] (0~255) [TYPE]',
+        'RGB 燈 腳位 紅 [RPIN] 綠 [GPIN] 藍 [BPIN] 顏色 紅 [R] 綠 [G] 藍 [B]（0～255） [TYPE]',
+        'RGB 灯 引脚 红 [RPIN] 绿 [GPIN] 蓝 [BPIN] 颜色 红 [R] 绿 [G] 蓝 [B]（0～255） [TYPE]'),
     waitMs: t('wait [MS] milliseconds', '等待 [MS] 毫秒', '等待 [MS] 毫秒'),
     buttonPressed: t('button on pin [PIN] pressed? wiring [MODE]', '按鈕 [PIN] 被按下？ 接法 [MODE]',
         '按钮 [PIN] 被按下？ 接法 [MODE]'),
@@ -29,6 +32,8 @@ module.exports = {
     // 選單
     high: t('high', '高', '高'),
     low: t('low', '低', '低'),
+    anode: t('common anode (V to 5V)', '共陽極（V 接 5V）', '共阳极（V 接 5V）'),
+    cathode: t('common cathode (- to GND)', '共陰極（- 接 GND）', '共阴极（- 接 GND）'),
     pullup: t('to GND (built-in pull-up)', '接 GND（內建上拉）', '接 GND（内置上拉）'),
     module: t('button module (pressed = high)', '按鈕模組（按下是高）', '按钮模块（按下是高）'),
 

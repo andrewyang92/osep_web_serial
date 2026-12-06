@@ -235,6 +235,13 @@ const buildIR = targets => {
         case EXT + '_digitalWrite':
             return {t: 'dwrite', pin: num(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
         case EXT + '_pwmWrite': return {t: 'pwm', pin: menuNum(b, 'PIN'), val: num(b, 'VALUE'), id};
+        case EXT + '_rgbLed': {
+            // 共陽極（V 接 5V）：輸出低才亮，所以送 255 減去亮度
+            const m = inputOf(b, 'TYPE');
+            const anode = !(m && 'lit' in m && String(m.lit) === 'cathode');
+            return {t: 'rgb', pins: ['RPIN', 'GPIN', 'BPIN'].map(k => menuNum(b, k)),
+                vals: ['R', 'G', 'B'].map(k => num(b, k)), anode, id};
+        }
         case EXT + '_waitMs': return {t: 'delay', ms: num(b, 'MS'), id};
         case EXT + '_servoWrite': {
             const pin = num(b, 'PIN');

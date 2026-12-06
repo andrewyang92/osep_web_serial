@@ -192,6 +192,15 @@ class Scratch3ArduinoUno {
                     PIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '9'},
                     VALUE: {type: ArgumentType.NUMBER, defaultValue: 128}
                 }},
+                {opcode: 'rgbLed', blockType: BlockType.COMMAND, text: t('rgbLed'), arguments: {
+                    RPIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '3'},
+                    GPIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '5'},
+                    BPIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '6'},
+                    R: {type: ArgumentType.NUMBER, defaultValue: 255},
+                    G: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    B: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    TYPE: {type: ArgumentType.STRING, menu: 'rgbTypes', defaultValue: 'anode'}
+                }},
                 {opcode: 'waitMs', blockType: BlockType.COMMAND, text: t('waitMs'), arguments: {
                     MS: {type: ArgumentType.NUMBER, defaultValue: 500}
                 }},
@@ -229,6 +238,8 @@ class Scratch3ArduinoUno {
                     {text: t('high'), value: 'HIGH'}, {text: t('low'), value: 'LOW'}]},
                 pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
+                rgbTypes: {acceptReporters: false, items: [
+                    {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},
                 buttonModes: {acceptReporters: false, items: [
                     {text: t('pullup'), value: 'pullup'}, {text: t('module'), value: 'module'}]}
             }
@@ -252,6 +263,10 @@ class Scratch3ArduinoUno {
     }
 
     pwmWrite () {
+        this._hwOnly();
+    }
+
+    rgbLed () {
         this._hwOnly();
     }
 

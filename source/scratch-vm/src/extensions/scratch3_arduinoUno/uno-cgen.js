@@ -21,14 +21,18 @@ const COMMENTS = {
         head2: 'You can paste it into the Arduino IDE (board: Arduino Uno).',
         once: 'The program runs once and then stops here.',
         stop: 'stop all',
-        empty: '(no blocks under "when Arduino starts")'
+        empty: '(no blocks under "when Arduino starts")',
+        rgbAnode: 'RGB LED, common anode: LOW is on, so write 255 minus the brightness',
+        rgbCathode: 'RGB LED, common cathode'
     },
     'zh-tw': {
         head: '這段程式由 OSEP Scratch「Arduino Uno 燒錄」擴充功能從積木產生。',
         head2: '可以貼到 Arduino IDE 燒錄（開發板選 Arduino Uno）。',
         once: '程式執行一次就停在這裡。',
         stop: '停止全部',
-        empty: '（「當 Arduino 開機」下面還沒有積木）'
+        empty: '（「當 Arduino 開機」下面還沒有積木）',
+        rgbAnode: 'RGB 燈（共陽極）：輸出低才亮，所以送出 255 減去亮度',
+        rgbCathode: 'RGB 燈（共陰極）'
     }
 };
 
@@ -83,6 +87,10 @@ const generateC = (program, lang) => {
     const walkS = list => list.forEach(s => {
         if (s.t === 'dwrite') notePin(s.pin, 'OUTPUT');
         if (s.t === 'pwm') notePin(s.pin, 'OUTPUT');
+        if (s.t === 'rgb') {
+            s.pins.forEach(p => notePin(p, 'OUTPUT'));
+            s.pins.concat(s.vals).forEach(walkE);
+        }
         ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle'].forEach(k => s[k] && walkE(s[k]));
         if (s.parts) s.parts.forEach(p => p.e && walkE(p.e));
         ['body', 'then', 'els'].forEach(k => s[k] && walkS(s[k]));
@@ -173,6 +181,18 @@ const generateC = (program, lang) => {
                 const v = s.val.t === 'num' ? String(Math.max(0, Math.min(255, Math.trunc(s.val.v)))) :
                     'constrain((int)(' + ex(s.val, 0) + '), 0, 255)';
                 out.push(pad + 'analogWrite(' + pinText(s.pin) + ', ' + v + ');');
+                break;
+            }
+            case 'rgb': {
+                out.push(pad + '// ' + (s.anode ? L.rgbAnode : L.rgbCathode));
+                s.pins.forEach((p, i) => {
+                    const e = s.vals[i];
+                    let v;
+                    if (e.t === 'num') v = String(Math.max(0, Math.min(255, Math.trunc(s.anode ? 255 - e.v : e.v))));
+                    else if (s.anode) v = 'constrain((int)(255 - ' + ex(e, 6) + '), 0, 255)';
+                    else v = 'constrain((int)(' + ex(e, 0) + '), 0, 255)';
+                    out.push(pad + 'analogWrite(' + pinText(p) + ', ' + v + ');');
+                });
                 break;
             }
             case 'servo': {

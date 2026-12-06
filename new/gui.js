@@ -90231,6 +90231,15 @@ class Scratch3ArduinoUno {
                     PIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '9'},
                     VALUE: {type: ArgumentType.NUMBER, defaultValue: 128}
                 }},
+                {opcode: 'rgbLed', blockType: BlockType.COMMAND, text: t('rgbLed'), arguments: {
+                    RPIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '3'},
+                    GPIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '5'},
+                    BPIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '6'},
+                    R: {type: ArgumentType.NUMBER, defaultValue: 255},
+                    G: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    B: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    TYPE: {type: ArgumentType.STRING, menu: 'rgbTypes', defaultValue: 'anode'}
+                }},
                 {opcode: 'waitMs', blockType: BlockType.COMMAND, text: t('waitMs'), arguments: {
                     MS: {type: ArgumentType.NUMBER, defaultValue: 500}
                 }},
@@ -90268,6 +90277,8 @@ class Scratch3ArduinoUno {
                     {text: t('high'), value: 'HIGH'}, {text: t('low'), value: 'LOW'}]},
                 pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
+                rgbTypes: {acceptReporters: false, items: [
+                    {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},
                 buttonModes: {acceptReporters: false, items: [
                     {text: t('pullup'), value: 'pullup'}, {text: t('module'), value: 'module'}]}
             }
@@ -90291,6 +90302,10 @@ class Scratch3ArduinoUno {
     }
 
     pwmWrite () {
+        this._hwOnly();
+    }
+
+    rgbLed () {
         this._hwOnly();
     }
 
@@ -90660,6 +90675,13 @@ const buildIR = targets => {
         case EXT + '_digitalWrite':
             return {t: 'dwrite', pin: num(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
         case EXT + '_pwmWrite': return {t: 'pwm', pin: menuNum(b, 'PIN'), val: num(b, 'VALUE'), id};
+        case EXT + '_rgbLed': {
+            // 共陽極（V 接 5V）：輸出低才亮，所以送 255 減去亮度
+            const m = inputOf(b, 'TYPE');
+            const anode = !(m && 'lit' in m && String(m.lit) === 'cathode');
+            return {t: 'rgb', pins: ['RPIN', 'GPIN', 'BPIN'].map(k => menuNum(b, k)),
+                vals: ['R', 'G', 'B'].map(k => num(b, k)), anode, id};
+        }
         case EXT + '_waitMs': return {t: 'delay', ms: num(b, 'MS'), id};
         case EXT + '_servoWrite': {
             const pin = num(b, 'PIN');
@@ -90723,14 +90745,18 @@ const COMMENTS = {
         head2: 'You can paste it into the Arduino IDE (board: Arduino Uno).',
         once: 'The program runs once and then stops here.',
         stop: 'stop all',
-        empty: '(no blocks under "when Arduino starts")'
+        empty: '(no blocks under "when Arduino starts")',
+        rgbAnode: 'RGB LED, common anode: LOW is on, so write 255 minus the brightness',
+        rgbCathode: 'RGB LED, common cathode'
     },
     'zh-tw': {
         head: '這段程式由 OSEP Scratch「Arduino Uno 燒錄」擴充功能從積木產生。',
         head2: '可以貼到 Arduino IDE 燒錄（開發板選 Arduino Uno）。',
         once: '程式執行一次就停在這裡。',
         stop: '停止全部',
-        empty: '（「當 Arduino 開機」下面還沒有積木）'
+        empty: '（「當 Arduino 開機」下面還沒有積木）',
+        rgbAnode: 'RGB 燈（共陽極）：輸出低才亮，所以送出 255 減去亮度',
+        rgbCathode: 'RGB 燈（共陰極）'
     }
 };
 
@@ -90785,6 +90811,10 @@ const generateC = (program, lang) => {
     const walkS = list => list.forEach(s => {
         if (s.t === 'dwrite') notePin(s.pin, 'OUTPUT');
         if (s.t === 'pwm') notePin(s.pin, 'OUTPUT');
+        if (s.t === 'rgb') {
+            s.pins.forEach(p => notePin(p, 'OUTPUT'));
+            s.pins.concat(s.vals).forEach(walkE);
+        }
         ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle'].forEach(k => s[k] && walkE(s[k]));
         if (s.parts) s.parts.forEach(p => p.e && walkE(p.e));
         ['body', 'then', 'els'].forEach(k => s[k] && walkS(s[k]));
@@ -90875,6 +90905,18 @@ const generateC = (program, lang) => {
                 const v = s.val.t === 'num' ? String(Math.max(0, Math.min(255, Math.trunc(s.val.v)))) :
                     'constrain((int)(' + ex(s.val, 0) + '), 0, 255)';
                 out.push(pad + 'analogWrite(' + pinText(s.pin) + ', ' + v + ');');
+                break;
+            }
+            case 'rgb': {
+                out.push(pad + '// ' + (s.anode ? L.rgbAnode : L.rgbCathode));
+                s.pins.forEach((p, i) => {
+                    const e = s.vals[i];
+                    let v;
+                    if (e.t === 'num') v = String(Math.max(0, Math.min(255, Math.trunc(s.anode ? 255 - e.v : e.v))));
+                    else if (s.anode) v = 'constrain((int)(255 - ' + ex(e, 6) + '), 0, 255)';
+                    else v = 'constrain((int)(' + ex(e, 0) + '), 0, 255)';
+                    out.push(pad + 'analogWrite(' + pinText(p) + ', ' + v + ');');
+                });
                 break;
             }
             case 'servo': {
@@ -91179,6 +91221,19 @@ const compileBytecode = program => {
         switch (s.t) {
         case 'dwrite': ex(s.pin); ex(s.val); emit(OP.DWRITE); break;
         case 'pwm': ex(s.pin); ex(s.val); emit(OP.PWM); break;
+        case 'rgb':
+            s.pins.forEach((p, i) => {
+                ex(p);
+                if (s.anode) {
+                    push(255);
+                    ex(s.vals[i]);
+                    emit(OP.SUB);
+                } else {
+                    ex(s.vals[i]);
+                }
+                emit(OP.PWM);
+            });
+            break;
         case 'servo': ex(s.pin); ex(s.angle); emit(OP.SERVO); break;
         case 'delay': ex(s.ms); emit(OP.DELAY); break;
         case 'print':
@@ -92438,6 +92493,9 @@ module.exports = {
     digitalWrite: t('set pin [PIN] to [LEVEL]', '腳位 [PIN] 輸出 [LEVEL]', '引脚 [PIN] 输出 [LEVEL]'),
     pwmWrite: t('set brightness of pin [PIN] to [VALUE] (0~255)', '腳位 [PIN] 亮度設為 [VALUE]（0～255）',
         '引脚 [PIN] 亮度设为 [VALUE]（0～255）'),
+    rgbLed: t('RGB LED pins R [RPIN] G [GPIN] B [BPIN] color R [R] G [G] B [B] (0~255) [TYPE]',
+        'RGB 燈 腳位 紅 [RPIN] 綠 [GPIN] 藍 [BPIN] 顏色 紅 [R] 綠 [G] 藍 [B]（0～255） [TYPE]',
+        'RGB 灯 引脚 红 [RPIN] 绿 [GPIN] 蓝 [BPIN] 颜色 红 [R] 绿 [G] 蓝 [B]（0～255） [TYPE]'),
     waitMs: t('wait [MS] milliseconds', '等待 [MS] 毫秒', '等待 [MS] 毫秒'),
     buttonPressed: t('button on pin [PIN] pressed? wiring [MODE]', '按鈕 [PIN] 被按下？ 接法 [MODE]',
         '按钮 [PIN] 被按下？ 接法 [MODE]'),
@@ -92456,6 +92514,8 @@ module.exports = {
     // 選單
     high: t('high', '高', '高'),
     low: t('low', '低', '低'),
+    anode: t('common anode (V to 5V)', '共陽極（V 接 5V）', '共阳极（V 接 5V）'),
+    cathode: t('common cathode (- to GND)', '共陰極（- 接 GND）', '共阴极（- 接 GND）'),
     pullup: t('to GND (built-in pull-up)', '接 GND（內建上拉）', '接 GND（内置上拉）'),
     module: t('button module (pressed = high)', '按鈕模組（按下是高）', '按钮模块（按下是高）'),
 
