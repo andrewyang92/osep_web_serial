@@ -90365,6 +90365,9 @@ const EXT_ID = 'arduinoUno';
 
 let theLocale = 'en';
 
+/** 音符的頻率（Hz），名稱在 translation.js 的 noteNames */
+const NOTE_HZ = [196, 220, 247, 262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+
 class Scratch3ArduinoUno {
     /**
      * @param {Runtime} runtime
@@ -90542,6 +90545,62 @@ class Scratch3ArduinoUno {
                     ECHO: {type: ArgumentType.NUMBER, defaultValue: 11}
                 }},
                 '---',
+                {opcode: 'buzzerPlay', blockType: BlockType.COMMAND, text: t('buzzerPlay'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    FREQ: {type: ArgumentType.NUMBER, defaultValue: 262},
+                    MS: {type: ArgumentType.NUMBER, defaultValue: 500}
+                }},
+                {opcode: 'buzzerStart', blockType: BlockType.COMMAND, text: t('buzzerStart'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    FREQ: {type: ArgumentType.NUMBER, defaultValue: 440}
+                }},
+                {opcode: 'buzzerStop', blockType: BlockType.COMMAND, text: t('buzzerStop'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8}
+                }},
+                {opcode: 'note', blockType: BlockType.REPORTER, text: t('note'), arguments: {
+                    NOTE: {type: ArgumentType.STRING, menu: 'notes', defaultValue: '262'}
+                }},
+                '---',
+                {opcode: 'neoSetup', blockType: BlockType.COMMAND, text: t('neoSetup'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 7},
+                    COUNT: {type: ArgumentType.NUMBER, defaultValue: 8}
+                }},
+                {opcode: 'neoPixel', blockType: BlockType.COMMAND, text: t('neoPixel'), arguments: {
+                    N: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    R: {type: ArgumentType.NUMBER, defaultValue: 255},
+                    G: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    B: {type: ArgumentType.NUMBER, defaultValue: 0}
+                }},
+                {opcode: 'neoFill', blockType: BlockType.COMMAND, text: t('neoFill'), arguments: {
+                    R: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    G: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    B: {type: ArgumentType.NUMBER, defaultValue: 255}
+                }},
+                {opcode: 'neoClear', blockType: BlockType.COMMAND, text: t('neoClear')},
+                {opcode: 'neoBrightness', blockType: BlockType.COMMAND, text: t('neoBrightness'), arguments: {
+                    B: {type: ArgumentType.NUMBER, defaultValue: 50}
+                }},
+                '---',
+                {opcode: 'dhtTemp', blockType: BlockType.REPORTER, text: t('dhtTemp'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                }},
+                {opcode: 'dhtHum', blockType: BlockType.REPORTER, text: t('dhtHum'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                }},
+                '---',
+                {opcode: 'lcdSetup', blockType: BlockType.COMMAND, text: t('lcdSetup'), arguments: {
+                    ADDR: {type: ArgumentType.STRING, menu: 'lcdAddrs', defaultValue: '0x27'}
+                }},
+                {opcode: 'lcdPrint', blockType: BlockType.COMMAND, text: t('lcdPrint'), arguments: {
+                    ROW: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    COL: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    TEXT: {type: ArgumentType.STRING, defaultValue: 'Hello'}
+                }},
+                {opcode: 'lcdClear', blockType: BlockType.COMMAND, text: t('lcdClear')},
+                {opcode: 'lcdBacklight', blockType: BlockType.COMMAND, text: t('lcdBacklight'), arguments: {
+                    ONOFF: {type: ArgumentType.STRING, menu: 'onOff', defaultValue: 'on'}
+                }},
+                '---',
                 {opcode: 'serialPrint', blockType: BlockType.COMMAND, text: t('serialPrint'), arguments: {
                     TEXT: {type: ArgumentType.STRING, defaultValue: t('defText')}
                 }},
@@ -90557,6 +90616,11 @@ class Scratch3ArduinoUno {
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
                 rgbTypes: {acceptReporters: false, items: [
                     {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},
+                notes: {acceptReporters: false, items: t('noteNames').split(',')
+                    .map((name, i) => ({text: name + ' (' + NOTE_HZ[i] + ')', value: String(NOTE_HZ[i])}))
+                    .concat([{text: t('rest') + ' (0)', value: '0'}])},
+                lcdAddrs: {acceptReporters: false, items: ['0x27', '0x3F']},
+                onOff: {acceptReporters: false, items: [{text: t('on'), value: 'on'}, {text: t('off'), value: 'off'}]},
                 buttonModes: {acceptReporters: false, items: [
                     {text: t('pullup'), value: 'pullup'}, {text: t('module'), value: 'module'}]}
             }
@@ -90617,6 +90681,70 @@ class Scratch3ArduinoUno {
     ultrasonic () {
         this._hwOnly();
         return 0;
+    }
+
+    buzzerPlay () {
+        this._hwOnly();
+    }
+
+    buzzerStart () {
+        this._hwOnly();
+    }
+
+    buzzerStop () {
+        this._hwOnly();
+    }
+
+    /** 音符的頻率：在瀏覽器也能用（是固定的數字） */
+    note (args) {
+        const hz = Number(args.NOTE);
+        return isNaN(hz) ? 0 : hz;
+    }
+
+    neoSetup () {
+        this._hwOnly();
+    }
+
+    neoPixel () {
+        this._hwOnly();
+    }
+
+    neoFill () {
+        this._hwOnly();
+    }
+
+    neoClear () {
+        this._hwOnly();
+    }
+
+    neoBrightness () {
+        this._hwOnly();
+    }
+
+    dhtTemp () {
+        this._hwOnly();
+        return 0;
+    }
+
+    dhtHum () {
+        this._hwOnly();
+        return 0;
+    }
+
+    lcdSetup () {
+        this._hwOnly();
+    }
+
+    lcdPrint () {
+        this._hwOnly();
+    }
+
+    lcdClear () {
+        this._hwOnly();
+    }
+
+    lcdBacklight () {
+        this._hwOnly();
     }
 
     showCode () {
@@ -90730,6 +90858,8 @@ module.exports = Scratch3ArduinoUno;
 const EXT = 'arduinoUno';
 const HAT = EXT + '_whenStart';
 
+const NEO_MAX = 100; // 和韌體的 NEO_MAX 一樣
+
 const MATHOPS = ['abs', 'floor', 'ceiling', 'sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log',
     'e ^', '10 ^'];
 
@@ -90778,7 +90908,10 @@ const buildIR = targets => {
     const blocks = target.blocks;
     const vars = [];
     const varIndex = {};
-    const uses = {servo: {}, print: false, random: false, ultra: false, mod: false, sin: false, cos: false};
+    const uses = {servo: {}, print: false, random: false, ultra: false, mod: false, sin: false, cos: false,
+        neo: null, dht: {}, lcd: false, lcdAddr: 0x27};
+    const neoUses = [];
+    let lcdAddrSet = false;
 
     const err = (key, blockId, info) => {
         errors.push(new CompileError(key, blockId, info));
@@ -90879,6 +91012,19 @@ const buildIR = targets => {
             return {t: 'button', pin: num(b, 'PIN'), mode};
         }
         case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: num(b, 'TRIG'), echo: num(b, 'ECHO')};
+        case EXT + '_dhtTemp':
+        case EXT + '_dhtHum': {
+            const pin = num(b, 'PIN');
+            if (pin.t !== 'num') return err('errDhtPin', id);
+            const p = Math.round(pin.v);
+            if (p < 2 || p > 19) return err('errPin', id, String(p));
+            uses.dht[p] = true;
+            return {t: 'dht', pin: p, kind: op === EXT + '_dhtHum' ? 1 : 0};
+        }
+        case EXT + '_note': {
+            const m = inputOf(b, 'NOTE');
+            return {t: 'num', v: m && 'lit' in m ? toNumber(m.lit) : 0};
+        }
         default:
             return err('errBlock', id, op);
         }
@@ -90970,6 +91116,53 @@ const buildIR = targets => {
             return {t: 'servo', pin: {t: 'num', v: p}, angle: num(b, 'ANGLE'), id};
         }
         case EXT + '_serialPrint': uses.print = true; return {t: 'print', parts: printParts(b, 'TEXT', []), id};
+        case EXT + '_buzzerPlay': return {t: 'tone', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), ms: num(b, 'MS'), id};
+        case EXT + '_buzzerStart': return {t: 'toneOn', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), id};
+        case EXT + '_buzzerStop': return {t: 'toneOff', pin: num(b, 'PIN'), id};
+        case EXT + '_neoSetup': {
+            // 燈條是「設定」：程式一開始就準備好（和 Arduino 的全域物件一樣），積木本身不產生動作
+            const pin = num(b, 'PIN');
+            const count = num(b, 'COUNT');
+            if (pin.t !== 'num' || count.t !== 'num') return err('errNeoPin', id) && null;
+            const p = Math.round(pin.v);
+            const n = Math.round(count.v);
+            if (p < 2 || p > 19) return err('errPin', id, String(p)) && null;
+            if (n < 1 || n > NEO_MAX) return err('errNeoCount', id, String(NEO_MAX)) && null;
+            if (uses.neo && (uses.neo.pin !== p || uses.neo.count !== n)) return err('errNeoMulti', id) && null;
+            uses.neo = {pin: p, count: n};
+            return null;
+        }
+        case EXT + '_neoPixel':
+            neoUses.push(id);
+            return {t: 'neoPixel', n: num(b, 'N'), r: num(b, 'R'), g: num(b, 'G'), b: num(b, 'B'), id};
+        case EXT + '_neoFill':
+            neoUses.push(id);
+            return {t: 'neoFill', r: num(b, 'R'), g: num(b, 'G'), b: num(b, 'B'), id};
+        case EXT + '_neoClear': neoUses.push(id); return {t: 'neoClear', id};
+        case EXT + '_neoBrightness': neoUses.push(id); return {t: 'neoBright', v: num(b, 'B'), id};
+        case EXT + '_lcdSetup': {
+            const m = inputOf(b, 'ADDR');
+            const addr = parseInt(m && 'lit' in m ? String(m.lit) : '0x27', 16) || 0x27;
+            if (lcdAddrSet && uses.lcdAddr !== addr) return err('errLcdMulti', id) && null;
+            lcdAddrSet = true;
+            uses.lcdAddr = addr;
+            uses.lcd = true;
+            return null;
+        }
+        case EXT + '_lcdPrint': {
+            uses.lcd = true;
+            const parts = printParts(b, 'TEXT', []);
+            parts.forEach(p => {
+                if ('s' in p && /[^\x20-\x7E]/.test(p.s)) err('errLcdText', id, p.s);
+            });
+            return {t: 'lcdPrint', row: num(b, 'ROW'), col: num(b, 'COL'), parts, id};
+        }
+        case EXT + '_lcdClear': uses.lcd = true; return {t: 'lcdClear', id};
+        case EXT + '_lcdBacklight': {
+            uses.lcd = true;
+            const m = inputOf(b, 'ONOFF');
+            return {t: 'lcdLight', on: m && 'lit' in m && String(m.lit) === 'off' ? 0 : 1, id};
+        }
         // 這些積木在瀏覽器執行（燒錄、顯示程式碼），不屬於 Arduino 程式
         case EXT + '_upload':
         case EXT + '_showCode':
@@ -90983,6 +91176,7 @@ const buildIR = targets => {
 
     const hat = blocks[hatId];
     const body = stmts(hat.next, 0);
+    if (!uses.neo && neoUses.length) err('errNeoNoSetup', neoUses[0]);
     return {program: {vars, body, uses, targetName: target.name}, errors};
 };
 
@@ -90991,7 +91185,7 @@ const targetsFromRuntime = runtime => (runtime.targets || [])
     .filter(t => t.isOriginal)
     .map(t => ({name: t.getName ? t.getName() : '', blocks: t.blocks._blocks, variables: t.variables}));
 
-module.exports = {buildIR, targetsFromRuntime, toNumber, CompileError, HAT, EXT, MATHOPS};
+module.exports = {buildIR, targetsFromRuntime, toNumber, CompileError, HAT, EXT, MATHOPS, NEO_MAX};
 
 
 /***/ },
@@ -91015,7 +91209,9 @@ const C_RESERVED = ('auto break case char const continue default do double else 
     'setup loop delay digitalWrite digitalRead analogWrite analogRead pinMode Serial HIGH LOW INPUT OUTPUT ' +
     'INPUT_PULLUP PI min max abs round sq constrain map random randomSeed millis micros tone noTone Servo String ' +
     'byte word boolean radians degrees sin cos tan sqrt pow exp log floor ceil fabs A0 A1 A2 A3 A4 A5 ' +
-    'printNumber readUltrasonic servoWrite randomBetween scratchMod scratchSin scratchCos').split(' ');
+    'printNumber readUltrasonic servoWrite randomBetween scratchMod scratchSin scratchCos ' +
+    'Print Wire DHT DHT11 strip lcd color255 neoPixel neoFill buzzerTone buzzerPlay lcdAt ' +
+    'Adafruit_NeoPixel LiquidCrystal_I2C NEO_GRB NEO_KHZ800').split(' ');
 
 const COMMENTS = {
     'en': {
@@ -91062,7 +91258,7 @@ const generateC = (program, lang) => {
     program.vars.forEach((v, i) => {
         let n = v.name;
         if (!/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(n) || C_RESERVED.indexOf(n) >= 0 || taken[n] ||
-            /^(v|servo)\d+$/.test(n)) {
+            /^(v|servo|dht)\d+$/.test(n)) {
             n = 'v' + (i + 1);
         }
         taken[n] = true;
@@ -91093,7 +91289,9 @@ const generateC = (program, lang) => {
             s.pins.forEach(p => notePin(p, 'OUTPUT'));
             s.pins.concat(s.vals).forEach(walkE);
         }
-        ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle'].forEach(k => s[k] && walkE(s[k]));
+        ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle', 'hz', 'r', 'g', 'b', 'v', 'row', 'col'].forEach(k => {
+            if (s[k] && typeof s[k] === 'object') walkE(s[k]);
+        });
         if (s.parts) s.parts.forEach(p => p.e && walkE(p.e));
         ['body', 'then', 'els'].forEach(k => s[k] && walkS(s[k]));
     });
@@ -91162,6 +91360,7 @@ const generateC = (program, lang) => {
             return ctx > 3 ? '(' + s + ')' : s;
         }
         case 'ultra': return 'readUltrasonic(' + pinText(e.trig) + ', ' + pinText(e.echo) + ')';
+        case 'dht': return 'dht' + e.pin + (e.kind ? '.readHumidity()' : '.readTemperature()');
         }
         return '0';
     };
@@ -91218,12 +91417,48 @@ const generateC = (program, lang) => {
                         const fn = lastStr && i === parts.length - 1 ? 'println' : 'print';
                         out.push(pad + 'Serial.' + fn + '(' + quote(p.s) + ');');
                     } else {
-                        out.push(pad + 'printNumber(' + ex(p.e, 0) + ');');
+                        out.push(pad + 'printNumber(Serial, ' + ex(p.e, 0) + ');');
                     }
                 });
                 if (!lastStr) out.push(pad + 'Serial.println();');
                 break;
             }
+            case 'tone':
+                out.push(pad + 'buzzerPlay(' + pinText(s.pin) + ', ' + ex(s.hz, 0) + ', ' + ex(s.ms, 0) + ');');
+                break;
+            case 'toneOn':
+                out.push(pad + 'buzzerTone(' + pinText(s.pin) + ', ' + ex(s.hz, 0) + ');');
+                break;
+            case 'toneOff':
+                out.push(pad + 'noTone(' + pinText(s.pin) + ');');
+                break;
+            case 'neoPixel':
+                out.push(pad + 'neoPixel(' + [s.n, s.r, s.g, s.b].map(e => ex(e, 0)).join(', ') + ');');
+                break;
+            case 'neoFill':
+                out.push(pad + 'neoFill(' + [s.r, s.g, s.b].map(e => ex(e, 0)).join(', ') + ');');
+                break;
+            case 'neoClear':
+                out.push(pad + 'strip.clear();');
+                out.push(pad + 'strip.show();');
+                break;
+            case 'neoBright':
+                out.push(pad + 'strip.setBrightness(color255(' + ex(s.v, 0) + '));');
+                out.push(pad + 'strip.show();');
+                break;
+            case 'lcdPrint':
+                out.push(pad + 'lcdAt(' + ex(s.row, 0) + ', ' + ex(s.col, 0) + ');');
+                s.parts.forEach(p => {
+                    if ('s' in p) out.push(pad + 'lcd.print(' + quote(p.s) + ');');
+                    else out.push(pad + 'printNumber(lcd, ' + ex(p.e, 0) + ');');
+                });
+                break;
+            case 'lcdClear':
+                out.push(pad + 'lcd.clear();');
+                break;
+            case 'lcdLight':
+                out.push(pad + (s.on ? 'lcd.backlight();' : 'lcd.noBacklight();'));
+                break;
             case 'set':
                 if (s.change && s.e.b.t === 'num' && s.e.b.v === 1) out.push(pad + varNames[s.v] + ' += 1;');
                 else if (s.change) out.push(pad + varNames[s.v] + ' += ' + ex(s.e.b, 0) + ';');
@@ -91290,43 +91525,61 @@ const generateC = (program, lang) => {
     lines.push('// ' + L.head2);
     lines.push('');
     const servoPins = Object.keys(uses.servo).map(Number).sort((a, b) => a - b);
-    if (servoPins.length) {
-        lines.push('#include <Servo.h>');
+    const dhtPins = Object.keys(uses.dht || {}).map(Number).sort((a, b) => a - b);
+    const used = {};
+    const findUsed = list => list.forEach(x => {
+        used[x.t] = true;
+        ['body', 'then', 'els'].forEach(k => x[k] && findUsed(x[k]));
+    });
+    findUsed(program.body);
+    const includes = [];
+    if (servoPins.length) includes.push('#include <Servo.h>');
+    if (uses.neo) includes.push('#include <Adafruit_NeoPixel.h>  // 程式庫管理員搜尋「Adafruit NeoPixel」');
+    if (dhtPins.length) includes.push('#include <DHT.h>  // 程式庫管理員搜尋「DHT sensor library」（Adafruit）');
+    if (uses.lcd) {
+        includes.push('#include <Wire.h>');
+        includes.push('#include <LiquidCrystal_I2C.h>  // 程式庫管理員搜尋「LiquidCrystal I2C」');
+    }
+    if (includes.length) {
+        lines.push(...includes);
         lines.push('');
     }
     program.vars.forEach((v, i) => {
         lines.push('float ' + varNames[i] + ' = 0;' + (varNames[i] !== v.name ? '  // ' + v.name : ''));
     });
     servoPins.forEach(p => lines.push('Servo servo' + p + ';'));
-    if (program.vars.length || servoPins.length) lines.push('');
+    if (uses.neo) lines.push('Adafruit_NeoPixel strip(' + uses.neo.count + ', ' + uses.neo.pin + ', NEO_GRB + NEO_KHZ800);');
+    dhtPins.forEach(p => lines.push('DHT dht' + p + '(' + p + ', DHT11);'));
+    if (uses.lcd) lines.push('LiquidCrystal_I2C lcd(0x' + (uses.lcdAddr || 0x27).toString(16).toUpperCase() + ', 16, 2);');
+    if (program.vars.length || servoPins.length || uses.neo || dhtPins.length || uses.lcd) lines.push('');
 
     // 輔助函式（只放用到的）
     const helpers = [];
     let printNum = false;
     const findNum = list => list.forEach(x => {
-        if (x.t === 'print' && x.parts.some(p => p.e)) printNum = true;
+        if ((x.t === 'print' || x.t === 'lcdPrint') && x.parts.some(p => p.e)) printNum = true;
         ['body', 'then', 'els'].forEach(k => x[k] && findNum(x[k]));
     });
     findNum(program.body);
     if (printNum) {
         helpers.push(
             '// 印出數字：整數不帶小數點，其他最多 4 位小數（和 Scratch 一樣）',
-            'void printNumber(float x) {',
-            '  if (isnan(x)) { Serial.print("NaN"); return; }',
-            '  if (x < 0) { Serial.print("-"); x = -x; }',
-            '  if (isinf(x) || x >= 4.0e9) { Serial.print("Infinity"); return; }',
+            'void printNumber(Print &out, float x) {',
+            '  if (isnan(x)) { out.print("NaN"); return; }',
+            '  if (x < 0) { out.print("-"); x = -x; }',
+            '  if (isinf(x) || x >= 4.0e9) { out.print("Infinity"); return; }',
             '  unsigned long ip = (unsigned long)x;',
             '  unsigned long fr = (unsigned long)((x - (float)ip) * 10000.0 + 0.5);',
             '  if (fr >= 10000) { ip++; fr -= 10000; }',
-            '  Serial.print(ip);',
+            '  out.print(ip);',
             '  if (fr == 0) return;',
             '  char d[5];',
             '  for (int i = 3; i >= 0; i--) { d[i] = \'0\' + fr % 10; fr /= 10; }',
             '  int n = 4;',
             '  while (n > 0 && d[n - 1] == \'0\') n--;',
             '  d[n] = 0;',
-            '  Serial.print(".");',
-            '  Serial.print(d);',
+            '  out.print(".");',
+            '  out.print(d);',
             '}',
             '');
     }
@@ -91335,6 +91588,57 @@ const generateC = (program, lang) => {
             'void servoWrite(Servo &s, int pin, float angle) {',
             '  if (!s.attached()) s.attach(pin);',
             '  s.write(constrain((int)angle, 0, 180));',
+            '}',
+            '');
+    }
+    if (used.tone || used.toneOn) {
+        helpers.push(
+            '// 蜂鳴器：頻率小於 31 Hz 當作休止（停止發聲）',
+            'void buzzerTone(int pin, float hz) {',
+            '  if (!(hz >= 31)) noTone(pin);',
+            '  else tone(pin, hz > 65535 ? 65535 : (unsigned int)hz);',
+            '}',
+            '');
+    }
+    if (used.tone) {
+        helpers.push(
+            'void buzzerPlay(int pin, float hz, float ms) {',
+            '  buzzerTone(pin, hz);',
+            '  if (ms > 0) delay((unsigned long)ms);',
+            '  noTone(pin);',
+            '}',
+            '');
+    }
+    if (uses.neo) {
+        helpers.push(
+            '// 顏色限制在 0～255',
+            'uint8_t color255(float v) {',
+            '  return v <= 0 ? 0 : (v >= 255 ? 255 : (uint8_t)v);',
+            '}',
+            '');
+        if (used.neoPixel) {
+            helpers.push(
+                '// 燈條第 n 顆（從 1 開始）設定顏色並顯示',
+                'void neoPixel(float n, float r, float g, float b) {',
+                '  strip.setPixelColor((long)n - 1, color255(r), color255(g), color255(b));',
+                '  strip.show();',
+                '}',
+                '');
+        }
+        if (used.neoFill) {
+            helpers.push(
+                'void neoFill(float r, float g, float b) {',
+                '  strip.fill(strip.Color(color255(r), color255(g), color255(b)));',
+                '  strip.show();',
+                '}',
+                '');
+        }
+    }
+    if (used.lcdPrint) {
+        helpers.push(
+            '// LCD 游標移到第 row 列（1～2）、第 col 格（1～16）',
+            'void lcdAt(float row, float col) {',
+            '  lcd.setCursor(constrain((int)col, 1, 16) - 1, constrain((int)row, 1, 2) - 1);',
             '}',
             '');
     }
@@ -91386,6 +91690,9 @@ const generateC = (program, lang) => {
     lines.push('void setup() {');
     if (uses.print) lines.push('  Serial.begin(9600);');
     if (uses.random) lines.push('  randomSeed(analogRead(A5));');
+    if (uses.neo) lines.push('  strip.begin();', '  strip.show();');
+    dhtPins.forEach(p => lines.push('  dht' + p + '.begin();'));
+    if (uses.lcd) lines.push('  lcd.init();', '  lcd.backlight();');
     Object.keys(setupMode).map(Number).sort((a, b) => a - b).forEach(p => {
         lines.push('  pinMode(' + p + ', ' + setupMode[p] + ');');
     });
@@ -91415,14 +91722,16 @@ module.exports = {generateC};
 /**
  * 中間表示（uno-ir.js）→ 直譯韌體的指令碼，以及和韌體合成可燒錄的 Intel HEX
  *
- * 指令碼放在快閃記憶體 PROG_ADDR（0x3000）：
+ * 指令碼放在快閃記憶體 PROG_ADDR（0x3800）：
  *   'O' 'S' 'E' 'P'、版本(1)、變數數量(1)、長度(2, LE)、檢查碼(2, LE，所有指令位元組相加)、指令…
  * 指令（和 firmware/osep_uno_fw.c 一致；數字一律是 32 位元 float，堆疊式）：
  *   0x00 HALT、0x01 PUSH f32、0x02 LOAD v、0x03 STORE v、0x04 POP、
  *   0x10 ADD、SUB、MUL、DIV、MOD、NEG、LT、GT、EQ、AND、OR、NOT、RANDOM、ROUND、0x1E MATH k、
  *   0x20 JMP addr16、0x21 JZ addr16（位址從指令開頭算）、
  *   0x30 DELAY、DWRITE、PWM、DREAD、AREAD、BUTTON、SERVO、ULTRA、
- *   0x40 PNUM、0x41 PSTR n 位元組…、0x42 PNL
+ *   0x38 TONE、NOTONE、NEO_SETUP、NEO_PIXEL、NEO_FILL、NEO_CLEAR、NEO_BRIGHT、DHT、
+ *   0x40 PNUM、0x41 PSTR n 位元組…、0x42 PNL、
+ *   0x43 LCD_INIT、LCD_AT、0x45 LCD_STR n 位元組…、LCD_NUM、LCD_CLEAR、LCD_LIGHT
  */
 const fw = __webpack_require__(/*! ./fw-hex */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/fw-hex.js");
 
@@ -91432,7 +91741,10 @@ const OP = {
     AND: 0x19, OR: 0x1A, NOT: 0x1B, RANDOM: 0x1C, ROUND: 0x1D, MATH: 0x1E,
     JMP: 0x20, JZ: 0x21,
     DELAY: 0x30, DWRITE: 0x31, PWM: 0x32, DREAD: 0x33, AREAD: 0x34, BUTTON: 0x35, SERVO: 0x36, ULTRA: 0x37,
-    PNUM: 0x40, PSTR: 0x41, PNL: 0x42
+    TONE: 0x38, NOTONE: 0x39, NEO_SETUP: 0x3A, NEO_PIXEL: 0x3B, NEO_FILL: 0x3C, NEO_CLEAR: 0x3D, NEO_BRIGHT: 0x3E,
+    DHT: 0x3F,
+    PNUM: 0x40, PSTR: 0x41, PNL: 0x42,
+    LCD_INIT: 0x43, LCD_AT: 0x44, LCD_STR: 0x45, LCD_NUM: 0x46, LCD_CLEAR: 0x47, LCD_LIGHT: 0x48
 };
 const BIN = {'+': OP.ADD, '-': OP.SUB, '*': OP.MUL, '/': OP.DIV, '%': OP.MOD, '<': OP.LT, '>': OP.GT,
     '==': OP.EQ, '&&': OP.AND, '||': OP.OR};
@@ -91489,6 +91801,7 @@ const compileBytecode = program => {
         case 'aread': ex(e.ch); emit(OP.AREAD); break;
         case 'button': ex(e.pin); push(e.mode); emit(OP.BUTTON); break;
         case 'ultra': ex(e.trig); ex(e.echo); emit(OP.ULTRA); break;
+        case 'dht': push(e.pin); push(e.kind); emit(OP.DHT); break;
         default: push(0);
         }
     };
@@ -91530,6 +91843,51 @@ const compileBytecode = program => {
             emit(OP.PNL);
             break;
         case 'set': ex(s.e); emit(OP.STORE, s.v); break;
+        case 'tone': {
+            // 發聲 → 等待 → 停止；腳位不是固定數字時先存起來，只算一次
+            let pinAgain;
+            if (s.pin.t === 'num') {
+                pinAgain = () => ex(s.pin);
+            } else {
+                const v = tmpVar();
+                ex(s.pin);
+                emit(OP.STORE, v);
+                pinAgain = () => emit(OP.LOAD, v);
+            }
+            pinAgain();
+            ex(s.hz);
+            emit(OP.TONE);
+            ex(s.ms);
+            emit(OP.DELAY);
+            pinAgain();
+            emit(OP.NOTONE);
+            break;
+        }
+        case 'toneOn': ex(s.pin); ex(s.hz); emit(OP.TONE); break;
+        case 'toneOff': ex(s.pin); emit(OP.NOTONE); break;
+        case 'neoPixel': ex(s.n); ex(s.r); ex(s.g); ex(s.b); emit(OP.NEO_PIXEL); break;
+        case 'neoFill': ex(s.r); ex(s.g); ex(s.b); emit(OP.NEO_FILL); break;
+        case 'neoClear': emit(OP.NEO_CLEAR); break;
+        case 'neoBright': ex(s.v); emit(OP.NEO_BRIGHT); break;
+        case 'lcdPrint':
+            ex(s.row);
+            ex(s.col);
+            emit(OP.LCD_AT);
+            s.parts.forEach(p => {
+                if ('s' in p) {
+                    const b = utf8(p.s);
+                    for (let i = 0; i < b.length; i += 255) {
+                        const chunk = b.slice(i, i + 255);
+                        emit(OP.LCD_STR, chunk.length, ...chunk);
+                    }
+                } else {
+                    ex(p.e);
+                    emit(OP.LCD_NUM);
+                }
+            });
+            break;
+        case 'lcdClear': emit(OP.LCD_CLEAR); break;
+        case 'lcdLight': push(s.on); emit(OP.LCD_LIGHT); break;
         case 'if': {
             ex(s.c);
             const jz = jump(OP.JZ);
@@ -91589,6 +91947,17 @@ const compileBytecode = program => {
         if (bytes.length > MAX_CODE) throw new TooBig('code');
     });
 
+    // 程式開始前先準備燈條、LCD（和 Arduino 程式的 setup() 開頭一樣）
+    const uses = program.uses || {};
+    if (uses.neo) {
+        push(uses.neo.pin);
+        push(uses.neo.count);
+        emit(OP.NEO_SETUP);
+    }
+    if (uses.lcd) {
+        push(uses.lcdAddr || 0x27);
+        emit(OP.LCD_INIT);
+    }
     st(program.body);
     emit(OP.HALT);
     if (bytes.length > MAX_CODE) throw new TooBig('code');
@@ -91679,13 +92048,13 @@ module.exports = {compileBytecode, programImage, buildPages, pagesToHex, parseHe
  * 韌體連結了 avr-libc（含數學函式庫），授權見 repo 根目錄的 THIRD_PARTY_NOTICES.md */
 module.exports = {
     version: 1,
-    progAddr: 0x3000,
+    progAddr: 0x3800,
     hex: [
         ':100000000C94CA000C94E7000C94E7000C94E700F1',
-        ':100010000C94E7000C94E7000C94E7000C94E700C4',
-        ':100020000C94E7000C94E7000C94E7000C94930206',
+        ':100010000C94E7000C94E7000C94E7000C94CE05D8',
+        ':100020000C94E7000C94E7000C94E7000C943A055C',
         ':100030000C94E7000C94E7000C94E7000C94E700A4',
-        ':100040000C946E020C94E7000C94E7000C94E7000B',
+        ':100040000C9415050C94E7000C94E7000C94E70061',
         ':100050000C94E7000C94E7000C94E7000C94E70084',
         ':100060000C94E7000C94E700036EDB363D9A9999F7',
         ':10007000993DABAAAA2A3E000000803F084AD73B20',
@@ -91707,519 +92076,744 @@ module.exports = {
         ':10017000000664EC1B3C04BC163E3BE5B93CC93CA4',
         ':1001800037C29E5A3D660498083EEA69AAAA3E0014',
         ':100190000000803F11241FBECFEFD8E0DEBFCDBFEF',
-        ':1001A00011E0A0E0B1E0E4E9F1E202C005900D92B7',
-        ':1001B000AE30B107D9F723E0AEE0B1E001C01D9247',
-        ':1001C000A535B207E1F70E9427030C94C8100C94E0',
-        ':1001D00000003FB7F8948091510390915203A09191',
-        ':1001E0005303B091540326B5A89B05C02F3F19F0C7',
+        ':1001A00011E0A0E0B1E0ECEAFFE202C005900D92A0',
+        ':1001B000A031B107D9F725E0A0E1B1E001C01D925F',
+        ':1001C000A036B207E1F70E94E9050C94D4170C940D',
+        ':1001D00000003FB7F89480915C0590915D05A09177',
+        ':1001E0005E05B0915F0526B5A89B05C02F3F19F0AD',
         ':1001F0000196A11DB11D3FBFBA2FA92F982F8827A7',
         ':10020000BC01CD01620F711D811D911D42E0660F81',
-        ':10021000771F881F991F4A95D1F7089587708064CA',
-        ':1002200080937C0087E880937A0080917A008064D4',
-        ':1002300080937A0080917A0086FDFCCF80917800CF',
-        ':100240009091790008959091C00095FFFCCF809324',
-        ':10025000C60008950F931F938091000190910101B2',
-        ':10026000A0910201B09103018C019D014DE0000FAE',
-        ':10027000111F221F331F4A95D1F7082719272A2754',
-        ':100280003B27D901C80151E1B695A7959795879568',
-        ':100290005A95D1F7082719272A273B27C901B80102',
-        ':1002A000E5E0660F771F881F991FEA95D1F7602751',
-        ':1002B0007127822793276093000170930101809337',
-        ':1002C0000201909303011F910F910895E0919E0206',
-        ':1002D000E03270F421E02E0F20939E0224E0E29F92',
-        ':1002E000F0011124E156FD4F608371838283938373',
-        ':1002F0000895E0919E02EE2371F0E150E0939E029A',
-        ':1003000084E0E89FF0011124E156FD4F6081718186',
-        ':1003100082819381089560E070E0CB010895982F69',
-        ':10032000282F30E0883030F481E001C0880F9A95A2',
-        ':10033000EAF708958E3040F42850310981E001C079',
-        ':10034000880F2A95EAF708952E503109F7CFCF93F9',
-        ':10035000E9E2F0E0883030F0E6E2F0E08E3010F4D0',
-        ':10036000E3E2F0E0C0810E948F01C82381E009F43C',
-        ':1003700080E0CF910895863001F128F4833099F020',
-        ':100380008530B9F008958A30D9F08B3009F1893081',
-        ':1003900079F48091500381110BC0809180008F7798',
-        ':1003A0008093800008958091B0008F7D8093B0008D',
-        ':1003B000089584B58F7D84BD089584B58F77FBCF74',
-        ':1003C000809150038111F4CF809180008F7DE8CF20',
-        ':1003D0008091B0008F77EACFCF93DF93C82FDFB73C',
-        ':1003E000F8940E948F01EAE2F0E0C83030F0E7E2D2',
-        ':1003F000F0E0CE3010F4E4E2F0E09081892B8083CD',
-        ':10040000DFBFDF91CF9108951F93CF93DF93162F16',
-        ':10041000CBE2D0E0883030F0C8E2D0E08E3010F48B',
-        ':10042000C5E2D0E00E948F012FB7F8949881112384',
-        ':1004300039F0892B88832FBFDF91CF911F910895C9',
-        ':1004400080958923F7CFCF93DF93C82FD62F0E94B3',
-        ':10045000EC018C2F0E94BB016D2F8C2FDF91CF916F',
-        ':100460000C9404021F93CF93DF93C82F162FDFB78E',
-        ':10047000F8940E948F01282F30E020953095EAE211',
-        ':10048000F0E0C83030F0E7E2F0E0CE3010F4E4E223',
-        ':10049000F0E0908192239083112391F0EBE2F0E061',
-        ':1004A000C83030F0E8E2F0E0CE3010F4E5E2F0E001',
-        ':1004B0009081892B8083DFBFDF91CF911F910895B9',
-        ':1004C000EBE2F0E0C83030F0E8E2F0E0CE3010F4DB',
-        ':1004D000E5E2F0E0808128232083EDCF1F920F9288',
-        ':1004E0000FB60F9211248F939F93AF93BF93809178',
-        ':1004F000510390915203A0915303B091540301967C',
-        ':10050000A11DB11D8093510390935203A0935303F7',
-        ':10051000B0935403BF91AF919F918F910F900FBEF5',
-        ':100520000F901F9018951F920F920FB60F921124E3',
-        ':100530002F933F934F938F939F93AF93BF93EF93DB',
-        ':10054000FF938091040187FF4BC0109285001092A9',
-        ':100550008400809104018F5F8093040180910401E5',
-        ':1005600020911F03082E000C990B2817190609F07B',
-        ':100570000CF45AC0309104014091040126E042037A',
-        ':10058000F0011124E05EFC4FA081B1818C91320317',
-        ':10059000F0011124E05EFC4F9281892B8C938091B5',
-        ':1005A000840090918500309104013203F001112400',
-        ':1005B000E05EFC4F24813581820F931F9093890068',
-        ':1005C00080938800FF91EF91BF91AF919F918F91A0',
-        ':1005D0004F913F912F910F900FBE0F901F90189544',
-        ':1005E0008091040120911F03082E000C990B2817FD',
-        ':1005F000190609F00CF4ADCF4091040130910401CB',
-        ':1006000026E03203D0011124A05EBC4F0D90BC91B6',
-        ':10061000A02D9C914203F0011124E05EFC4F8281E9',
-        ':10062000809589238C9395CF80918400909185004B',
-        ':10063000049680342CE9920710F480E49CE99093AE',
-        ':100640008900809388008FEF80930401BBCFCF9304',
-        ':10065000DF93CDB7DEB763970FB6F894DEBF0FBE5A',
-        ':10066000CDBF93E094BD95BD81E080936E008093F3',
-        ':100670008000909381008093B00084E08093B1006B',
-        ':100680001092C10082E08093C0008FEC90E09093C4',
-        ':10069000C5008093C40088E08093C10086E0809309',
-        ':1006A000C200789410E1C0900001D0900101E09068',
-        ':1006B0000201F090030185E00E940E01B0E0A0E08D',
-        ':1006C000B701A601440F551F661F771F411D6C011E',
-        ':1006D0007D01C426D526E626F726C0920001D092D9',
-        ':1006E0000101E0920201F09203011150E1F684173A',
-        ':1006F0009507A607B70761F482EA9CE8A6EDB2E980',
-        ':100700008093000190930101A0930201B093030133',
-        ':10071000EEE0F1E08EE992E01192119211921192C5',
-        ':100720008E179F07C9F7E0E0F0E3E491EF3409F09A',
-        ':1007300033C0E1E0F0E3E491E33509F02DC0E2E0FD',
-        ':10074000F0E3E491E53441F5E3E0F0E3E491E035F2',
-        ':1007500019F5E4E0F0E3E491E130F1F4E6E0F0E3F0',
-        ':100760002491E7E0F0E3E4913E2FE8E0F0E38491A8',
-        ':10077000E9E0F0E3E4919E2F512C412C50E040E061',
-        ':100780004216530651F44817590731F487EF4816BB',
-        ':100790008DE4580608F4B5C6FFCFF201E65FFF4CC2',
-        ':1007A000E4914E0F511D6FEF461A560AE9CFB8017A',
-        ':1007B000655F7F4C44E050E0C3010E94BF10698137',
-        ':1007C0007A818B819C810E9466011801E5E02E0EE2',
-        ':1007D000311C810104151505F8F618019FEF291A3F',
-        ':1007E000390AF801E65FFF4CE491E150E234A0F6EB',
-        ':1007F000F0E0E350FC4F0C949F10D7033F045404E7',
-        ':100800006904CC03CC03CC03CC03CC03CC03CC03D2',
-        ':10081000CC03CC03CC03CC036C0479048404910492',
-        ':100820009C04D104D504E804FA04090526053C0516',
-        ':100830004205B205BD05CC0356064906CC03CC03E0',
-        ':10084000CC03CC03CC03CC03CC03CC03CC03CC0330',
-        ':10085000CC03CC03CC03CC035F069706CB065D0725',
-        ':100860008C07AB070008D308CC03CC03CC03CC0324',
-        ':10087000CC03CC03CC03CC037D09630A7C0A1801AA',
-        ':10088000F2E02F0E311CF801E55FFF4CE49124E00B',
-        ':10089000E29FF0011124E25FFE4F6081718182814D',
-        ':1008A00093810E94660195CF180132E0230E311C1E',
-        ':1008B000055F1F4CF80104910E94790124E0029F1A',
-        ':1008C000F0011124E25FFE4F608371838283938382',
-        ':1008D00080CF0E9479017DCF0E9479016B017C015C',
-        ':1008E0000E9479019B01AC01C701B6010E949A0ADE',
-        ':1008F000D8CF0E9479016B017C010E947901A70188',
-        ':1009000096010E94990ACDCF0E9479016B017C016A',
-        ':100910000E9479019B01AC01C701B6010E941E0F24',
-        ':10092000C0CF0E9479016B017C010E947901A7016F',
-        ':1009300096010E94710BB5CF0E9479014B015C01B9',
-        ':100940000E947901A50194010E94B20C6B017C0107',
-        ':1009500020E030E0A9010E94670B8823F9F020E035',
-        ':1009600030E0A901C701B6010E94670B182F111FC3',
-        ':100970001127111F20E030E0A901C501B4010E9438',
-        ':10098000670B881F8827881F181741F0A50194015D',
-        ':10099000C701B6010E949A0A6B017C01C701B6012A',
-        ':1009A00080CF0E94790190587CCF0E9479016B0121',
-        ':1009B0007C010E9479019B01AC01C701B6010E9434',
-        ':1009C0004B0E18169CF460E070E080E89FE369CF5E',
-        ':1009D0000E9479016B017C010E9479019B01AC01AD',
-        ':1009E000C701B6010E94670B87FDEDCF60E070E0A4',
-        ':1009F000CB0157CF0E9479016B017C010E947901E4',
-        ':100A00009B01AC01C701B6010E94670B8111EECFBB',
-        ':100A1000DACF0E9479016B017C010E94790120E00C',
-        ':100A200030E0A9010E94670B70E060E08823E9F0E4',
-        ':100A300001E010E020E030E0A901C701B6010E940A',
-        ':100A4000670B811101C000E0B8010FC00E9479015D',
-        ':100A50006B017C010E94790120E030E0A9010E9435',
-        ':100A6000670B61E070E0882319F3072E000C880BF8',
-        ':100A7000990B0E94550C15CF0E94790120E030E0BF',
-        ':100A8000A901C2CF0E9479017B018C010E947901EA',
-        ':100A90005B016C019B01AC01B701C8010E94670BAF',
-        ':100AA00087FD0AC03E2D2F2D902F812F75018601C5',
-        ':100AB000A32EB22EC92ED82EB701C8010E94900CC9',
-        ':100AC000688B798B8A8B9B8B9701A801B501C60136',
-        ':100AD0000E94990A6C877D878E879F87288939892C',
-        ':100AE0004A895B89B701C8010E94670B811125C043',
-        ':100AF000B501C6010E94900C9B01AC01B501C60175',
-        ':100B00000E94670B811119C00E942A014B015C01F0',
-        ':100B10006C857D858E859F850E94240C9B01AC0190',
-        ':100B20002F5F3F4F4F4F5F4FC501B4010E945E10D2',
-        ':100B30000E94530C9701A801D9CE0E942A01672F69',
-        ':100B4000782F892F99270E94530C20E030E040E84D',
-        ':100B500053E30E941E0F2C853D854E855F850E94C4',
-        ':100B60001E0FE8CF0E94790120E030E040E05FE313',
-        ':100B70000E949A0A0E94900C94CE0E94790118015A',
-        ':100B800032E0230E311CF801E55FFF4CE491EE30BA',
-        ':100B900008F02CCFF0E0E153FA4F0C949F10DD05E4',
-        ':100BA000BA05DF05E205E505060615062406310649',
-        ':100BB000340637063A063D0640069F7772CE0E94FD',
-        ':100BC000500B6FCE0E94E90F6CCE2BED3FE049E455',
-        ':100BD00050E40E941E0F20E030E044E353E40E9402',
-        ':100BE000710B0E94DB0F20E034E244E759E40E94DD',
-        ':100BF0001E0F20E030E040E05FE30E949A0A0E946E',
-        ':100C0000900C20E034E244E759E493CE2BED3FE032',
-        ':100C100049E450E40E941E0F20E030E044E353E436',
-        ':100C20000E94710B0E946C0BDECF2BED3FE049E47C',
-        ':100C300050E40E941E0F20E030E044E353E40E94A1',
-        ':100C4000710B0E942D102DCE0E94060B20E030E08B',
-        ':100C500044E353E40E941E0F2BED3FE049E450E4CF',
-        ':100C600068CE0E94880AF2CF0E94210BEFCF0E942B',
-        ':100C7000A20E17CE0E94920E14CE0E94EB0B11CE44',
-        ':100C80009B01AC0160E070E080E291E40E948B0F78',
-        ':100C900008CE0E94790120E030E0A9010E94670B94',
-        ':100CA000180143E0240E311C811193CDF801E55F5A',
-        ':100CB000FF4C84913196E4913E2E282E8ACD0E94DD',
-        ':100CC00079016B017C0120E030E0A9010E944B0E0C',
-        ':100CD00018160CF07ECDC701B6010E94240C6B01E2',
-        ':100CE0007C010E94E9004B015C01C114D104E104C4',
-        ':100CF000F10489F46ECD51E0C51AD108E108F1087C',
-        ':100D000068EE860E63E0961EA11CB11CC114D104CE',
-        ':100D1000E104F10451F30E94E900681979098A0994',
-        ':100D20009B09683E73408105910528F7DECF0E943C',
-        ':100D300079014B015C010E9479016B017C0120E08B',
-        ':100D400030E0A9010E944B0E87FD43CD01E010E089',
-        ':100D500020E030E048E951E4C701B6010E94670B8A',
-        ':100D6000181614F410E000E0012B09F432CD11E064',
-        ':100D700020E030E0A901C501B4010E94670B811198',
-        ':100D800001C010E0C701B6010E94240C862F612F1C',
-        ':100D90000E9423021ECD0E9479016B017C010E94FA',
-        ':100DA00079014B015C0120E030E0A9010E944B0E6B',
-        ':100DB00087FD0FCD01E010E020E030E048E951E48C',
-        ':100DC000C501B4010E94670B181614F410E000E08E',
-        ':100DD000012B09F4FECCC701B6010E941D0C6B016A',
-        ':100DE0008B01C501B4010E94240CB62E0F3F1105E2',
-        ':100DF00021F01CF0CC24CA94D12CD7FE02C0D12CF7',
-        ':100E0000C12C8B2D0E94EC01101611061CF060E025',
-        ':100E10008B2DBECF61E00F3F1105D4F7F6E0BF1672',
-        ':100E200089F1FB1558F023E0B216F9F035E0B3165E',
-        ':100E300021F161E0003811055CF7E9CF4AE0B41612',
-        ':100E400031F15BE0B51689F169E0B612F2CF80911D',
-        ':100E500050038111EECF80918000806880938000E4',
-        ':100E6000D0928900C0928800B4CC8091B00080629A',
-        ':100E70008093B000C092B400ACCC84B5806284BDD5',
-        ':100E8000C8BCA7CC84B5806884BDC7BCA2CC809107',
-        ':100E900050038111CECF80918000806280938000CA',
-        ':100EA000D0928B00C0928A0094CC8091B000806870',
-        ':100EB0008093B000C092B3008CCC0E9479016B018A',
-        ':100EC0007C0120E030E0A9010E944B0E87FD8ECD11',
-        ':100ED00001E010E020E030E048E951E4C701B6014C',
-        ':100EE0000E94670B181614F410E000E0012B09F4BF',
-        ':100EF0007DCDC701B6010E94240C162F60E0812F22',
-        ':100F00000E943202812F0E94A701682F70E090E0BA',
-        ':100F100080E00E94530CC5CC0E9479016B017C01DA',
-        ':100F200020E030E0A9010E944B0E87FD5FCD20E05C',
-        ':100F300030E040EA50E4C701B6010E94670B181682',
-        ':100F40000CF454CDC701B6010E94240C862F0E94D8',
-        ':100F50000E01BC01DCCF0E9479016B017C010E9473',
-        ':100F600079014B015C0120E030E0A9010E944B0EA9',
-        ':100F700087FD3CCD01E010E020E030E048E951E49D',
-        ':100F8000C501B4010E94670B181614F410E000E0CC',
-        ':100F9000012B09F42BCDC501B4010E94240C162F9E',
-        ':100FA00001E020E030E0A901C701B6010E94670B13',
-        ':100FB000811100E0602F812F0E94320220E030E09A',
-        ':100FC000A901C701B6010E94670B811104C08AE123',
-        ':100FD0008A95F1F700C0812F0E94A701182F20E009',
-        ':100FE00030E0A901C701B6010E94670B811103C05F',
-        ':100FF0001111FCCCE8CC612F70E090E080E039CD9D',
-        ':101000000E9479016B017C010E9479014B015C0116',
-        ':1010100020E030E0A9010E944B0E87FDDACB01E011',
-        ':1010200010E020E030E048E951E4C501B4010E943D',
-        ':10103000670B181614F410E000E0012B09F4C9CB7B',
-        ':10104000C501B4010E94240C162F20E030E0A90154',
-        ':10105000C701B6010E94670B87FD82C020E030E027',
-        ':1010600044E353E4C701B6010E944B0E18160CF47A',
-        ':101070007BC0C701B6010E941D0C9B01AC01A0E41E',
-        ':10108000B7E00E94A51024EB30E040E050E00E9461',
-        ':101090008010205E3D4F7901EE0CFF1C00E0809136',
-        ':1010A0001F03081708F467C080911F0308136FC05F',
-        ':1010B00080911F03883008F08CCB812F0E94BB01E8',
-        ':1010C000812F0E94EC0160E0812F0E940402402FDA',
-        ':1010D00050E08BE290E0183030F085E290E01E3076',
-        ':1010E00010F088E290E0E6E0E49F9001E59F300D8B',
-        ':1010F0001124A901405E5C4F6A01FA01918380834B',
-        ':10110000812F0E948F01F60182831383F582E4828E',
-        ':101110009FB7F89480911F038F5F80931F03809186',
-        ':10112000500381111BC081E0809350031092800016',
-        ':1011300082E08093810010928500109284002FEF4E',
-        ':101140002093040124E630E0309389002093880046',
-        ':1011500086BB80916F00826080936F009FBF39CB08',
-        ':10116000C12CD12C760185CFC12CD12C44E3E42EA7',
-        ':1011700043E4F42E7ECF96E0909FF0011124E05ED0',
-        ':10118000FC4F8381181709F48FCF0F5F88CF8FB77B',
-        ':10119000F89436E0309FF0011124E05EFC4FF582B8',
-        ':1011A000E4828FBF16CB0E9479014B015C010E9443',
-        ':1011B00079016B017C0120E030E0A9010E944B0E17',
-        ':1011C00087FD14CC01E010E020E030E048E951E474',
-        ':1011D000C701B6010E94670B181614F410E000E076',
-        ':1011E000012B09F403CC20E030E0A901C501B401D2',
-        ':1011F0000E944B0E87FDFACB01E010E020E030E0CA',
-        ':1012000048E951E4C501B4010E94670B181614F4B3',
-        ':1012100010E000E0012B09F4E9CBC501B4010E9404',
-        ':10122000240C162FC701B6010E94240C062F862F0E',
-        ':101230000E94BB01802F0E94EC0160E0812F0E9480',
-        ':10124000320260E0802F0E9404024AE04A95F1F7E2',
-        ':1012500000C061E0802F0E94040255E35A95F1F727',
-        ':10126000000060E0802F0E9404020E94E9006B01F0',
-        ':101270007C01812F0E94A70181111BC0812F0E9438',
-        ':10128000A701882311F10E94E9004B015C01812F25',
-        ':101290000E94A701811125C00E94E90068197909FF',
-        ':1012A0008A099B090E94530C20E030E048E652E492',
-        ':1012B00040CB0E94E9006C197D098E099F096033BB',
-        ':1012C000754781059105A8F291CB0E94E9006C1940',
-        ':1012D0007D098E099F09603375478105910570F27C',
-        ':1012E00085CB0E94E9006C197D098E099F09603346',
-        ':1012F00075478105910558F279CB0E9479016B0100',
-        ':101300007C01AC019B010E945210882351F08EE4B5',
-        ':101310000E94230181E60E9423018EE40E942301A2',
-        ':1013200058CA20E030E0A901C701B6010E94670B4E',
-        ':1013300087FF07C08DE20E942301F7FAF094F7F8C7',
-        ':10134000F09446015701E894B7F82FEF3FEF4FE7CD',
-        ':101350005FE7C501B4010E945210811115C02FEF43',
-        ':101360003FEF4FE75FE7C501B4010E94670B181616',
-        ':101370005CF405E011E0F80181918F01882309F404',
-        ':1013800028CA0E942301F7CF28E23BE64EE65FE43D',
-        ':10139000C701B6010E944B0E87FFEBCFC701B60114',
-        ':1013A0000E94240C4B015C010E94530C9B01AC0178',
-        ':1013B000C701B6010E94990A20E030E44CE156E4EE',
-        ':1013C0000E941E0F20E030E040E05FE30E949A0A96',
-        ':1013D0000E94240C6B017C01F0E1CF16F7E2DF06DE',
-        ':1013E000E104F10458F02FEF821A920AA20AB20A1D',
-        ':1013F00030E1C31A37E2D30AE108F10800E011E056',
-        ':10140000100FA301400F511D5D874C87C501B4012A',
-        ':101410002AE030E040E050E00E945E10605DEC8524',
-        ':10142000FD85608349015A01012F81149104A104B3',
-        ':10143000B10429F711113CC0C114D104E104F10435',
-        ':1014400009F4C7C98E010B5F1F4FC701B6012AE01F',
-        ':1014500030E040E050E00E945E10605DF801629371',
-        ':101460008F0169017A01E615F70579F78C8124E08F',
-        ':10147000D22E803371F48B8193E0D92E803349F4DE',
-        ':101480008A818033E9F4DD24D3948981803309F49F',
-        ':10149000D12C8EE20E94230178018E2D801B8D15A8',
-        ':1014A00008F097C9F70181917F010E942301F5CFD0',
-        ':1014B0001150F301E10FF11D80810E942301BACF89',
-        ':1014C00082E0D82EE6CF1801F2E02F0E311CF80191',
-        ':1014D000E55FFF4CF490045F1F4CEF2CEA94FFEFA4',
-        ':1014E000EF1203C02F0C311C74C9F80184910E94C3',
-        ':1014F00023010F5F1F4FF2CF8DE00E9423018AE08E',
-        ':101500000DCF10E000E09E012F5F3F4F390162C90F',
-        ':101510009F939F770E94FB0C0F90002042F49058FD',
-        ':10152000A2EA2AED3FE049E450E40E94B10A0C949B',
-        ':10153000E50D5058BB27AA270E94B10A0C94E50D6F',
-        ':101540000E94AC0D38F00E94B30D20F039F49F3F9B',
-        ':1015500019F426F40C946E0D0EF4E095E7FB0C9450',
-        ':101560003F0DE92F0E940A0E58F3BA17620773075E',
-        ':101570008407950720F079F4A6F50C94440E0EF438',
-        ':10158000E0950B2EBA2FA02D0B01B90190010C0193',
-        ':10159000CA01A0011124FF27591B99F0593F50F4AB',
-        ':1015A000503E68F11A16F040A22F232F342F442703',
-        ':1015B000585FF3CF469537952795A795F0405395FB',
-        ':1015C000C9F77EF41F16BA0B620B730B840BBAF0CB',
-        ':1015D0009150A1F0FF0FBB1F661F771F881FC2F736',
-        ':1015E0000EC0BA0F621F731F841F48F4879577954A',
-        ':1015F0006795B795F7959E3F08F0B0CF9395880F04',
-        ':1016000008F09927EE0F9795879508959F939F77F8',
-        ':10161000EEE389379E0728F4E8E6F0E00E94980D93',
-        ':101620000CC00E94FB0C9058A2EA2AED3FE049EC66',
-        ':101630005FE30E94B10A0E94E50D0F9007FC9058ED',
-        ':101640000895DF93DD27B92FBF7740E85FE31616D3',
-        ':10165000170648075B0718F4D92F0E94500E9F9376',
-        ':101660008F937F936F930E942910ECE7F0E00E9424',
-        ':10167000710D0E94E50D2F913F914F915F910E9456',
-        ':10168000310FDD2351F09058A2EA2AED3FE049ECFA',
-        ':101690005FE3D0785D270E94B10ADF910C94E50DDD',
-        ':1016A0000E942C0E90F09F3748F4911116F40C9480',
-        ':1016B000450E60E070E080E89FE3089526F01B1679',
-        ':1016C000611D711D811D0C94450D0C94600D0E94CF',
-        ':1016D0001B0D08F481E008950E94BC0DE3950C9465',
-        ':1016E000F60D0E94850B0C94E50D0E94B30D58F089',
-        ':1016F0000E94AC0D40F029F45F3F29F00C943F0D9F',
-        ':1017000051110C94450E0C946E0D0E940A0E68F354',
-        ':101710009923B1F3552391F3951B550BBB27AA27AA',
-        ':1017200062177307840738F09F5F5F4F220F331FE4',
-        ':10173000441FAA1FA9F335D00E2E3AF0E0E832D0AC',
-        ':1017400091505040E695001CCAF72BD0FE2F29D0AF',
-        ':10175000660F771F881FBB1F261737074807AB0781',
-        ':10176000B0E809F0BB0B802DBF01FF2793585F4FF6',
-        ':101770003AF09E3F510578F00C943F0D0C94450EC5',
-        ':101780005F3FE4F3983ED4F3869577956795B795D8',
-        ':10179000F7959F5FC9F7880F911D9695879597F9E3',
-        ':1017A0000895E1E0660F771F881FBB1F621773075C',
-        ':1017B0008407BA0720F0621B730B840BBA0BEE1F71',
-        ':1017C00088F7E095089529F416F00C943F0D0C94D9',
-        ':1017D000440E0C946E0D0E94120EA8F39638A0F7DA',
-        ':1017E00007F80F92E8942BE33AEA48EB5FE70E9490',
-        ':1017F000340F0F920F920F924DB75EB70F920E9467',
-        ':10180000EA0EE9EAF0E00E94710D4F915F91EF91CD',
-        ':10181000FF91E595EE1FFF1F49F0FE57E068442752',
-        ':10182000EE0F441FFA95E1F74195550B0E945C0EAF',
-        ':101830000F9007FE0C94500E08950E94240C68949B',
-        ':10184000B1110C94450E08950E94120E88F09F5716',
-        ':1018500098F0B92F9927B751B0F0E1F0660F771FD4',
-        ':10186000881F991F1AF0BA95C9F714C0B13091F0CA',
-        ':101870000E94440EB1E008950C94440E672F782F17',
-        ':101880008827B85F39F0B93FCCF38695779567958F',
-        ':10189000B395D9F73EF490958095709561957F4FFB',
-        ':1018A0008F4F9F4F0895E89409C097FB3EF49095A1',
-        ':1018B0008095709561957F4F8F4F9F4F9923A9F029',
-        ':1018C000F92F96E9BB279395F695879577956795B8',
-        ':1018D000B795F111F8CFFAF4BB0F11F460FF1BC0FC',
-        ':1018E0006F5F7F4F8F4F9F4F16C0882311F096E98F',
-        ':1018F00011C0772321F09EE8872F762F05C066233D',
-        ':1019000071F096E8862F70E060E02AF09A95660FF5',
-        ':10191000771F881FDAF7880F9695879597F90895AE',
-        ':101920000E942C0E90F09F3748F4911116F00C9401',
-        ':10193000450E60E070E080E89FEB089526F41B16EA',
-        ':10194000611D711D811D0C94450D0C94600D0E944C',
-        ':10195000AC0D20F019F00E94B30D50F40C946E0DF4',
-        ':101960000C94450EE92F0E940A0E88F35523B1F31B',
-        ':10197000E7FB6217730784079507A8F189F3E92F3E',
-        ':10198000FF2788232AF03197660F771F881FDAF721',
-        ':10199000952F5527442332F091505040220F331F8A',
-        ':1019A000441FD2F7BB27E91BF50B621B730B840B9B',
-        ':1019B000B109B1F222F4620F731F841FB11D319778',
-        ':1019C0002AF0660F771F881FBB1FEFCF9150504042',
-        ':1019D00062F041F0882332F0660F771F881F915024',
-        ':1019E0005040C1F793950C94600D86957795679557',
-        ':1019F0009F5FD9F7F7CFDF93CF931F930F938B019F',
-        ':101A0000EC01E1EDF0E00E94710D0E94E50D9801FE',
-        ':101A1000AE018B01EC0160E070E080E89FE30E9482',
-        ':101A2000990A0E94E90F9801AE010F911F91CF9181',
-        ':101A3000DF910C94310F990F0008550FAA0BE0E8C5',
-        ':101A4000FEEF16161706E807F907C0F01216130680',
-        ':101A5000E407F50798F0621B730B840B950B39F4C0',
-        ':101A60000A2661F0232B242B252B21F408950A2626',
-        ':101A700009F4A140A6958FEF811D811D089597F966',
-        ':101A80009F6780E870E060E00895882371F4772311',
-        ':101A900021F09850872B762F07C0662311F49927E1',
-        ':101AA0000DC09051862B70E060E02AF09A95660F89',
-        ':101AB000771F881FDAF7880F9695879597F908950D',
-        ':101AC0009F3F31F0915020F4879577956795B795B2',
-        ':101AD000880F911D9695879597F908959FEF80EC53',
-        ':101AE0000895DF93CF931F930F93FF92EF92DF92AE',
-        ':101AF0007B018C01689406C0DA2EEF010E94310F41',
-        ':101B0000FE01E894A5912591359145915591A6F353',
-        ':101B1000EF010E94B10AFE019701A801DA9469F76A',
-        ':101B2000DF90EF90FF900F911F91CF91DF9108957B',
-        ':101B30009F938F937F936F93FF93EF939B01AC01E0',
-        ':101B40000E941E0FEF91FF910E94710D2F913F9106',
-        ':101B50004F915F910C941E0F00240A9416161706DD',
-        ':101B600018060906089500240A941216130614068E',
-        ':101B7000050608950C946E0D0E94120ED8F3E89499',
-        ':101B8000E0E0BB279F57F0F02AED3FE049EC06C0AC',
-        ':101B9000EE0FBB0F661F771F881F28F0B23A62074F',
-        ':101BA0007307840728F0B25A620B730B840BE3951A',
-        ':101BB0009A9572F7803830F49A95BB0F661F771F9D',
-        ':101BC000881FD2F790480C94620D092E0394000CE4',
-        ':101BD00011F4882352F0BB0F40F4BF2B11F460FFC7',
-        ':101BE00004C06F5F7F4F8F4F9F4F0895EF93E0FFCB',
-        ':101BF00007C0A2EA2AED3FE049EC5FEB0E94B10A80',
-        ':101C00000E94E50D0F90039401FC9058E9EFF0E07D',
-        ':101C10000C94980D57FD9058440F551F59F05F3F95',
-        ':101C200071F04795880F97FB991F61F09F3F79F0FE',
-        ':101C300087950895121613061406551FF2CF469580',
-        ':101C4000F1DF08C0161617061806991FF1CF869502',
-        ':101C500071056105089408950E94120EA0F0BEE778',
-        ':101C6000B91788F4BB279F3860F41616B11D672F8B',
-        ':101C7000782F8827985FF7CF869577956795B11D60',
-        ':101C800093959639C8F30895E894BB27662777277C',
-        ':101C9000CB0197F908950E941B0D08F48FEF08956A',
-        ':101CA0009B01AC0160E070E080E89FE30C94710B55',
-        ':101CB0000C943F0D0C94600D0E94120ED8F39923E2',
-        ':101CC000C9F3940F511DA3F39150504094F059F073',
-        ':101CD000882332F0660F771F881F91505040C1F75C',
-        ':101CE0009E3F51052CF7880F911D9695879597F982',
-        ':101CF00008955F3FACF0983E9CF0BB2786957795A2',
-        ':101D00006795B79508F4B1609395C1F7BB0F58F785',
-        ':101D100011F460FFE8CF6F5F7F4F8F4F9F4FE3CF8E',
-        ':101D20000C94450E0E94A20E29ED3BE54EED5EE3BC',
-        ':101D30000C941E0F16F00C94600D0C946E0D6894AC',
-        ':101D40000C943F0D0E94120EA8F39923C1F3AEF339',
-        ':101D5000DF93CF931F930F93FF92C92FDD27882323',
-        ':101D60002AF02197660F771F881FDAF720E030E00E',
-        ':101D700040E85FEB9FE3883920F0803E38F0219601',
-        ':101D80008F770E949A0AE7E1F1E004C00E949A0A64',
-        ':101D9000E4E4F1E00E94710D8B01BE01EC01FB2E29',
-        ':101DA0006F5771097595771F880B990B0E94550C19',
-        ':101DB00028E132E741E35FE30E94310FAF2D980144',
-        ':101DC000AE01FF900F911F91CF91DF910E94B10A58',
-        ':101DD0000C94E50DFA01DC01AA0FBB1F9B01AC01BD',
-        ':101DE000BF5728F4222733274427507820C0B75103',
-        ':101DF00090F4AB2F0024469537952795011CA395A9',
-        ':101E0000D2F3002071F0220F331F441FB395DAF391',
-        ':101E10000ED00C94990A61307105A0E88A07B94682',
-        ':101E200030F49B01AC01662777278827907830969D',
-        ':101E300021F0208331834283538308950E94310F20',
-        ':101E40000C94E50D0E94AC0D38F00E94B30D20F00B',
-        ':101E5000952311F00C943F0D0C946E0D11240C94ED',
-        ':101E6000450E0E940A0E70F3959FC1F3950F50E046',
-        ':101E7000551F629FF001729FBB27F00DB11D639F3C',
-        ':101E8000AA27F00DB11DAA1F649F6627B00DA11DE2',
-        ':101E9000661F829F2227B00DA11D621F739FB00D88',
-        ':101EA000A11D621F839FA00D611D221F749F3327F8',
-        ':101EB000A00D611D231F849F600D211D822F762F91',
-        ':101EC0006A2F11249F5750409AF0F1F088234AF06E',
-        ':101ED000EE0FFF1FBB1F661F771F881F91505040DA',
-        ':101EE000A9F79E3F510580F00C943F0D0C94450ED0',
-        ':101EF0005F3FE4F3983ED4F3869577956795B79561',
-        ':101F0000F795E7959F5FC1F7FE2B880F911D96957A',
-        ':101F1000879597F90895FA01EE0FFF1F3096210576',
-        ':101F20003105A1F16115710561F48038BFE39B07AC',
-        ':101F300049F168949038810561F08038BFEF9B07C4',
-        ':101F400041F099234AF5FF3FE1053105210519F1DB',
-        ':101F5000E8940894E795D901AA2329F4AB2FBE2F62',
-        ':101F6000F85FD0F310C0FF5F70F4A695E0F7F73983',
-        ':101F700050F019F0FF3A38F49F779F930DD00F90EF',
-        ':101F800007FC9058089546F00C946E0D60E070E0E8',
-        ':101F900080E89FE308954FE79F775F934F933F93C8',
-        ':101FA0002F930E94A20E2F913F914F915F910E941B',
-        ':101FB0001E0F0C94EB0B9F930E94BC0D0F9007FC1F',
-        ':101FC000EE5F0C94F60D19F416F40C946E0D0C944F',
-        ':101FD000600D0E94120EB8F39923C9F3B6F39F5710',
-        ':101FE000550B87FF0E9457100024A0E640EA90019D',
-        ':101FF00080585695979528F4805C660F771F881F48',
-        ':1020000020F026173707480730F4621B730B840B48',
-        ':10201000202931294A2BA69517940794202531258C',
-        ':102020004A2758F7660F771F881F20F026173707B3',
-        ':10203000480730F4620B730B840B200D311D411DDA',
-        ':10204000A09581F7B901842F9158880F96958795AF',
-        ':1020500008959B01AC010C941E0FDF93D92F0E94B1',
-        ':10206000BC0DE695D7952AED3FE049E45FE3B33A2E',
-        ':102070006207730784079507D7953AF0A2EA49ECFF',
-        ':1020800090680E94B10A0E94E50DE1E7F1E00E942C',
-        ':10209000980DDD0F13F00E94500EDD0F0BF49058D9',
-        ':1020A000DF9108950E941B0D880B990B08959150A4',
-        ':1020B0005040660F771F881FD2F70895A1E21A2EAD',
-        ':1020C000AA1BBB1BFD010DC0AA1FBB1FEE1FFF1FDC',
-        ':1020D000A217B307E407F50720F0A21BB30BE40B2C',
-        ':1020E000F50B661F771F881F991F1A9469F7609573',
-        ':1020F0007095809590959B01AC01BD01CF0108952D',
-        ':10210000052E97FB1EF400940E94971057FD07D0F0',
-        ':102110000E945E1007FC03D04EF40C94971050956B',
-        ':102120004095309521953F4F4F4F5F4F08959095C3',
-        ':102130008095709561957F4F8F4F9F4F0895EE0F5B',
-        ':10214000FF1F0590F491E02D09940E94B010A59F07',
-        ':10215000900DB49F900DA49F800D911D11240895A2',
-        ':10216000A29FB001B39FC001A39F700D811D1124D8',
-        ':10217000911DB29F700D811D1124911D0895FB01C9',
-        ':10218000DC0102C005900D9241505040D8F70895EF',
-        ':04219000F894FFCFF1',
-        ':0E219400A28CD692FF496E66696E697479005E',
+        ':10021000771F881F991F4A95D1F708958F929F9253',
+        ':10022000AF92BF92CF92DF92EF92FF926B017C016F',
+        ':100230000E94E9004B015C01C114D104E104F10406',
+        ':10024000B9F00E94E900681979098A099B09683E9A',
+        ':1002500073408105910580F321E0C21AD108E108BD',
+        ':10026000F10888EE880E83E0981EA11CB11CE4CF33',
+        ':10027000FF90EF90DF90CF90BF90AF909F908F90C6',
+        ':1002800008958770806480937C0087E880937A006B',
+        ':1002900080917A00806480937A0080917A0086FD54',
+        ':1002A000FCCF809178009091790008959091C000E2',
+        ':1002B00095FFFCCF8093C6000895DC0190E080E0BC',
+        ':1002C00050E02C912623E1E0F0E011F4F0E0E0E0D2',
+        ':1002D000E417F50709F008950196803A2FE0920798',
+        ':1002E00081F78FEF9FEF089590E080E02091BC00B0',
+        ':1002F00027FF02C081E008950197C1F780E00895CB',
+        ':100300000F931F938091000190910101A091020130',
+        ':10031000B09103018C019D014DE0000F111F221FC0',
+        ':10032000331F4A95D1F7082719272A273B27D901D8',
+        ':10033000C80151E1B695A795979587955A95D1F73C',
+        ':10034000082719272A273B27C901B801E5E0660FCE',
+        ':10035000771F881F991FEA95D1F760277127822799',
+        ':1003600093276093000170930101809302019093A1',
+        ':1003700003011F910F910895E091A002E03270F403',
+        ':1003800021E02E0F2093A00224E0E29FF00111242F',
+        ':10039000EF55FD4F60837183828393830895E091CD',
+        ':1003A000A002EE2371F0E150E093A00284E0E89F08',
+        ':1003B000F0011124EF55FD4F60817181828193819D',
+        ':1003C000089560E070E0CB010895982F282F30E069',
+        ':1003D000883030F481E001C0880F9A95EAF70895DB',
+        ':1003E0008E3040F42850310981E001C0880F2A95F1',
+        ':1003F000EAF708952E503109F7CF863001F128F43D',
+        ':10040000833099F08530B9F008958A30D9F08B3077',
+        ':1004100009F1893079F480915B0581110BC08091DD',
+        ':1004200080008F778093800008958091B0008F7D49',
+        ':100430008093B000089584B58F7D84BD089584B500',
+        ':100440008F77FBCF80915B058111F4CF8091800085',
+        ':100450008F7DE8CF8091B0008F77EACF2F923F92C7',
+        ':100460004F925F926F927F929F92AF92BF92CF9284',
+        ':10047000DF92EF92FF920F931F93CF93DF93CDB74D',
+        ':10048000DEB72B970FB6F894DEBF0FBECDBF6B0162',
+        ':100490007C018A01AC019B010E944A17882301F16B',
+        ':1004A0008EE4F801099581E6F80109958EE4F801DA',
+        ':1004B0002B960FB6F894DEBF0FBECDBFDF91CF9164',
+        ':1004C0001F910F91FF90EF90DF90CF90BF90AF9072',
+        ':1004D0009F907F906F905F904F903F902F900994E6',
+        ':1004E00020E030E0A901C701B6010E945F1287FF3A',
+        ':1004F00007C08DE2F8010995F7FAF094F7F8F09447',
+        ':1005000026013701E89477F82FEF3FEF4FE75FE7D9',
+        ':10051000C301B2010E944A1781112BC02FEF3FEF98',
+        ':100520004FE75FE7C301B2010E945F1218160CF596',
+        ':1005300047E0E42E41E0F42EF70181917F01811123',
+        ':10054000B1C02B960FB6F894DEBF0FBECDBFDF91C2',
+        ':10055000CF911F910F91FF90EF90DF90CF90BF90C0',
+        ':10056000AF909F907F906F905F904F903F902F90B3',
+        ':10057000089528E23BE64EE65FE4C701B6010E941B',
+        ':10058000431587FFD5CFC701B6010E941C132B016D',
+        ':100590003C010E944B139B01AC01C701B6010E94B4',
+        ':1005A000911120E030E44CE156E40E94161620E060',
+        ':1005B00030E040E05FE30E9492110E941C136B0147',
+        ':1005C0007C01F0E1CF16F7E2DF06E104F10458F018',
+        ':1005D0008FEF481A580A680A780A90E1C91A97E218',
+        ':1005E000D90AE108F108212CFE0131965F01992416',
+        ':1005F0009394920C2A0C3B2C311CC301B2012AE0CB',
+        ':1006000030E040E050E00E946A17605DF1016083D5',
+        ':1006100029013A01292C411451046104710439F76C',
+        ':10062000911043C0C114D104E104F10409F489CF4D',
+        ':100630003E01F5E06F0E711C3AE0232E312C412C67',
+        ':10064000512CC701B601A20191010E946A17605D99',
+        ':10065000F30162933F0169017A01EA15FB0589F70D',
+        ':100660008C8124E0F22E803371F48B8193E0F92E9B',
+        ':10067000803349F48A81803301F5FF24F394898122',
+        ':10068000803309F4F12C8EE2F801099563018C2D79',
+        ':1006900086198F1508F055CFF60181916F01F80189',
+        ':1006A0000995F5CFF801099547CF9A94F501E90D21',
+        ':1006B000F11D8081F8010995B3CF82E0F82EE3CFD8',
+        ':1006C000DC018091F9039091FA03A817B907D0F4DF',
+        ':1006D0009091F803992361F0699FB0011124672F6D',
+        ':1006E000949FA0011124452F929F90011124232F44',
+        ':1006F000FD01EE0FFF1FEA0FFB1FE550FC4F40838B',
+        ':10070000618322830895CF93DF93909122039923ED',
+        ':1007100069F1C82F84EA8093BC000E947401882389',
+        ':10072000D1F080912203880F8093BB00D4E8D0934E',
+        ':10073000BC000E947401882371F08091B900887F09',
+        ':10074000883149F480912103C82BC093BB00D0931A',
+        ':10075000BC000E94740184E98093BC0090E080E0BA',
+        ':100760002091BC0024FF02C00197D1F7DF91CF9107',
+        ':100770000895CF93C82F0E9483038C2F84600E941A',
+        ':10078000830385E08A95F1F700008C2F8B7F0E9410',
+        ':10079000830387EC90E00197F1F700C00000CF9150',
+        ':1007A0000895CF93C82F807F81600E94B90320E114',
+        ':1007B000C29FC00111248160CF910C94B903CF93E3',
+        ':1007C000E9E2F0E0883030F0E6E2F0E08E3010F45C',
+        ':1007D000E3E2F0E0C0810E94E501C82381E009F472',
+        ':1007E00080E0CF910895CF93DF93C82FDFB7F894BF',
+        ':1007F0000E94E501EAE2F0E0C83030F0E7E2F0E024',
+        ':10080000CE3010F4E4E2F0E09081892B8083DFBFEA',
+        ':10081000DF91CF9108951F93CF93DF93162FCBE2F3',
+        ':10082000D0E0883030F0C8E2D0E08E3010F4C5E27D',
+        ':10083000D0E00E94E5012FB7F8949881112339F098',
+        ':10084000892B88832FBFDF91CF911F9108958095C9',
+        ':100850008923F7CFCF93DF93C82FD62F0E94F303BE',
+        ':100860008C2F0E94FD016D2F8C2FDF91CF910C9466',
+        ':100870000B04CF93C82F809105018C1313C0809176',
+        ':1008800070008D7F8093700081E08093B000809134',
+        ':10089000B100887F84608093B1001092B3008FEF25',
+        ':1008A000809305018C2F0E94FD0160E08C2FCF9179',
+        ':1008B0000C940B04CF93C82F807F0E94B9038C2F18',
+        ':1008C0008295807FCF910C94B9038F929F92AF92C3',
+        ':1008D000BF92FF920F931F93CF93DF93F090040189',
+        ':1008E00023E12F1508F448C00091F9031091FA0391',
+        ':1008F0000115110509F440C00E94E9008090F4033D',
+        ':100900009090F503A090F603B090F7036819790969',
+        ':100910008A099B096C3271408105910568F387E073',
+        ':10092000CBE2D0E08F1538F42DE0C8E2D0E02F15EF',
+        ':1009300010F0C5E2D0E08F2D0E94E5015FB7F8947A',
+        ':100940004881482B988180958923EBEFF3E098014B',
+        ':10095000220F331F200F311F25503C4F2E173F070A',
+        ':10096000A9F45FBF0E94E9006093F4037093F5035C',
+        ':100970008093F6039093F703DF91CF911F910F912E',
+        ':10098000FF90BF90AF909F908F900895919168E0F5',
+        ':1009900048830000000097FF8883000000000000EB',
+        ':1009A000000000008883990F000000006A9581F71D',
+        ':1009B000D5CF1F93CF93DF93C82F162FDFB7F894AF',
+        ':1009C0000E94E501282F30E020953095EAE2F0E022',
+        ':1009D000C83030F0E7E2F0E0CE3010F4E4E2F0E0CE',
+        ':1009E000908192239083112391F0EBE2F0E0C830E4',
+        ':1009F00030F0E8E2F0E0CE3010F4E5E2F0E0908193',
+        ':100A0000892B8083DFBFDF91CF911F910895EBE2A7',
+        ':100A1000F0E0C83030F0E8E2F0E0CE3010F4E5E28B',
+        ':100A2000F0E0808128232083EDCF1F920F920FB634',
+        ':100A30000F9211248F939F93AF93BF9380915C0586',
+        ':100A400090915D05A0915E05B0915F050196A11D95',
+        ':100A5000B11D80935C0590935D05A0935E05B093F6',
+        ':100A60005F05BF91AF919F918F910F900FBE0F9037',
+        ':100A70001F9018951F920F920FB60F9211242F936B',
+        ':100A80003F934F938F939F93AF93BF93EF93FF93B6',
+        ':100A90008091060187FF4BC0109285001092840060',
+        ':100AA000809106018F5F809306018091060120915D',
+        ':100AB0002A05082E000C990B2817190609F00CF4CA',
+        ':100AC0005AC0309106014091060126E04203F00130',
+        ':100AD0001124E55DFA4FA081B1818C913203F001C0',
+        ':100AE0001124E55DFA4F9281892B8C9380918400CB',
+        ':100AF00090918500309106013203F0011124E55DEB',
+        ':100B0000FA4F24813581820F931F9093890080933F',
+        ':100B10008800FF91EF91BF91AF919F918F914F917D',
+        ':100B20003F912F910F900FBE0F901F9018958091BD',
+        ':100B3000060120912A05082E000C990B281719068A',
+        ':100B400009F00CF4ADCF409106013091060126E08A',
+        ':100B50003203D0011124A55DBA4F0D90BC91A02D98',
+        ':100B60009C914203F0011124E55DFA4F828180954A',
+        ':100B700089238C9395CF8091840090918500049671',
+        ':100B800080342CE9920710F480E49CE9909389006A',
+        ':100B9000809388008FEF80930601BBCF1F920F9246',
+        ':100BA0000FB60F9211248F939F93EF93FF93909121',
+        ':100BB0002705E0912805F091290580818927808308',
+        ':100BC000FF91EF919F918F910F900FBE0F901F900B',
+        ':100BD0001895CF93DF93CDB7DEB72A970FB6F89469',
+        ':100BE000DEBF0FBECDBF93E094BD95BD81E0809385',
+        ':100BF0006E0080938000909381008093B00084E029',
+        ':100C00008093B1001092C10082E08093C0008FEC0D',
+        ':100C100090E09093C5008093C40088E08093C10069',
+        ':100C200086E08093C200789410E1C0900001D090DB',
+        ':100C30000101E0900201F090030185E00E94410172',
+        ':100C4000B0E0A0E0B701A601440F551F661F771F53',
+        ':100C5000411D6C017D01C426D526E626F726C092EB',
+        ':100C60000001D0920101E0920201F09203011150C3',
+        ':100C7000E1F684179507A607B70761F482EA9CE8B6',
+        ':100C8000A6EDB2E98093000190930101A0930201C7',
+        ':100C9000B0930301E0E1F1E080EA92E01192119259',
+        ':100CA000119211928E179F07C9F7E0E0F8E3E491E3',
+        ':100CB000EF3409F036C0E1E0F8E3E491E33509F000',
+        ':100CC00030C0E2E0F8E3E491E53459F5E3E0F8E31D',
+        ':100CD000E491E03531F5E4E0F8E3E491E13009F541',
+        ':100CE000E6E0F8E32491E7E0F8E3E4913E2FE8E062',
+        ':100CF000F8E38491E9E0F8E3E4919E2F1A861986DF',
+        ':100D000050E040E0C984DA84C216D30659F448178B',
+        ':100D1000590739F427EFC21625E4D20610F40C94D3',
+        ':100D20006211FFCFE985FA85E65FF74CE4914E0F3B',
+        ':100D3000511D69857A856F5F7F4F7A876987E2CF1A',
+        ':100D4000B801655F774C44E050E0CE0101960E9407',
+        ':100D5000CB1769817A818B819C810E94BC0118012B',
+        ':100D600045E0240E311C8101C984DA840C151D056F',
+        ':100D7000C0F618013FEF231A330AF801E65FF74C7B',
+        ':100D8000E491E150E83468F6F0E0E753F94F0C9451',
+        ':100D9000AB17A006110726073B079106910691069F',
+        ':100DA000910691069106910691069106910691068B',
+        ':100DB0003E074B07560763076E07A307A707BA0747',
+        ':100DC000CC07DB07F8070E0814087E08890891068F',
+        ':100DD0002209150991069106910691069106910640',
+        ':100DE000910691069106910691069106910691064B',
+        ':100DF0002B093E097209040A330A520AA70A7F0B1B',
+        ':100E0000500C640D860DDC0D4D0EBF0ECA0E230F67',
+        ':100E1000290C300C490CA6100911301147114C1146',
+        ':100E20005711180152E0250E311CF801E55FF74C0F',
+        ':100E3000E49164E0E69FF0011124E05FFE4F6081E1',
+        ':100E40007181828193810E94BC018DCF180172E073',
+        ':100E5000270E311C055F174CF80104910E94CF0149',
+        ':100E600024E0029FF0011124E05FFE4F6083718354',
+        ':100E70008283938378CF0E94CF0175CF0E94CF01E8',
+        ':100E80006B017C010E94CF019B01AC01C701B6013F',
+        ':100E90000E949211D8CF0E94CF016B017C010E9469',
+        ':100EA000CF01A70196010E949111CDCF0E94CF01E1',
+        ':100EB0006B017C010E94CF019B01AC01C701B6010F',
+        ':100EC0000E941616C0CF0E94CF016B017C010E94C8',
+        ':100ED000CF01A70196010E946912B5CF0E94CF01F0',
+        ':100EE0004B015C010E94CF01A50194010E94AA134D',
+        ':100EF0006B017C0120E030E0A9010E945F12882391',
+        ':100F0000F9F020E030E0A901C701B6010E945F12AC',
+        ':100F1000182F111F1127111F20E030E0A901C50172',
+        ':100F2000B4010E945F12881F8827881F181741F09C',
+        ':100F3000A5019401C701B6010E9492116B017C01C9',
+        ':100F4000C701B60180CF0E94CF0190587CCF0E948C',
+        ':100F5000CF016B017C010E94CF019B01AC01C70155',
+        ':100F6000B6010E94431518169CF460E070E080E81A',
+        ':100F70009FE369CF0E94CF016B017C010E94CF01EA',
+        ':100F80009B01AC01C701B6010E945F1287FDEDCF46',
+        ':100F900060E070E0CB0157CF0E94CF016B017C0174',
+        ':100FA0000E94CF019B01AC01C701B6010E945F12F4',
+        ':100FB0008111EECFDACF0E94CF016B017C010E943C',
+        ':100FC000CF0120E030E0A9010E945F1270E060E0F4',
+        ':100FD0008823E9F001E010E020E030E0A901C7013A',
+        ':100FE000B6010E945F12811101C000E0B8010FC07C',
+        ':100FF0000E94CF016B017C010E94CF0120E030E014',
+        ':10100000A9010E945F1261E070E0882319F3072EA6',
+        ':10101000000C880B990B0E944D1315CF0E94CF0135',
+        ':1010200020E030E0A901C2CF0E94CF016B017C011A',
+        ':101030000E94CF014B015C019B01AC01B601C701CD',
+        ':101040000E945F1287FD0AC03C2D2D2D9E2D8F2DF5',
+        ':1010500064017501832E922EA92EB82EB601C70108',
+        ':101060000E9488136D837E838F8398879601A701E2',
+        ':10107000B401C5010E9491112B013C012D813E81DB',
+        ':101080004F815885B601C7010E945F12811123C0AC',
+        ':10109000B401C5010E9488139B01AC01B401C501D4',
+        ':1010A0000E945F12811117C00E9480014B015C01F8',
+        ':1010B000C301B2010E941C139B01AC012F5F3F4F83',
+        ':1010C0004F4F5F4FC501B4010E946A170E944B1336',
+        ':1010D0009601A701DDCE0E948001672F782F892F0E',
+        ':1010E00099270E944B1320E030E040E853E30E9430',
+        ':1010F0001616A30192010E941616EACF0E94CF0194',
+        ':1011000020E030E040E05FE30E9492110E948813EB',
+        ':101110009ACE0E94CF01180132E0230E311CF80153',
+        ':10112000E55FF74CE491EE3008F032CFF0E0E556A1',
+        ':10113000F74F0C94AB17A9088608AB08AE08B108A6',
+        ':10114000D208E108F008FD080009030906090909A9',
+        ':101150000C099F7778CE0E94481275CE0E94E11646',
+        ':1011600072CE2BED3FE049E450E40E94161620E0D9',
+        ':1011700030E044E353E40E9469120E94D31620E059',
+        ':1011800034E244E759E40E94161620E030E040E0E3',
+        ':101190005FE30E9492110E94881320E034E244E74A',
+        ':1011A00059E499CE2BED3FE049E450E40E94161635',
+        ':1011B00020E030E044E353E40E9469120E9464128C',
+        ':1011C000DECF2BED3FE049E450E40E94161620E00C',
+        ':1011D00030E044E353E40E9469120E94251733CEA5',
+        ':1011E0000E94FE1120E030E044E353E40E94161612',
+        ':1011F0002BED3FE049E450E46ECE0E948011F2CF27',
+        ':101200000E941912EFCF0E949A151DCE0E948A15D6',
+        ':101210001ACE0E94E31217CE9B01AC0160E070E091',
+        ':1012200080E291E40E9483160ECE0E94CF0120E05E',
+        ':1012300030E0A9010E945F12180143E0240E311C26',
+        ':10124000811191CDF801E55FF74C84913196E491DD',
+        ':101250003E2E282E88CD0E94CF016B017C0120E01C',
+        ':1012600030E0A9010E94431518160CF07CCDC7018F',
+        ':10127000B6010E941C130E940E0175CD0E94CF0181',
+        ':101280004B015C010E94CF016B017C0120E030E04A',
+        ':10129000A9010E94431587FD66CD01E010E020E022',
+        ':1012A00030E048E951E4C701B6010E945F12181608',
+        ':1012B00014F410E000E0012B09F455CD11E020E01A',
+        ':1012C00030E0A901C501B4010E945F12811101C083',
+        ':1012D00010E0C701B6010E941C13862F612F0E94E7',
+        ':1012E0002A0441CD0E94CF016B017C010E94CF01F5',
+        ':1012F0004B015C0120E030E0A9010E94431587FD0D',
+        ':1013000032CD01E010E020E030E048E951E4C501D1',
+        ':10131000B4010E945F12181614F410E000E0012BD3',
+        ':1013200009F421CDC701B6010E9415136B018B0191',
+        ':10133000C501B4010E941C13B62E0F3F110521F008',
+        ':101340001CF0CC24CA94D12CD7FE02C0D12CC12CC5',
+        ':101350008B2D0E94F303101611061CF060E08B2DFC',
+        ':10136000BECF61E00F3F1105D4F756E0B51689F105',
+        ':101370005B1558F063E0B616F9F075E0B71621F189',
+        ':1013800061E0003811055CF7E9CF8AE0B81631F169',
+        ':101390009BE0B91689F1A9E0BA12F2CF80915B0502',
+        ':1013A0008111EECF80918000806880938000D09280',
+        ':1013B0008900C0928800D7CC8091B0008062809371',
+        ':1013C000B000C092B400CFCC84B5806284BDC8BCEC',
+        ':1013D000CACC84B5806884BDC7BCC5CC80915B0590',
+        ':1013E0008111CECF80918000806280938000D09266',
+        ':1013F0008B00C0928A00B7CC8091B0008068809347',
+        ':10140000B000C092B300AFCC0E94CF016B017C0151',
+        ':1014100020E030E0A9010E94431587FDB9CD01E02D',
+        ':1014200010E020E030E048E951E4C701B6010E9435',
+        ':101430005F12181614F410E000E0012B09F4A8CD97',
+        ':10144000C701B6010E941C13162F60E0812F0E9475',
+        ':10145000D904812F0E94DF03682F70E090E080E0C4',
+        ':101460000E944B13F0CC0E94CF016B017C0120E065',
+        ':1014700030E0A9010E94431587FD8ACD20E030E0CD',
+        ':1014800040EA50E4C701B6010E945F1218160CF43E',
+        ':101490007FCDC701B6010E941C13862F0E94410117',
+        ':1014A000BC01DCCF0E94CF016B017C010E94CF0107',
+        ':1014B0004B015C0120E030E0A9010E94431587FD4B',
+        ':1014C00067CD01E010E020E030E048E951E4C501DB',
+        ':1014D000B4010E945F12181614F410E000E0012B12',
+        ':1014E00009F456CDC501B4010E941C13162F01E06A',
+        ':1014F00020E030E0A901C701B6010E945F1281110E',
+        ':1015000000E0602F812F0E94D90420E030E0A90183',
+        ':10151000C701B6010E945F12811104C0BAE1BA95F9',
+        ':10152000F1F700C0812F0E94DF03182F20E030E088',
+        ':10153000A901C701B6010E945F12811103C01111F8',
+        ':1015400027CD13CD612F70E090E080E064CD0E9444',
+        ':10155000CF016B017C010E94CF014B015C0120E0B7',
+        ':1015600030E0A9010E94431587FDFDCB01E010E0AA',
+        ':1015700020E030E048E951E4C501B4010E945F1267',
+        ':10158000181614F410E000E0012B09F4ECCBC501AF',
+        ':10159000B4010E941C13162F20E030E0A901C701FE',
+        ':1015A000B6010E945F1287FD88C020E030E044E36E',
+        ':1015B00053E4C701B6010E94431518160CF481C00C',
+        ':1015C000C701B6010E9415139B01AC01A0E4B7E06E',
+        ':1015D0000E94B11724EB30E040E050E00E948C17ED',
+        ':1015E000205E3D4F7901EE0CFF1C00E096E08091FB',
+        ':1015F0002A05081708F46CC080912A05081373C0E7',
+        ':1016000080912A05883008F0AECB812F0E94FD0121',
+        ':10161000812F0E94F30360E0812F0E940B04402F72',
+        ':1016200050E08BE290E0183030F085E290E01E3020',
+        ':1016300010F088E290E066E0649F9001659F300DB5',
+        ':101640001124F901E55DFA4F6F0191838083812FA9',
+        ':101650000E94E501D60112968C93129713961C9363',
+        ':1016600013971596FC92EE9214979FB7F894809179',
+        ':101670002A058F5F80932A0580915B0581111BC02D',
+        ':1016800081E080935B051092800082E0809381006E',
+        ':1016900010928500109284002FEF2093060124E61B',
+        ':1016A00030E0309389002093880086BB80916F00E2',
+        ':1016B000826080936F009FBF56CBC12CD12C7601E6',
+        ':1016C0007FCFC12CD12C04E3E02E03E4F02E78CFA1',
+        ':1016D000909FF0011124E55DFA4F8381181709F4FA',
+        ':1016E0008BCF0F5F84CF8FB7F894B6E00B9FF001DC',
+        ':1016F0001124E55DFA4FF582E4828FBF34CB0E945E',
+        ':10170000CF014B015C010E94CF016B017C0120E005',
+        ':1017100030E0A9010E94431587FD3ACC01E010E0BA',
+        ':1017200020E030E048E951E4C701B6010E945F12B1',
+        ':10173000181614F410E000E0012B09F429CC20E085',
+        ':1017400030E0A901C501B4010E94431587FD20CCFA',
+        ':1017500001E010E020E030E048E951E4C501B401C7',
+        ':101760000E945F12181614F410E000E0012B09F437',
+        ':101770000FCCC501B4010E941C13162FC701B6017E',
+        ':101780000E941C13062F862F0E94FD01802F0E94AD',
+        ':10179000F30360E0812F0E94D90460E0802F0E9453',
+        ':1017A0000B04EAE0EA95F1F700C061E0802F0E94A7',
+        ':1017B0000B04F5E3FA95F1F7000060E0802F0E943A',
+        ':1017C0000B040E94E9006B017C01812F0E94DF0362',
+        ':1017D00081111BC0812F0E94DF03882311F10E9419',
+        ':1017E000E9004B015C01812F0E94DF03811125C0BC',
+        ':1017F0000E94E900681979098A099B090E944B1324',
+        ':1018000020E030E048E652E466CB0E94E9006C1923',
+        ':101810007D098E099F096033754781059105A8F2FE',
+        ':10182000B7CB0E94E9006C197D098E099F096033CE',
+        ':1018300075478105910570F2ABCB0E94E9006C19E8',
+        ':101840007D098E099F09603375478105910558F21E',
+        ':101850009FCB0E94CF0146E551E00E942E0283CA31',
+        ':10186000180152E0250E311CF801E55FF74CF490A9',
+        ':10187000045F174CEF2CEA94FFEFEF1203C02F0C1C',
+        ':10188000311C71CAF80184910E9456010F5F1F4FED',
+        ':10189000F2CF8DE00E9456018AE00E94560163CA91',
+        ':1018A0000E94CF016B017C010E94CF014B015C01C2',
+        ':1018B00020E030E0A9010E94431587FD54CA01E0F1',
+        ':1018C00010E020E030E048E951E4C501B4010E9495',
+        ':1018D0005F12181614F410E000E0012B09F443CA5B',
+        ':1018E000C501B4010E941C13B62E20E030E048EF81',
+        ':1018F00051E4C701B6010E94431587FF04C08B2D38',
+        ':101900000E94390430CAA0900501A7FCEBC4AB10BB',
+        ':101910002ACA20E03FEF4FE757E4C701B6010E9413',
+        ':10192000431518160CF4D2C4C701B6010E941C134B',
+        ':101930008B01A7FE22C0FFB6F89482E08093B0002E',
+        ':1019400081E08093B100A7E0CA2E8BE290E0CB1437',
+        ':1019500040F4FDE0DF2E85E290E0DB1410F488E235',
+        ':1019600090E090932905809328058B2D0E94E50136',
+        ':1019700080932705B0920501FFBE8B2D0E94FD01CB',
+        ':101980008B2D0E94F303F12CE12C60E072E18AE7D9',
+        ':1019900090E0A70198010E946A1749015A01BA0113',
+        ':1019A000A901415051096109710981E04F3F510579',
+        ':1019B0006105710509F008F479C060E472E48FE014',
+        ':1019C00090E0A70198010E946A17BA01A90141504D',
+        ':1019D00051096109710982E04F3F510561057105A7',
+        ':1019E00009F008F463C060E970ED83E090E0A701BE',
+        ':1019F00098010E946A17BA01A90141505109610971',
+        ':101A0000710983E04F3F51056105710509F008F444',
+        ':101A10004DC068E478EE81E090E0A70198010E9453',
+        ':101A20006A17BA01A901415051096109710984E09D',
+        ':101A30004F3F510561057105C9F1C0F164E274EFD2',
+        ':101A400080E090E0A70198010E946A17BA01A901FD',
+        ':101A5000415051096109710985E04F3F5105610508',
+        ':101A6000710521F118F162E17AE780E090E0A701C9',
+        ':101A700098010E946A17BA01A901415051096109F0',
+        ':101A8000710986E04F3F51056105710579F070F0ED',
+        ':101A9000B501A401EAE07695679557954795EA95D3',
+        ':101AA000D1F7415051096109710987E09091B10066',
+        ':101AB000987F892B8093B1004093B3008091700090',
+        ':101AC0008260809370004FC90E94CF016B017C013E',
+        ':101AD00020E030E0A9010E94431587FD44C901E0E0',
+        ':101AE00010E020E030E048E951E4C701B6010E946F',
+        ':101AF0005F12181614F410E000E0012B09F433C94A',
+        ':101B0000C701B6010E941C13862FFACE0E94CF0196',
+        ':101B10004B015C010E94CF016B017C0120E030E0B1',
+        ':101B2000A9010E94431587FD1EC901E010E020E0D5',
+        ':101B300030E048E951E4C701B6010E945F1218166F',
+        ':101B400014F410E000E0012B09F40DC920E030E0AE',
+        ':101B5000A901C501B4010E94431587FD04C9C7014D',
+        ':101B6000B6010E941C13162F60930401C501B40135',
+        ':101B70000E941C136536710510F064E670E07093E6',
+        ':101B8000FA036093F9031092F803EBEFF3E08CE2B1',
+        ':101B900091E0DF019C011D9221503040E1F7812F3F',
+        ':101BA0000E94FD01812F0E94F30360E0812F0E94BB',
+        ':101BB0000B040E946504D7C80E94CF012B013C0191',
+        ':101BC0000E94CF014B015C010E94CF016B017C019F',
+        ':101BD0000E94CF016D837E838F83988720E030E061',
+        ':101BE000A901C301B2010E945F1210E0181684F42B',
+        ':101BF00020E030E04FE753E4C301B2010E944315F7',
+        ':101C00001FEF87FF05C0C301B2010E941C13162FEE',
+        ':101C100020E030E0A901C501B4010E945F1200E09C',
+        ':101C2000181684F420E030E04FE753E4C501B40116',
+        ':101C30000E9443150FEF87FF05C0C501B4010E9444',
+        ':101C40001C13062F20E030E0A901C701B6010E9455',
+        ':101C50005F121816ECF420E030E04FE753E4C701C0',
+        ':101C6000B6010E94431587FF15C0C701B6010E9447',
+        ':101C70001C13F62E6D817E818F8198850E9415132D',
+        ':101C8000CB010197212F402F6F2D0E94600391CF30',
+        ':101C9000F12CF0CFFF24FA94EDCF0E94CF014B013D',
+        ':101CA0005C010E94CF012B013C010E94CF016B011E',
+        ':101CB0007C011E821D828091F9039091FA036D814F',
+        ':101CC0007E816817790708F074CF20E030E0A90121',
+        ':101CD000C501B4010E945F1200E0181684F420E0F0',
+        ':101CE00030E04FE753E4C501B4010E9443150FEF04',
+        ':101CF00087FF05C0C501B4010E941C13062F20E018',
+        ':101D000030E0A901C301B2010E945F1210E0181671',
+        ':101D100084F420E030E04FE753E4C301B2010E94B5',
+        ':101D200043151FEF87FF05C0C301B2010E941C13BA',
+        ':101D3000162F20E030E0A901C701B6010E945F1212',
+        ':101D400060E018167CF420E030E04FE753E4C70170',
+        ':101D5000B6010E9443156FEF87FF04C0C701B601AB',
+        ':101D60000E941C13202F412F8D819E810E946003B1',
+        ':101D70004D815E814F5F5F4F5E834D839CCFEBEF64',
+        ':101D8000F3E08CE291E0DF019C011D922150304094',
+        ':101D9000E1F70FCF0E94CF016B017C0120E030E022',
+        ':101DA000A9010E945F1260E018167CF420E030E088',
+        ':101DB0004FE753E4C701B6010E9443156FEF87FF59',
+        ':101DC00004C0C701B6010E941C1311E0160F209138',
+        ':101DD000F803121709F4EDCE215051F16F3FE9F4E9',
+        ':101DE00030E050E040E06FEF7FEF80E090E00E9455',
+        ':101DF0008C178091F9039091FA03AC01440F551FA1',
+        ':101E0000840F951FEBEFF3E0AF014B5F5340481792',
+        ':101E1000590788F01093F803CCCE812F90E0982FCB',
+        ':101E200088270197622F70E00E9456179B01E1CF2F',
+        ':101E300030E020E0DECF6081629FA001639F500D03',
+        ':101E400011245193E1CF0E94CF014B015C010E940C',
+        ':101E5000CF016B017C0120E030E0A9010E94431515',
+        ':101E600087FD10C001E010E020E030E048E951E4D7',
+        ':101E7000C701B6010E945F12181614F410E000E0CA',
+        ':101E8000012B31F460E070E080EC9FE70C942307B5',
+        ':101E9000C701B6010E941C133091C303E4ECF3E0C8',
+        ':101EA00010E000E080E0831368C00115110589F49B',
+        ':101EB000843040F791E0980F9093C3033CE0839FF8',
+        ':101EC000800111240C531C4FD8016C9381E01296B1',
+        ':101ED0008C930E94E90028EE33E040E050E00E943D',
+        ':101EE0006A17F8018281811154C083819481A58190',
+        ':101EF000B68169017A01C81AD90AEA0AFB0AD70130',
+        ':101F0000C601803D9740A105B10508F042C041815E',
+        ':101F1000442309F4B7CF20E030E0A901C501B401A2',
+        ':101F20000E945F12F8018111F9C0618570E090E0B4',
+        ':101F300080E00E944B136B017C01D8011A961C9122',
+        ':101F400017FF0AC0AC019B0160E070E080E89FEBE6',
+        ':101F50000E9491116B017C011F70612F70E090E075',
+        ':101F600080E00E944D132DEC3CEC4CEC5DE30E94B4',
+        ':101F70001616A70196010C9448072E2F9F2F40811B',
+        ':101F8000641711F0202F912F8F5F3C96022F192F8D',
+        ':101F90008ACFD80112961C92F8012383348345839B',
+        ':101FA000568385E03796DF011D928A95E9F7F8019F',
+        ':101FB000F080F7E029E2C22ED12CFF1540F44DE06D',
+        ':101FC000C42ECF1408F485C033E2C32ED12C8F2D3C',
+        ':101FD0000E94E501782E8F2D0E94FD0161E08F2D7A',
+        ':101FE0000E94D90461E070E080E090E00E940E0160',
+        ':101FF0008F2D0E94F30360E08F2D0E940B0464E19B',
+        ':1020000070E080E090E00E940E0161E08F2D0E9460',
+        ':10201000D9048BED90E00197F1F700C000006FB696',
+        ':10202000F89440E0672DC6010E945D01019609F415',
+        ':1020300054C041E0672DC6010E945D01019609F47C',
+        ':102040004CC083E2E82E83E0F82E40E0672DC60105',
+        ':102050000E945D01F7019183808341E0672DC601F5',
+        ':102060000E945D01D70113969C938E931297B4E062',
+        ':10207000EB0EF11CE3ECEE16E3E0FE0631F741E077',
+        ':102080006FBEA3E2B3E060E04423F9F0683239F5B3',
+        ':10209000D80117968C91179718969C911897890FCD',
+        ':1020A0009927991F19962C911997820F911D1A96AD',
+        ':1020B0002C911A97280F392F311D1B968C9190E087',
+        ':1020C00041E02817190609F040E0D80111964C9319',
+        ':1020D0001FCF96E2C92ED12C7ACF40E0D1CF2D91DF',
+        ':1020E0003C91119712968D919C9113972F3F320737',
+        ':1020F00059F38F3F980741F3E62FE695E695E6956D',
+        ':10210000E00FF12FF11D5781550F5783281739071D',
+        ':1021100010F4516057836F5F1496B6CF608570E0FE',
+        ':1021200090E080E00E944D132DEC3CEC4CEC5DE324',
+        ':102130000E9416166B017C01D80117966C9170E015',
+        ':1021400090E080E00E944D130C9444070E94CF0160',
+        ':1021500028B1206328B91092B90028E42093B80070',
+        ':1021600024E02093BC000E941C1360932203109271',
+        ':10217000210362E370E080E090E00E940E0180E0C5',
+        ':102180000E94830362E370E080E090E00E940E0111',
+        ':1021900080E30E94B903EFE4F6E43197F1F700C061',
+        ':1021A000000080E30E94B9038FE496E40197F1F701',
+        ':1021B00000C0000080E30E94B903A7E5B2E01197D8',
+        ':1021C000F1F700C0000080E20E94B90388E20E949B',
+        ':1021D0005A048CE00E945A0481E00E945A04EFE302',
+        ':1021E000FFE13197F1F700C0000086E00E945A0439',
+        ':1021F00082E00E945A048FE39FE10197F1F700C04B',
+        ':10220000000088E08093210380E00E9483030C9407',
+        ':10221000B3060E94CF014B015C010E94CF016B010C',
+        ':102220007C01C501B4010E9415136131710514F0E0',
+        ':1022300060E170E01616170614F061E070E0162FEA',
+        ':10224000C701B6010E94151380E4623071050CF4D9',
+        ':1022500080E01150810F80680E945A040C94B306EC',
+        ':10226000180192E0290E311CF801E55FF74CF4905B',
+        ':10227000045F174CEF2CEA94FFEFEF1609F4FFCA46',
+        ':10228000F80184910E94D1030F5F1F4FF4CF0E9489',
+        ':10229000CF0141ED53E0E1CA81E00E945A048FE38F',
+        ':1022A0009FE10197F1F700C000000C94B3060E9473',
+        ':1022B000CF0120E030E0A9010E945F128111A1CF7F',
+        ':1022C00080E0A0CF10E000E00C94B4068A2D0E94BC',
+        ':1022D000FD018A2D0E94F30381E049E750E060E0B0',
+        ':1022E00070E0E4CB20E03FEF4FE757E4C701B601D1',
+        ':1022F0000E94431518160CF017CB0FEF1FEF1BCBE6',
+        ':102300009F939F770E94F3130F90002042F4905800',
+        ':10231000A2EA2AED3FE049E450E40E94A9110C949E',
+        ':10232000DD145058BB27AA270E94A9110C94DD1474',
+        ':102330000E94A41438F00E94AB1420F039F49F3F9F',
+        ':1023400019F426F40C9466140EF4E095E7FB0C9453',
+        ':102350003714E92F0E94021558F3BA176207730762',
+        ':102360008407950720F079F4A6F50C943C150EF43B',
+        ':10237000E0950B2EBA2FA02D0B01B90190010C0195',
+        ':10238000CA01A0011124FF27591B99F0593F50F4AD',
+        ':10239000503E68F11A16F040A22F232F342F442705',
+        ':1023A000585FF3CF469537952795A795F0405395FD',
+        ':1023B000C9F77EF41F16BA0B620B730B840BBAF0CD',
+        ':1023C0009150A1F0FF0FBB1F661F771F881FC2F738',
+        ':1023D0000EC0BA0F621F731F841F48F4879577954C',
+        ':1023E0006795B795F7959E3F08F0B0CF9395880F06',
+        ':1023F00008F09927EE0F9795879508959F939F77FB',
+        ':10240000EEE389379E0728F4E8E6F0E00E94901496',
+        ':102410000CC00E94F3139058A2EA2AED3FE049EC69',
+        ':102420005FE30E94A9110E94DD140F9007FC9058F1',
+        ':102430000895DF93DD27B92FBF7740E85FE31616D5',
+        ':10244000170648075B0718F4D92F0E9448159F9379',
+        ':102450008F937F936F930E942117ECE7F0E00E9427',
+        ':1024600069140E94DD142F913F914F915F910E945A',
+        ':102470002916DD2351F09058A2EA2AED3FE049ECFD',
+        ':102480005FE3D0785D270E94A911DF910C94DD14E1',
+        ':102490000E94241590F09F3748F4911116F40C9483',
+        ':1024A0003D1560E070E080E89FE3089526F01B167C',
+        ':1024B000611D711D811D0C943D140C9458140E94D3',
+        ':1024C000131408F481E008950E94B414E3950C9469',
+        ':1024D000EE140E947D120C94DD140E94AB1458F08F',
+        ':1024E0000E94A41440F029F45F3F29F00C943714A3',
+        ':1024F00051110C943D150C9466140E94021568F35A',
+        ':102500009923B1F3552391F3951B550BBB27AA27AC',
+        ':1025100062177307840738F09F5F5F4F220F331FE6',
+        ':10252000441FAA1FA9F335D00E2E3AF0E0E832D0AE',
+        ':1025300091505040E695001CCAF72BD0FE2F29D0B1',
+        ':10254000660F771F881FBB1F261737074807AB0783',
+        ':10255000B0E809F0BB0B802DBF01FF2793585F4FF8',
+        ':102560003AF09E3F510578F00C9437140C943D15C9',
+        ':102570005F3FE4F3983ED4F3869577956795B795DA',
+        ':10258000F7959F5FC9F7880F911D9695879597F9E5',
+        ':102590000895E1E0660F771F881FBB1F621773075E',
+        ':1025A0008407BA0720F0621B730B840BBA0BEE1F73',
+        ':1025B00088F7E095089529F416F00C9437140C94DC',
+        ':1025C0003C150C9466140E940A15A8F39638A0F7DF',
+        ':1025D00007F80F92E8942BE33AEA48EB5FE70E9492',
+        ':1025E0002C160F920F920F924DB75EB70F920E946A',
+        ':1025F000E215E9EAF0E00E9469144F915F91EF91D2',
+        ':10260000FF91E595EE1FFF1F49F0FE57E068442754',
+        ':10261000EE0F441FFA95E1F74195550B0E945415B2',
+        ':102620000F9007FE0C94481508950E941C1368949F',
+        ':10263000B1110C943D1508950E940A1588F09F571A',
+        ':1026400098F0B92F9927B751B0F0E1F0660F771FD6',
+        ':10265000881F991F1AF0BA95C9F714C0B13091F0CC',
+        ':102660000E943C15B1E008950C943C15672F782F1B',
+        ':102670008827B85F39F0B93FCCF386957795679591',
+        ':10268000B395D9F73EF490958095709561957F4FFD',
+        ':102690008F4F9F4F0895E89409C097FB3EF49095A3',
+        ':1026A0008095709561957F4F8F4F9F4F9923A9F02B',
+        ':1026B000F92F96E9BB279395F695879577956795BA',
+        ':1026C000B795F111F8CFFAF4BB0F11F460FF1BC0FE',
+        ':1026D0006F5F7F4F8F4F9F4F16C0882311F096E991',
+        ':1026E00011C0772321F09EE8872F762F05C066233F',
+        ':1026F00071F096E8862F70E060E02AF09A95660FF8',
+        ':10270000771F881FDAF7880F9695879597F90895B0',
+        ':102710000E94241590F09F3748F4911116F00C9404',
+        ':102720003D1560E070E080E89FEB089526F41B16ED',
+        ':10273000611D711D811D0C943D140C9458140E9450',
+        ':10274000A41420F019F00E94AB1450F40C946614F9',
+        ':102750000C943D15E92F0E94021588F35523B1F31F',
+        ':10276000E7FB6217730784079507A8F189F3E92F40',
+        ':10277000FF2788232AF03197660F771F881FDAF723',
+        ':10278000952F5527442332F091505040220F331F8C',
+        ':10279000441FD2F7BB27E91BF50B621B730B840B9D',
+        ':1027A000B109B1F222F4620F731F841FB11D31977A',
+        ':1027B0002AF0660F771F881FBB1FEFCF9150504044',
+        ':1027C00062F041F0882332F0660F771F881F915026',
+        ':1027D0005040C1F793950C9458148695779567955A',
+        ':1027E0009F5FD9F7F7CFDF93CF931F930F938B01A1',
+        ':1027F000EC01E1EDF0E00E9469140E94DD14980103',
+        ':10280000AE018B01EC0160E070E080E89FE30E9484',
+        ':1028100091110E94E1169801AE010F911F91CF9185',
+        ':10282000DF910C942916990F0008550FAA0BE0E8C8',
+        ':10283000FEEF16161706E807F907C0F01216130682',
+        ':10284000E407F50798F0621B730B840B950B39F4C2',
+        ':102850000A2661F0232B242B252B21F408950A2628',
+        ':1028600009F4A140A6958FEF811D811D089597F968',
+        ':102870009F6780E870E060E00895882371F4772313',
+        ':1028800021F09850872B762F07C0662311F49927E3',
+        ':102890000DC09051862B70E060E02AF09A95660F8B',
+        ':1028A000771F881FDAF7880F9695879597F908950F',
+        ':1028B0009F3F31F0915020F4879577956795B795B4',
+        ':1028C000880F911D9695879597F908959FEF80EC55',
+        ':1028D0000895DF93CF931F930F93FF92EF92DF92B0',
+        ':1028E0007B018C01689406C0DA2EEF010E94291644',
+        ':1028F000FE01E894A5912591359145915591A6F356',
+        ':10290000EF010E94A911FE019701A801DA9469F76D',
+        ':10291000DF90EF90FF900F911F91CF91DF9108957D',
+        ':102920009F938F937F936F93FF93EF939B01AC01E2',
+        ':102930000E941616EF91FF910E9469142F913F910A',
+        ':102940004F915F910C94161600240A9416161706E0',
+        ':1029500018060906089500240A9412161306140690',
+        ':10296000050608950C9466140E940A15D8F3E8949D',
+        ':10297000E0E0BB279F57F0F02AED3FE049EC06C0AE',
+        ':10298000EE0FBB0F661F771F881F28F0B23A620751',
+        ':102990007307840728F0B25A620B730B840BE3951C',
+        ':1029A0009A9572F7803830F49A95BB0F661F771F9F',
+        ':1029B000881FD2F790480C945A14092E0394000CE7',
+        ':1029C00011F4882352F0BB0F40F4BF2B11F460FFC9',
+        ':1029D00004C06F5F7F4F8F4F9F4F0895EF93E0FFCD',
+        ':1029E00007C0A2EA2AED3FE049EC5FEB0E94A91183',
+        ':1029F0000E94DD140F90039401FC9058E9EFF0E081',
+        ':102A00000C94901457FD9058440F551F59F05F3F98',
+        ':102A100071F04795880F97FB991F61F09F3F79F000',
+        ':102A200087950895121613061406551FF2CF469582',
+        ':102A3000F1DF08C0161617061806991FF1CF869504',
+        ':102A400071056105089408950E940A15A0F0BEE77B',
+        ':102A5000B91788F4BB279F3860F41616B11D672F8D',
+        ':102A6000782F8827985FF7CF869577956795B11D62',
+        ':102A700093959639C8F30895E894BB27662777277E',
+        ':102A8000CB0197F908950E94131408F48FEF08956D',
+        ':102A90009B01AC0160E070E080E89FE30C94691258',
+        ':102AA0000C9437140C9458140E940A15D8F39923E7',
+        ':102AB000C9F3940F511DA3F39150504094F059F075',
+        ':102AC000882332F0660F771F881F91505040C1F75E',
+        ':102AD0009E3F51052CF7880F911D9695879597F984',
+        ':102AE00008955F3FACF0983E9CF0BB2786957795A4',
+        ':102AF0006795B79508F4B1609395C1F7BB0F58F788',
+        ':102B000011F460FFE8CF6F5F7F4F8F4F9F4FE3CF90',
+        ':102B10000C943D150E949A1529ED3BE54EED5EE3C0',
+        ':102B20000C94161616F00C9458140C9466146894B1',
+        ':102B30000C9437140E940A15A8F39923C1F3AEF33D',
+        ':102B4000DF93CF931F930F93FF92C92FDD27882325',
+        ':102B50002AF02197660F771F881FDAF720E030E010',
+        ':102B600040E85FEB9FE3883920F0803E38F0219603',
+        ':102B70008F770E949211E7E1F1E004C00E94921168',
+        ':102B8000E4E4F1E00E9469148B01BE01EC01FB2E2C',
+        ':102B90006F5771097595771F880B990B0E944D131C',
+        ':102BA00028E132E741E35FE30E942916AF2D980147',
+        ':102BB000AE01FF900F911F91CF91DF910E94A9115B',
+        ':102BC0000C94DD14FA01DC01AA0FBB1F9B01AC01C0',
+        ':102BD000BF5728F4222733274427507820C0B75105',
+        ':102BE00090F4AB2F0024469537952795011CA395AB',
+        ':102BF000D2F3002071F0220F331F441FB395DAF394',
+        ':102C00000ED00C94911161307105A0E88A07B94685',
+        ':102C100030F49B01AC01662777278827907830969F',
+        ':102C200021F0208331834283538308950E94291623',
+        ':102C30000C94DD140E94A41438F00E94AB1420F010',
+        ':102C4000952311F00C9437140C94661411240C94F1',
+        ':102C50003D150E94021570F3959FC1F3950F50E04A',
+        ':102C6000551F629FF001729FBB27F00DB11D639F3E',
+        ':102C7000AA27F00DB11DAA1F649F6627B00DA11DE4',
+        ':102C8000661F829F2227B00DA11D621F739FB00D8A',
+        ':102C9000A11D621F839FA00D611D221F749F3327FA',
+        ':102CA000A00D611D231F849F600D211D822F762F93',
+        ':102CB0006A2F11249F5750409AF0F1F088234AF070',
+        ':102CC000EE0FFF1FBB1F661F771F881F91505040DC',
+        ':102CD000A9F79E3F510580F00C9437140C943D15D4',
+        ':102CE0005F3FE4F3983ED4F3869577956795B79563',
+        ':102CF000F795E7959F5FC1F7FE2B880F911D96957D',
+        ':102D0000879597F90895FA01EE0FFF1F3096210578',
+        ':102D10003105A1F16115710561F48038BFE39B07AE',
+        ':102D200049F168949038810561F08038BFEF9B07C6',
+        ':102D300041F099234AF5FF3FE1053105210519F1DD',
+        ':102D4000E8940894E795D901AA2329F4AB2FBE2F64',
+        ':102D5000F85FD0F310C0FF5F70F4A695E0F7F73985',
+        ':102D600050F019F0FF3A38F49F779F930DD00F90F1',
+        ':102D700007FC9058089546F00C94661460E070E0EB',
+        ':102D800080E89FE308954FE79F775F934F933F93CA',
+        ':102D90002F930E949A152F913F914F915F910E941E',
+        ':102DA00016160C94E3129F930E94B4140F9007FC24',
+        ':102DB000EE5F0C94EE1419F416F40C9466140C9453',
+        ':102DC00058140E940A15B8F39923C9F3B6F39F5714',
+        ':102DD000550B87FF0E944F170024A0E640EA9001A0',
+        ':102DE00080585695979528F4805C660F771F881F4A',
+        ':102DF00020F026173707480730F4621B730B840B4B',
+        ':102E0000202931294A2BA69517940794202531258E',
+        ':102E10004A2758F7660F771F881F20F026173707B5',
+        ':102E2000480730F4620B730B840B200D311D411DDC',
+        ':102E3000A09581F7B901842F9158880F96958795B1',
+        ':102E400008959B01AC010C941616DF93D92F0E94B4',
+        ':102E5000B414E695D7952AED3FE049E45FE3B33A31',
+        ':102E60006207730784079507D7953AF0A2EA49EC01',
+        ':102E700090680E94A9110E94DD14E1E7F1E00E9430',
+        ':102E80009014DD0F13F00E944815DD0F0BF49058DD',
+        ':102E9000DF9108950E941314880B990B08959150A7',
+        ':102EA0005040660F771F881FD2F70895AA1BBB1BDF',
+        ':102EB00051E107C0AA1FBB1FA617B70710F0A61B3A',
+        ':102EC000B70B881F991F5A95A9F780959095BC015B',
+        ':102ED000CD010895A1E21A2EAA1BBB1BFD010DC056',
+        ':102EE000AA1FBB1FEE1FFF1FA217B307E407F507BA',
+        ':102EF00020F0A21BB30BE40BF50B661F771F881F96',
+        ':102F0000991F1A9469F760957095809590959B012B',
+        ':102F1000AC01BD01CF010895052E97FB1EF400946E',
+        ':102F20000E94A31757FD07D00E946A1707FC03D021',
+        ':102F30004EF40C94A31750954095309521953F4F32',
+        ':102F40004F4F5F4F089590958095709561957F4F95',
+        ':102F50008F4F9F4F0895EE0FFF1F0590F491E02DC6',
+        ':102F600009940E94BC17A59F900DB49F900DA49F3B',
+        ':102F7000800D911D11240895A29FB001B39FC0013F',
+        ':102F8000A39F700D811D1124911DB29F700D811D95',
+        ':102F90001124911D0895FB01DC0102C005900D92E2',
+        ':0C2FA00041505040D8F70895F894FFCF3E',
+        ':102FAC00A28CD692FFFFFF496E66696E6974790038',
         ':00000001FF'
     ].join('\n')
 };
@@ -92783,6 +93377,27 @@ module.exports = {
         '舵机 引脚 [PIN] 转到 [ANGLE] 度'),
     ultrasonic: t('ultrasonic Trig [TRIG] Echo [ECHO] distance (cm)', '超音波 Trig [TRIG] Echo [ECHO] 的距離（公分）',
         '超声波 Trig [TRIG] Echo [ECHO] 的距离（厘米）'),
+    buzzerPlay: t('buzzer on pin [PIN] play [FREQ] Hz for [MS] ms', '蜂鳴器 腳位 [PIN] 發出 [FREQ] Hz 持續 [MS] 毫秒',
+        '蜂鸣器 引脚 [PIN] 发出 [FREQ] Hz 持续 [MS] 毫秒'),
+    buzzerStart: t('buzzer on pin [PIN] start [FREQ] Hz', '蜂鳴器 腳位 [PIN] 開始發出 [FREQ] Hz',
+        '蜂鸣器 引脚 [PIN] 开始发出 [FREQ] Hz'),
+    buzzerStop: t('buzzer on pin [PIN] stop', '蜂鳴器 腳位 [PIN] 停止', '蜂鸣器 引脚 [PIN] 停止'),
+    note: t('note [NOTE]', '音符 [NOTE]', '音符 [NOTE]'),
+    neoSetup: t('WS2812 strip on pin [PIN] with [COUNT] LEDs', 'WS2812 燈條 腳位 [PIN] 共 [COUNT] 顆',
+        'WS2812 灯条 引脚 [PIN] 共 [COUNT] 颗'),
+    neoPixel: t('strip LED [N] color R [R] G [G] B [B]', '燈條 第 [N] 顆 設為 紅 [R] 綠 [G] 藍 [B]',
+        '灯条 第 [N] 颗 设为 红 [R] 绿 [G] 蓝 [B]'),
+    neoFill: t('strip all LEDs color R [R] G [G] B [B]', '燈條 全部設為 紅 [R] 綠 [G] 藍 [B]',
+        '灯条 全部设为 红 [R] 绿 [G] 蓝 [B]'),
+    neoClear: t('strip all off', '燈條 全部關掉', '灯条 全部关掉'),
+    neoBrightness: t('strip brightness [B] (0~255)', '燈條 亮度設為 [B]（0～255）', '灯条 亮度设为 [B]（0～255）'),
+    dhtTemp: t('DHT11 on pin [PIN] temperature (°C)', 'DHT11 腳位 [PIN] 的溫度（°C）', 'DHT11 引脚 [PIN] 的温度（°C）'),
+    dhtHum: t('DHT11 on pin [PIN] humidity (%)', 'DHT11 腳位 [PIN] 的濕度（%）', 'DHT11 引脚 [PIN] 的湿度（%）'),
+    lcdSetup: t('LCD I2C address [ADDR]', 'LCD 的 I2C 位址設為 [ADDR]', 'LCD 的 I2C 地址设为 [ADDR]'),
+    lcdPrint: t('LCD row [ROW] column [COL] show [TEXT]', 'LCD 在第 [ROW] 列 第 [COL] 格 顯示 [TEXT]',
+        'LCD 在第 [ROW] 行 第 [COL] 列 显示 [TEXT]'),
+    lcdClear: t('LCD clear', 'LCD 清除畫面', 'LCD 清屏'),
+    lcdBacklight: t('LCD backlight [ONOFF]', 'LCD 背光 [ONOFF]', 'LCD 背光 [ONOFF]'),
     serialPrint: t('serial print [TEXT]', '序列埠輸出 [TEXT]', '串口输出 [TEXT]'),
     upload: t('upload to Arduino', '燒錄到 Arduino', '烧录到 Arduino'),
     showCode: t('show Arduino code', '顯示 Arduino 程式碼', '显示 Arduino 代码'),
@@ -92794,6 +93409,13 @@ module.exports = {
     low: t('low', '低', '低'),
     anode: t('common anode (V to 5V)', '共陽極（V 接 5V）', '共阳极（V 接 5V）'),
     cathode: t('common cathode (- to GND)', '共陰極（- 接 GND）', '共阴极（- 接 GND）'),
+    on: t('on', '開', '开'),
+    off: t('off', '關', '关'),
+    rest: t('rest', '休止', '休止'),
+    // 音符名稱（和 index.js 的 NOTE_HZ 順序一樣）
+    noteNames: t('G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5,D5,E5,F5,G5,A5,B5',
+        '低音 Sol,低音 La,低音 Si,Do,Re,Mi,Fa,Sol,La,Si,高音 Do,高音 Re,高音 Mi,高音 Fa,高音 Sol,高音 La,高音 Si',
+        '低音 Sol,低音 La,低音 Si,Do,Re,Mi,Fa,Sol,La,Si,高音 Do,高音 Re,高音 Mi,高音 Fa,高音 Sol,高音 La,高音 Si'),
     pullup: t('to GND (built-in pull-up)', '接 GND（內建上拉）', '接 GND（内置上拉）'),
     module: t('button module (pressed = high)', '按鈕模組（按下是高）', '按钮模块（按下是高）'),
 
@@ -92845,6 +93467,17 @@ module.exports = {
     errServoPin: t('Type the servo pin as a number.', '伺服馬達的腳位要直接填數字', '舵机的引脚要直接填数字'),
     errPin: t('Pin {info} cannot be used (Uno: 2~13, A0~A5 are 14~19).', '腳位 {info} 不能用（Uno 是 2～13，A0～A5 是 14～19）',
         '引脚 {info} 不能用（Uno 是 2～13，A0～A5 是 14～19）'),
+    errNeoPin: t('Type the strip pin and LED count as numbers.', '燈條的腳位和顆數要直接填數字',
+        '灯条的引脚和颗数要直接填数字'),
+    errNeoCount: t('A strip can have 1 to {info} LEDs.', '燈條要 1～{info} 顆', '灯条要 1～{info} 颗'),
+    errNeoMulti: t('Only one LED strip is supported (same pin and count).', '只能設定一條燈條（腳位和顆數要一樣）',
+        '只能设定一条灯条（引脚和颗数要一样）'),
+    errNeoNoSetup: t('Add the "WS2812 strip on pin … with … LEDs" block first.',
+        '請先放「WS2812 燈條 腳位 … 共 … 顆」積木設定燈條', '请先放「WS2812 灯条 引脚 … 共 … 颗」积木设定灯条'),
+    errDhtPin: t('Type the DHT11 pin as a number.', 'DHT11 的腳位要直接填數字', 'DHT11 的引脚要直接填数字'),
+    errLcdText: t('The LCD can only show English letters, numbers and symbols ("{info}").',
+        'LCD 只能顯示英文、數字和符號（「{info}」）', 'LCD 只能显示英文、数字和符号（「{info}」）'),
+    errLcdMulti: t('Only one LCD address is allowed.', '只能用一個 LCD 位址', '只能用一个 LCD 地址'),
     errTooBig: t('The program is too big for the Arduino.', '程式太大，放不進 Arduino', '程序太大，放不进 Arduino'),
     errTooManyVars: t('Too many variables and repeat loops (max 100).', '變數和重複積木太多（最多 100 個）',
         '变量和重复积木太多（最多 100 个）'),

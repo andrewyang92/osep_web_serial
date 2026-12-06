@@ -12,6 +12,8 @@
 const EXT = 'arduinoUno';
 const HAT = EXT + '_whenStart';
 
+const NEO_MAX = 100; // 和韌體的 NEO_MAX 一樣
+
 const MATHOPS = ['abs', 'floor', 'ceiling', 'sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log',
     'e ^', '10 ^'];
 
@@ -60,7 +62,10 @@ const buildIR = targets => {
     const blocks = target.blocks;
     const vars = [];
     const varIndex = {};
-    const uses = {servo: {}, print: false, random: false, ultra: false, mod: false, sin: false, cos: false};
+    const uses = {servo: {}, print: false, random: false, ultra: false, mod: false, sin: false, cos: false,
+        neo: null, dht: {}, lcd: false, lcdAddr: 0x27};
+    const neoUses = [];
+    let lcdAddrSet = false;
 
     const err = (key, blockId, info) => {
         errors.push(new CompileError(key, blockId, info));
@@ -161,6 +166,19 @@ const buildIR = targets => {
             return {t: 'button', pin: num(b, 'PIN'), mode};
         }
         case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: num(b, 'TRIG'), echo: num(b, 'ECHO')};
+        case EXT + '_dhtTemp':
+        case EXT + '_dhtHum': {
+            const pin = num(b, 'PIN');
+            if (pin.t !== 'num') return err('errDhtPin', id);
+            const p = Math.round(pin.v);
+            if (p < 2 || p > 19) return err('errPin', id, String(p));
+            uses.dht[p] = true;
+            return {t: 'dht', pin: p, kind: op === EXT + '_dhtHum' ? 1 : 0};
+        }
+        case EXT + '_note': {
+            const m = inputOf(b, 'NOTE');
+            return {t: 'num', v: m && 'lit' in m ? toNumber(m.lit) : 0};
+        }
         default:
             return err('errBlock', id, op);
         }
@@ -252,6 +270,53 @@ const buildIR = targets => {
             return {t: 'servo', pin: {t: 'num', v: p}, angle: num(b, 'ANGLE'), id};
         }
         case EXT + '_serialPrint': uses.print = true; return {t: 'print', parts: printParts(b, 'TEXT', []), id};
+        case EXT + '_buzzerPlay': return {t: 'tone', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), ms: num(b, 'MS'), id};
+        case EXT + '_buzzerStart': return {t: 'toneOn', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), id};
+        case EXT + '_buzzerStop': return {t: 'toneOff', pin: num(b, 'PIN'), id};
+        case EXT + '_neoSetup': {
+            // 燈條是「設定」：程式一開始就準備好（和 Arduino 的全域物件一樣），積木本身不產生動作
+            const pin = num(b, 'PIN');
+            const count = num(b, 'COUNT');
+            if (pin.t !== 'num' || count.t !== 'num') return err('errNeoPin', id) && null;
+            const p = Math.round(pin.v);
+            const n = Math.round(count.v);
+            if (p < 2 || p > 19) return err('errPin', id, String(p)) && null;
+            if (n < 1 || n > NEO_MAX) return err('errNeoCount', id, String(NEO_MAX)) && null;
+            if (uses.neo && (uses.neo.pin !== p || uses.neo.count !== n)) return err('errNeoMulti', id) && null;
+            uses.neo = {pin: p, count: n};
+            return null;
+        }
+        case EXT + '_neoPixel':
+            neoUses.push(id);
+            return {t: 'neoPixel', n: num(b, 'N'), r: num(b, 'R'), g: num(b, 'G'), b: num(b, 'B'), id};
+        case EXT + '_neoFill':
+            neoUses.push(id);
+            return {t: 'neoFill', r: num(b, 'R'), g: num(b, 'G'), b: num(b, 'B'), id};
+        case EXT + '_neoClear': neoUses.push(id); return {t: 'neoClear', id};
+        case EXT + '_neoBrightness': neoUses.push(id); return {t: 'neoBright', v: num(b, 'B'), id};
+        case EXT + '_lcdSetup': {
+            const m = inputOf(b, 'ADDR');
+            const addr = parseInt(m && 'lit' in m ? String(m.lit) : '0x27', 16) || 0x27;
+            if (lcdAddrSet && uses.lcdAddr !== addr) return err('errLcdMulti', id) && null;
+            lcdAddrSet = true;
+            uses.lcdAddr = addr;
+            uses.lcd = true;
+            return null;
+        }
+        case EXT + '_lcdPrint': {
+            uses.lcd = true;
+            const parts = printParts(b, 'TEXT', []);
+            parts.forEach(p => {
+                if ('s' in p && /[^\x20-\x7E]/.test(p.s)) err('errLcdText', id, p.s);
+            });
+            return {t: 'lcdPrint', row: num(b, 'ROW'), col: num(b, 'COL'), parts, id};
+        }
+        case EXT + '_lcdClear': uses.lcd = true; return {t: 'lcdClear', id};
+        case EXT + '_lcdBacklight': {
+            uses.lcd = true;
+            const m = inputOf(b, 'ONOFF');
+            return {t: 'lcdLight', on: m && 'lit' in m && String(m.lit) === 'off' ? 0 : 1, id};
+        }
         // 這些積木在瀏覽器執行（燒錄、顯示程式碼），不屬於 Arduino 程式
         case EXT + '_upload':
         case EXT + '_showCode':
@@ -265,6 +330,7 @@ const buildIR = targets => {
 
     const hat = blocks[hatId];
     const body = stmts(hat.next, 0);
+    if (!uses.neo && neoUses.length) err('errNeoNoSetup', neoUses[0]);
     return {program: {vars, body, uses, targetName: target.name}, errors};
 };
 
@@ -273,4 +339,4 @@ const targetsFromRuntime = runtime => (runtime.targets || [])
     .filter(t => t.isOriginal)
     .map(t => ({name: t.getName ? t.getName() : '', blocks: t.blocks._blocks, variables: t.variables}));
 
-module.exports = {buildIR, targetsFromRuntime, toNumber, CompileError, HAT, EXT, MATHOPS};
+module.exports = {buildIR, targetsFromRuntime, toNumber, CompileError, HAT, EXT, MATHOPS, NEO_MAX};

@@ -48,6 +48,9 @@ const EXT_ID = 'arduinoUno';
 
 let theLocale = 'en';
 
+/** 音符的頻率（Hz），名稱在 translation.js 的 noteNames */
+const NOTE_HZ = [196, 220, 247, 262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+
 class Scratch3ArduinoUno {
     /**
      * @param {Runtime} runtime
@@ -225,6 +228,62 @@ class Scratch3ArduinoUno {
                     ECHO: {type: ArgumentType.NUMBER, defaultValue: 11}
                 }},
                 '---',
+                {opcode: 'buzzerPlay', blockType: BlockType.COMMAND, text: t('buzzerPlay'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    FREQ: {type: ArgumentType.NUMBER, defaultValue: 262},
+                    MS: {type: ArgumentType.NUMBER, defaultValue: 500}
+                }},
+                {opcode: 'buzzerStart', blockType: BlockType.COMMAND, text: t('buzzerStart'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    FREQ: {type: ArgumentType.NUMBER, defaultValue: 440}
+                }},
+                {opcode: 'buzzerStop', blockType: BlockType.COMMAND, text: t('buzzerStop'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8}
+                }},
+                {opcode: 'note', blockType: BlockType.REPORTER, text: t('note'), arguments: {
+                    NOTE: {type: ArgumentType.STRING, menu: 'notes', defaultValue: '262'}
+                }},
+                '---',
+                {opcode: 'neoSetup', blockType: BlockType.COMMAND, text: t('neoSetup'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 7},
+                    COUNT: {type: ArgumentType.NUMBER, defaultValue: 8}
+                }},
+                {opcode: 'neoPixel', blockType: BlockType.COMMAND, text: t('neoPixel'), arguments: {
+                    N: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    R: {type: ArgumentType.NUMBER, defaultValue: 255},
+                    G: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    B: {type: ArgumentType.NUMBER, defaultValue: 0}
+                }},
+                {opcode: 'neoFill', blockType: BlockType.COMMAND, text: t('neoFill'), arguments: {
+                    R: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    G: {type: ArgumentType.NUMBER, defaultValue: 0},
+                    B: {type: ArgumentType.NUMBER, defaultValue: 255}
+                }},
+                {opcode: 'neoClear', blockType: BlockType.COMMAND, text: t('neoClear')},
+                {opcode: 'neoBrightness', blockType: BlockType.COMMAND, text: t('neoBrightness'), arguments: {
+                    B: {type: ArgumentType.NUMBER, defaultValue: 50}
+                }},
+                '---',
+                {opcode: 'dhtTemp', blockType: BlockType.REPORTER, text: t('dhtTemp'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                }},
+                {opcode: 'dhtHum', blockType: BlockType.REPORTER, text: t('dhtHum'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                }},
+                '---',
+                {opcode: 'lcdSetup', blockType: BlockType.COMMAND, text: t('lcdSetup'), arguments: {
+                    ADDR: {type: ArgumentType.STRING, menu: 'lcdAddrs', defaultValue: '0x27'}
+                }},
+                {opcode: 'lcdPrint', blockType: BlockType.COMMAND, text: t('lcdPrint'), arguments: {
+                    ROW: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    COL: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    TEXT: {type: ArgumentType.STRING, defaultValue: 'Hello'}
+                }},
+                {opcode: 'lcdClear', blockType: BlockType.COMMAND, text: t('lcdClear')},
+                {opcode: 'lcdBacklight', blockType: BlockType.COMMAND, text: t('lcdBacklight'), arguments: {
+                    ONOFF: {type: ArgumentType.STRING, menu: 'onOff', defaultValue: 'on'}
+                }},
+                '---',
                 {opcode: 'serialPrint', blockType: BlockType.COMMAND, text: t('serialPrint'), arguments: {
                     TEXT: {type: ArgumentType.STRING, defaultValue: t('defText')}
                 }},
@@ -240,6 +299,11 @@ class Scratch3ArduinoUno {
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
                 rgbTypes: {acceptReporters: false, items: [
                     {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},
+                notes: {acceptReporters: false, items: t('noteNames').split(',')
+                    .map((name, i) => ({text: name + ' (' + NOTE_HZ[i] + ')', value: String(NOTE_HZ[i])}))
+                    .concat([{text: t('rest') + ' (0)', value: '0'}])},
+                lcdAddrs: {acceptReporters: false, items: ['0x27', '0x3F']},
+                onOff: {acceptReporters: false, items: [{text: t('on'), value: 'on'}, {text: t('off'), value: 'off'}]},
                 buttonModes: {acceptReporters: false, items: [
                     {text: t('pullup'), value: 'pullup'}, {text: t('module'), value: 'module'}]}
             }
@@ -300,6 +364,70 @@ class Scratch3ArduinoUno {
     ultrasonic () {
         this._hwOnly();
         return 0;
+    }
+
+    buzzerPlay () {
+        this._hwOnly();
+    }
+
+    buzzerStart () {
+        this._hwOnly();
+    }
+
+    buzzerStop () {
+        this._hwOnly();
+    }
+
+    /** 音符的頻率：在瀏覽器也能用（是固定的數字） */
+    note (args) {
+        const hz = Number(args.NOTE);
+        return isNaN(hz) ? 0 : hz;
+    }
+
+    neoSetup () {
+        this._hwOnly();
+    }
+
+    neoPixel () {
+        this._hwOnly();
+    }
+
+    neoFill () {
+        this._hwOnly();
+    }
+
+    neoClear () {
+        this._hwOnly();
+    }
+
+    neoBrightness () {
+        this._hwOnly();
+    }
+
+    dhtTemp () {
+        this._hwOnly();
+        return 0;
+    }
+
+    dhtHum () {
+        this._hwOnly();
+        return 0;
+    }
+
+    lcdSetup () {
+        this._hwOnly();
+    }
+
+    lcdPrint () {
+        this._hwOnly();
+    }
+
+    lcdClear () {
+        this._hwOnly();
+    }
+
+    lcdBacklight () {
+        this._hwOnly();
     }
 
     showCode () {

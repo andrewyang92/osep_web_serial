@@ -13,7 +13,9 @@ const C_RESERVED = ('auto break case char const continue default do double else 
     'setup loop delay digitalWrite digitalRead analogWrite analogRead pinMode Serial HIGH LOW INPUT OUTPUT ' +
     'INPUT_PULLUP PI min max abs round sq constrain map random randomSeed millis micros tone noTone Servo String ' +
     'byte word boolean radians degrees sin cos tan sqrt pow exp log floor ceil fabs A0 A1 A2 A3 A4 A5 ' +
-    'printNumber readUltrasonic servoWrite randomBetween scratchMod scratchSin scratchCos').split(' ');
+    'printNumber readUltrasonic servoWrite randomBetween scratchMod scratchSin scratchCos ' +
+    'Print Wire DHT DHT11 strip lcd color255 neoPixel neoFill buzzerTone buzzerPlay lcdAt ' +
+    'Adafruit_NeoPixel LiquidCrystal_I2C NEO_GRB NEO_KHZ800').split(' ');
 
 const COMMENTS = {
     'en': {
@@ -60,7 +62,7 @@ const generateC = (program, lang) => {
     program.vars.forEach((v, i) => {
         let n = v.name;
         if (!/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(n) || C_RESERVED.indexOf(n) >= 0 || taken[n] ||
-            /^(v|servo)\d+$/.test(n)) {
+            /^(v|servo|dht)\d+$/.test(n)) {
             n = 'v' + (i + 1);
         }
         taken[n] = true;
@@ -91,7 +93,9 @@ const generateC = (program, lang) => {
             s.pins.forEach(p => notePin(p, 'OUTPUT'));
             s.pins.concat(s.vals).forEach(walkE);
         }
-        ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle'].forEach(k => s[k] && walkE(s[k]));
+        ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle', 'hz', 'r', 'g', 'b', 'v', 'row', 'col'].forEach(k => {
+            if (s[k] && typeof s[k] === 'object') walkE(s[k]);
+        });
         if (s.parts) s.parts.forEach(p => p.e && walkE(p.e));
         ['body', 'then', 'els'].forEach(k => s[k] && walkS(s[k]));
     });
@@ -160,6 +164,7 @@ const generateC = (program, lang) => {
             return ctx > 3 ? '(' + s + ')' : s;
         }
         case 'ultra': return 'readUltrasonic(' + pinText(e.trig) + ', ' + pinText(e.echo) + ')';
+        case 'dht': return 'dht' + e.pin + (e.kind ? '.readHumidity()' : '.readTemperature()');
         }
         return '0';
     };
@@ -216,12 +221,48 @@ const generateC = (program, lang) => {
                         const fn = lastStr && i === parts.length - 1 ? 'println' : 'print';
                         out.push(pad + 'Serial.' + fn + '(' + quote(p.s) + ');');
                     } else {
-                        out.push(pad + 'printNumber(' + ex(p.e, 0) + ');');
+                        out.push(pad + 'printNumber(Serial, ' + ex(p.e, 0) + ');');
                     }
                 });
                 if (!lastStr) out.push(pad + 'Serial.println();');
                 break;
             }
+            case 'tone':
+                out.push(pad + 'buzzerPlay(' + pinText(s.pin) + ', ' + ex(s.hz, 0) + ', ' + ex(s.ms, 0) + ');');
+                break;
+            case 'toneOn':
+                out.push(pad + 'buzzerTone(' + pinText(s.pin) + ', ' + ex(s.hz, 0) + ');');
+                break;
+            case 'toneOff':
+                out.push(pad + 'noTone(' + pinText(s.pin) + ');');
+                break;
+            case 'neoPixel':
+                out.push(pad + 'neoPixel(' + [s.n, s.r, s.g, s.b].map(e => ex(e, 0)).join(', ') + ');');
+                break;
+            case 'neoFill':
+                out.push(pad + 'neoFill(' + [s.r, s.g, s.b].map(e => ex(e, 0)).join(', ') + ');');
+                break;
+            case 'neoClear':
+                out.push(pad + 'strip.clear();');
+                out.push(pad + 'strip.show();');
+                break;
+            case 'neoBright':
+                out.push(pad + 'strip.setBrightness(color255(' + ex(s.v, 0) + '));');
+                out.push(pad + 'strip.show();');
+                break;
+            case 'lcdPrint':
+                out.push(pad + 'lcdAt(' + ex(s.row, 0) + ', ' + ex(s.col, 0) + ');');
+                s.parts.forEach(p => {
+                    if ('s' in p) out.push(pad + 'lcd.print(' + quote(p.s) + ');');
+                    else out.push(pad + 'printNumber(lcd, ' + ex(p.e, 0) + ');');
+                });
+                break;
+            case 'lcdClear':
+                out.push(pad + 'lcd.clear();');
+                break;
+            case 'lcdLight':
+                out.push(pad + (s.on ? 'lcd.backlight();' : 'lcd.noBacklight();'));
+                break;
             case 'set':
                 if (s.change && s.e.b.t === 'num' && s.e.b.v === 1) out.push(pad + varNames[s.v] + ' += 1;');
                 else if (s.change) out.push(pad + varNames[s.v] + ' += ' + ex(s.e.b, 0) + ';');
@@ -288,43 +329,61 @@ const generateC = (program, lang) => {
     lines.push('// ' + L.head2);
     lines.push('');
     const servoPins = Object.keys(uses.servo).map(Number).sort((a, b) => a - b);
-    if (servoPins.length) {
-        lines.push('#include <Servo.h>');
+    const dhtPins = Object.keys(uses.dht || {}).map(Number).sort((a, b) => a - b);
+    const used = {};
+    const findUsed = list => list.forEach(x => {
+        used[x.t] = true;
+        ['body', 'then', 'els'].forEach(k => x[k] && findUsed(x[k]));
+    });
+    findUsed(program.body);
+    const includes = [];
+    if (servoPins.length) includes.push('#include <Servo.h>');
+    if (uses.neo) includes.push('#include <Adafruit_NeoPixel.h>  // 程式庫管理員搜尋「Adafruit NeoPixel」');
+    if (dhtPins.length) includes.push('#include <DHT.h>  // 程式庫管理員搜尋「DHT sensor library」（Adafruit）');
+    if (uses.lcd) {
+        includes.push('#include <Wire.h>');
+        includes.push('#include <LiquidCrystal_I2C.h>  // 程式庫管理員搜尋「LiquidCrystal I2C」');
+    }
+    if (includes.length) {
+        lines.push(...includes);
         lines.push('');
     }
     program.vars.forEach((v, i) => {
         lines.push('float ' + varNames[i] + ' = 0;' + (varNames[i] !== v.name ? '  // ' + v.name : ''));
     });
     servoPins.forEach(p => lines.push('Servo servo' + p + ';'));
-    if (program.vars.length || servoPins.length) lines.push('');
+    if (uses.neo) lines.push('Adafruit_NeoPixel strip(' + uses.neo.count + ', ' + uses.neo.pin + ', NEO_GRB + NEO_KHZ800);');
+    dhtPins.forEach(p => lines.push('DHT dht' + p + '(' + p + ', DHT11);'));
+    if (uses.lcd) lines.push('LiquidCrystal_I2C lcd(0x' + (uses.lcdAddr || 0x27).toString(16).toUpperCase() + ', 16, 2);');
+    if (program.vars.length || servoPins.length || uses.neo || dhtPins.length || uses.lcd) lines.push('');
 
     // 輔助函式（只放用到的）
     const helpers = [];
     let printNum = false;
     const findNum = list => list.forEach(x => {
-        if (x.t === 'print' && x.parts.some(p => p.e)) printNum = true;
+        if ((x.t === 'print' || x.t === 'lcdPrint') && x.parts.some(p => p.e)) printNum = true;
         ['body', 'then', 'els'].forEach(k => x[k] && findNum(x[k]));
     });
     findNum(program.body);
     if (printNum) {
         helpers.push(
             '// 印出數字：整數不帶小數點，其他最多 4 位小數（和 Scratch 一樣）',
-            'void printNumber(float x) {',
-            '  if (isnan(x)) { Serial.print("NaN"); return; }',
-            '  if (x < 0) { Serial.print("-"); x = -x; }',
-            '  if (isinf(x) || x >= 4.0e9) { Serial.print("Infinity"); return; }',
+            'void printNumber(Print &out, float x) {',
+            '  if (isnan(x)) { out.print("NaN"); return; }',
+            '  if (x < 0) { out.print("-"); x = -x; }',
+            '  if (isinf(x) || x >= 4.0e9) { out.print("Infinity"); return; }',
             '  unsigned long ip = (unsigned long)x;',
             '  unsigned long fr = (unsigned long)((x - (float)ip) * 10000.0 + 0.5);',
             '  if (fr >= 10000) { ip++; fr -= 10000; }',
-            '  Serial.print(ip);',
+            '  out.print(ip);',
             '  if (fr == 0) return;',
             '  char d[5];',
             '  for (int i = 3; i >= 0; i--) { d[i] = \'0\' + fr % 10; fr /= 10; }',
             '  int n = 4;',
             '  while (n > 0 && d[n - 1] == \'0\') n--;',
             '  d[n] = 0;',
-            '  Serial.print(".");',
-            '  Serial.print(d);',
+            '  out.print(".");',
+            '  out.print(d);',
             '}',
             '');
     }
@@ -333,6 +392,57 @@ const generateC = (program, lang) => {
             'void servoWrite(Servo &s, int pin, float angle) {',
             '  if (!s.attached()) s.attach(pin);',
             '  s.write(constrain((int)angle, 0, 180));',
+            '}',
+            '');
+    }
+    if (used.tone || used.toneOn) {
+        helpers.push(
+            '// 蜂鳴器：頻率小於 31 Hz 當作休止（停止發聲）',
+            'void buzzerTone(int pin, float hz) {',
+            '  if (!(hz >= 31)) noTone(pin);',
+            '  else tone(pin, hz > 65535 ? 65535 : (unsigned int)hz);',
+            '}',
+            '');
+    }
+    if (used.tone) {
+        helpers.push(
+            'void buzzerPlay(int pin, float hz, float ms) {',
+            '  buzzerTone(pin, hz);',
+            '  if (ms > 0) delay((unsigned long)ms);',
+            '  noTone(pin);',
+            '}',
+            '');
+    }
+    if (uses.neo) {
+        helpers.push(
+            '// 顏色限制在 0～255',
+            'uint8_t color255(float v) {',
+            '  return v <= 0 ? 0 : (v >= 255 ? 255 : (uint8_t)v);',
+            '}',
+            '');
+        if (used.neoPixel) {
+            helpers.push(
+                '// 燈條第 n 顆（從 1 開始）設定顏色並顯示',
+                'void neoPixel(float n, float r, float g, float b) {',
+                '  strip.setPixelColor((long)n - 1, color255(r), color255(g), color255(b));',
+                '  strip.show();',
+                '}',
+                '');
+        }
+        if (used.neoFill) {
+            helpers.push(
+                'void neoFill(float r, float g, float b) {',
+                '  strip.fill(strip.Color(color255(r), color255(g), color255(b)));',
+                '  strip.show();',
+                '}',
+                '');
+        }
+    }
+    if (used.lcdPrint) {
+        helpers.push(
+            '// LCD 游標移到第 row 列（1～2）、第 col 格（1～16）',
+            'void lcdAt(float row, float col) {',
+            '  lcd.setCursor(constrain((int)col, 1, 16) - 1, constrain((int)row, 1, 2) - 1);',
             '}',
             '');
     }
@@ -384,6 +494,9 @@ const generateC = (program, lang) => {
     lines.push('void setup() {');
     if (uses.print) lines.push('  Serial.begin(9600);');
     if (uses.random) lines.push('  randomSeed(analogRead(A5));');
+    if (uses.neo) lines.push('  strip.begin();', '  strip.show();');
+    dhtPins.forEach(p => lines.push('  dht' + p + '.begin();'));
+    if (uses.lcd) lines.push('  lcd.init();', '  lcd.backlight();');
     Object.keys(setupMode).map(Number).sort((a, b) => a - b).forEach(p => {
         lines.push('  pinMode(' + p + ', ' + setupMode[p] + ');');
     });

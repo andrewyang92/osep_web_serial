@@ -5,8 +5,8 @@
  *
  * 只用 avr-libc（不用 Arduino 核心、Servo 函式庫），整個擴充功能維持 BSD-3-Clause。
  * 學生的積木程式由瀏覽器編成指令碼，和這個韌體合成一個 .hex，經 Uno 的 Optiboot 燒進快閃記憶體：
- *   0x0000 ～ 0x2FFF  這個韌體
- *   0x3000 ～ 0x7DFF  指令碼（PROG_ADDR，格式見 uno-bytecode.js）
+ *   0x0000 ～ 0x37FF  這個韌體
+ *   0x3800 ～ 0x7DFF  指令碼（PROG_ADDR，格式見 uno-bytecode.js）
  *   0x7E00 ～         Optiboot（不動）
  * 燒完拔掉電腦也能獨立運行。各指令的行為必須和 uno-cgen.js 產生的 Arduino C 程式一致。
  *
@@ -20,7 +20,7 @@
 #include <string.h>
 #include <stdint.h>
 
-#define PROG_ADDR 0x3000u
+#define PROG_ADDR 0x3800u
 #define HEADER_LEN 10u
 #define FW_VERSION 1
 #define STACK_MAX 32
@@ -34,7 +34,9 @@ enum {
     OP_AND, OP_OR, OP_NOT, OP_RANDOM, OP_ROUND, OP_MATH,
     OP_JMP = 0x20, OP_JZ = 0x21,
     OP_DELAY = 0x30, OP_DWRITE, OP_PWM, OP_DREAD, OP_AREAD, OP_BUTTON, OP_SERVO, OP_ULTRA,
-    OP_PNUM = 0x40, OP_PSTR, OP_PNL
+    OP_TONE = 0x38, OP_NOTONE, OP_NEO_SETUP, OP_NEO_PIXEL, OP_NEO_FILL, OP_NEO_CLEAR, OP_NEO_BRIGHT, OP_DHT,
+    OP_PNUM = 0x40, OP_PSTR, OP_PNL,
+    OP_LCD_INIT = 0x43, OP_LCD_AT, OP_LCD_STR, OP_LCD_NUM, OP_LCD_CLEAR, OP_LCD_LIGHT
 };
 
 /* ---------- 時間（Timer0，和 Arduino 一樣：快速 PWM、除頻 64，每 4 us 一格、1.024 ms 溢位一次） ---------- */
@@ -262,33 +264,364 @@ static void uart_put(char c) {
     while (!(UCSR0A & _BV(UDRE0))) {}
     UDR0 = c;
 }
-static void uart_ulong(uint32_t v) {
+typedef void (*put_fn)(char);
+static void ulong_out(uint32_t v, put_fn put) {
     char buf[11];
     uint8_t n = 0;
     do { buf[n++] = '0' + (v % 10); v /= 10; } while (v);
-    while (n) uart_put(buf[--n]);
+    while (n) put(buf[--n]);
 }
 /* 數字格式：整數不帶小數點；否則最多 4 位小數、去掉尾端的 0（和 C 程式的 osepPrint 一樣） */
-static void print_num(float x) {
-    if (isnan(x)) { uart_put('N'); uart_put('a'); uart_put('N'); return; }
-    if (x < 0) { uart_put('-'); x = -x; }
+static void print_num(float x, put_fn put) {
+    if (isnan(x)) { put('N'); put('a'); put('N'); return; }
+    if (x < 0) { put('-'); x = -x; }
     if (isinf(x) || x >= 4.0e9f) {
         const char *s = "Infinity";
-        while (*s) uart_put(*s++);
+        while (*s) put(*s++);
         return;
     }
     uint32_t ip = (uint32_t)x;
     uint32_t fr = (uint32_t)((x - (float)ip) * 10000.0f + 0.5f);
     if (fr >= 10000) { ip++; fr -= 10000; }
-    uart_ulong(ip);
+    ulong_out(ip, put);
     if (fr) {
         char d[4];
         uint8_t i, n = 4;
         for (i = 0; i < 4; i++) { d[3 - i] = '0' + (fr % 10); fr /= 10; }
         while (n > 0 && d[n - 1] == '0') n--;
-        uart_put('.');
-        for (i = 0; i < n; i++) uart_put(d[i]);
+        put('.');
+        for (i = 0; i < n; i++) put(d[i]);
     }
+}
+
+/* ---------- 蜂鳴器：和 Arduino 的 tone()／noTone() 一樣用 Timer2（CTC、中斷切換腳位）；響的時候腳位 3、11 不能 PWM ---------- */
+static volatile uint8_t *tone_port;
+static volatile uint8_t tone_mask;
+static int8_t tone_pin = -1;
+
+ISR(TIMER2_COMPA_vect) {
+    *tone_port ^= tone_mask;
+}
+
+static void no_tone(uint8_t p) {
+    if (tone_pin == (int8_t)p) {
+        TIMSK2 &= ~_BV(OCIE2A);
+        TCCR2A = _BV(WGM20);                      /* 還原 PWM 設定（和 Arduino 的 noTone 一樣） */
+        TCCR2B = (TCCR2B & 0xF8) | _BV(CS22);
+        OCR2A = 0;
+        tone_pin = -1;
+    }
+    pwm_off(p);
+    pin_write(p, 0);
+}
+
+/* 頻率小於 31 Hz 當作休止（停止發聲） */
+static void tone_start(uint8_t p, float hz) {
+    if (!(hz >= 31)) { no_tone(p); return; }
+    if (tone_pin >= 0 && tone_pin != (int8_t)p) return; /* 和 Arduino 一樣：同時只能一個腳位發聲 */
+    uint16_t f = hz > 65535 ? 65535 : (uint16_t)hz;
+    if (tone_pin < 0) {
+        uint8_t s = SREG;
+        cli();
+        TCCR2A = _BV(WGM21);
+        TCCR2B = _BV(CS20);
+        tone_port = pin_port(p);
+        tone_mask = pin_mask(p);
+        tone_pin = (int8_t)p;
+        SREG = s;
+    }
+    pwm_off(p);
+    set_output(p);
+    /* 除頻的選法和 Arduino 的 tone() 相同，頻率才會一樣 */
+    uint32_t ocr = F_CPU / f / 2 - 1;
+    uint8_t ps = 1;
+    if (ocr > 255) {
+        ocr = F_CPU / f / 2 / 8 - 1; ps = 2;
+        if (ocr > 255) { ocr = F_CPU / f / 2 / 32 - 1; ps = 3; }
+        if (ocr > 255) {
+            ocr = F_CPU / f / 2 / 64 - 1; ps = 4;
+            if (ocr > 255) { ocr = F_CPU / f / 2 / 128 - 1; ps = 5; }
+            if (ocr > 255) {
+                ocr = F_CPU / f / 2 / 256 - 1; ps = 6;
+                if (ocr > 255) { ocr = F_CPU / f / 2 / 1024 - 1; ps = 7; }
+            }
+        }
+    }
+    TCCR2B = (TCCR2B & 0xF8) | ps;
+    OCR2A = (uint8_t)ocr;
+    TIMSK2 |= _BV(OCIE2A);
+}
+
+/* ---------- WS2812（NeoPixel）燈條：GRB、800 kHz；亮度的算法和 Adafruit NeoPixel 函式庫一樣 ---------- */
+#define NEO_MAX 100
+static uint8_t neo_buf[NEO_MAX * 3];
+static uint16_t neo_n = 0;
+static uint8_t neo_pin = 0xFF;
+static uint8_t neo_bright = 0;  /* 亮度 + 1；0 表示最亮（不縮放） */
+static uint32_t neo_end = 0;
+
+static uint8_t color255(float v) {
+    return v <= 0 ? 0 : (v >= 255 ? 255 : (uint8_t)v);
+}
+
+/* 每個位元 20 個時脈（1.25 us）：0 = 高 5 個時脈（0.31 us）、1 = 高 11 個時脈（0.69 us） */
+static void neo_show(void) {
+    if (neo_pin > 19 || !neo_n) return;
+    while (micros() - neo_end < 300) {} /* 兩次送出之間至少 300 us（重設訊號） */
+    volatile uint8_t *port = pin_port(neo_pin);
+    uint8_t mask = pin_mask(neo_pin);
+    uint8_t *p = neo_buf;
+    uint16_t i = neo_n * 3;
+    uint8_t s = SREG;
+    cli();
+    uint8_t hi = *port | mask;
+    uint8_t lo = *port & ~mask;
+    while (i--) {
+        uint8_t b = *p++;
+        uint8_t n;
+        __asm__ volatile(
+            "ldi %[n], 8"           "\n\t"
+            "1:"                    "\n\t"
+            "st %a[port], %[hi]"    "\n\t"
+            "nop"                   "\n\t"
+            "nop"                   "\n\t"
+            "sbrs %[b], 7"          "\n\t"
+            "st %a[port], %[lo]"    "\n\t"
+            "nop"                   "\n\t"
+            "nop"                   "\n\t"
+            "nop"                   "\n\t"
+            "nop"                   "\n\t"
+            "nop"                   "\n\t"
+            "st %a[port], %[lo]"    "\n\t"
+            "lsl %[b]"              "\n\t"
+            "nop"                   "\n\t"
+            "nop"                   "\n\t"
+            "dec %[n]"              "\n\t"
+            "brne 1b"               "\n\t"
+            : [b] "+r" (b), [n] "=&d" (n)
+            : [port] "e" (port), [hi] "r" (hi), [lo] "r" (lo)
+            : "memory");
+    }
+    SREG = s;
+    neo_end = micros();
+}
+
+static void neo_setup(uint8_t p, uint16_t count) {
+    neo_pin = p;
+    neo_n = count > NEO_MAX ? NEO_MAX : count;
+    neo_bright = 0;
+    memset(neo_buf, 0, sizeof(neo_buf));
+    pwm_off(p);
+    set_output(p);
+    pin_write(p, 0);
+    neo_show();
+}
+
+static void neo_set(uint16_t i, uint8_t r, uint8_t g, uint8_t b) {
+    if (i >= neo_n) return;
+    if (neo_bright) {
+        r = (r * neo_bright) >> 8;
+        g = (g * neo_bright) >> 8;
+        b = (b * neo_bright) >> 8;
+    }
+    uint8_t *p = &neo_buf[i * 3];
+    p[0] = g;
+    p[1] = r;
+    p[2] = b;
+}
+
+static void neo_brightness(uint8_t b) {
+    uint8_t nb = b + 1;
+    if (nb != neo_bright) {
+        uint8_t ob = neo_bright - 1;
+        uint16_t scale, i;
+        if (ob == 0) scale = 0;
+        else if (b == 255) scale = 65535 / ob;
+        else scale = (((uint16_t)nb << 8) - 1) / ob;
+        for (i = 0; i < neo_n * 3; i++) neo_buf[i] = (neo_buf[i] * scale) >> 8;
+        neo_bright = nb;
+    }
+}
+
+/* ---------- DHT11 溫濕度：讀法和 Adafruit DHT 函式庫一樣（兩秒內重複讀用上一次的結果，失敗是 NaN） ---------- */
+#define DHT_MAX 4
+typedef struct {
+    uint8_t pin;
+    uint8_t ok;
+    uint8_t fresh;
+    uint32_t last;
+    uint8_t d[5];
+} dht_t;
+static dht_t dhts[DHT_MAX];
+static uint8_t dht_count = 0;
+static uint16_t dht_cycles[80];
+
+static uint16_t dht_pulse(volatile uint8_t *in, uint8_t mask, uint8_t level) {
+    uint16_t n = 0;
+    while (((*in & mask) ? 1 : 0) == level) {
+        if (++n >= 4000) return 0xFFFF; /* 約 2 ms 沒變化：逾時 */
+    }
+    return n;
+}
+
+static uint8_t dht_read(dht_t *s) {
+    uint32_t now = micros() / 1000;
+    if (!s->fresh && now - s->last < 2000) return s->ok;
+    s->fresh = 0;
+    s->last = now;
+    memset(s->d, 0, 5);
+    uint8_t p = s->pin;
+    volatile uint8_t *in = pin_in(p);
+    uint8_t m = pin_mask(p);
+    uint8_t i, ok = 1;
+    pwm_off(p);
+    set_input(p, 1);
+    delay_ms(1);
+    set_output(p);
+    pin_write(p, 0);
+    delay_ms(20);
+    set_input(p, 1);
+    _delay_us(55);
+    uint8_t sreg = SREG;
+    cli();
+    if (dht_pulse(in, m, 0) == 0xFFFF || dht_pulse(in, m, 1) == 0xFFFF) {
+        ok = 0;
+    } else {
+        for (i = 0; i < 80; i += 2) {
+            dht_cycles[i] = dht_pulse(in, m, 0);
+            dht_cycles[i + 1] = dht_pulse(in, m, 1);
+        }
+    }
+    SREG = sreg;
+    for (i = 0; ok && i < 40; i++) {
+        uint16_t lo = dht_cycles[2 * i], hi = dht_cycles[2 * i + 1];
+        if (lo == 0xFFFF || hi == 0xFFFF) { ok = 0; break; }
+        s->d[i / 8] <<= 1;
+        if (hi > lo) s->d[i / 8] |= 1;
+    }
+    if (ok && s->d[4] != ((s->d[0] + s->d[1] + s->d[2] + s->d[3]) & 0xFF)) ok = 0;
+    s->ok = ok;
+    return ok;
+}
+
+/* kind 0 = 溫度（°C）、1 = 濕度（%） */
+static float dht_value(uint8_t p, uint8_t kind) {
+    uint8_t i;
+    dht_t *s = 0;
+    for (i = 0; i < dht_count; i++) if (dhts[i].pin == p) s = &dhts[i];
+    if (!s) {
+        if (dht_count >= DHT_MAX) return NAN;
+        s = &dhts[dht_count++];
+        s->pin = p;
+        s->fresh = 1;
+    }
+    if (!dht_read(s)) return NAN;
+    if (kind == 0) {
+        float f = s->d[2];
+        if (s->d[3] & 0x80) f = -1 - f;
+        f += (s->d[3] & 0x0f) * 0.1f;
+        return f;
+    }
+    return s->d[0] + s->d[1] * 0.1f;
+}
+
+/* ---------- I2C LCD（1602 + PCF8574 轉接板）：送的指令和 LiquidCrystal_I2C 函式庫一樣 ---------- */
+/* PCF8574：P0 = RS、P1 = RW、P2 = EN、P3 = 背光、P4～P7 = D4～D7 */
+static uint8_t lcd_addr = 0; /* 0 = 沒有用 LCD */
+static uint8_t lcd_light = 0;
+
+static uint8_t twi_wait(void) {
+    uint16_t n = 0;
+    while (!(TWCR & _BV(TWINT))) {
+        if (++n == 0) return 0;
+    }
+    return 1;
+}
+
+static void lcd_expander(uint8_t v) {
+    if (!lcd_addr) return;
+    TWCR = _BV(TWINT) | _BV(TWSTA) | _BV(TWEN);
+    if (twi_wait()) {
+        TWDR = lcd_addr << 1;
+        TWCR = _BV(TWINT) | _BV(TWEN);
+        if (twi_wait() && (TWSR & 0xF8) == 0x18) { /* 有回應（ACK）才送資料 */
+            TWDR = v | lcd_light;
+            TWCR = _BV(TWINT) | _BV(TWEN);
+            twi_wait();
+        }
+    }
+    TWCR = _BV(TWINT) | _BV(TWSTO) | _BV(TWEN);
+    uint16_t n = 0;
+    while ((TWCR & _BV(TWSTO)) && ++n) {}
+}
+
+static void lcd_nibble(uint8_t v) {
+    lcd_expander(v);
+    lcd_expander(v | 0x04);
+    _delay_us(1);
+    lcd_expander(v & ~0x04);
+    _delay_us(50);
+}
+
+static void lcd_send(uint8_t v, uint8_t mode) {
+    lcd_nibble((v & 0xF0) | mode);
+    lcd_nibble(((v << 4) & 0xF0) | mode);
+}
+
+static void lcd_cmd(uint8_t v) {
+    lcd_send(v, 0);
+}
+
+static void lcd_put(char c) {
+    lcd_send((uint8_t)c, 1);
+}
+
+static void lcd_init(uint8_t addr) {
+    PORTC |= _BV(4) | _BV(5); /* SDA（A4）、SCL（A5）用內建上拉，和 Wire 函式庫一樣 */
+    TWSR = 0;
+    TWBR = 72;                /* 100 kHz */
+    TWCR = _BV(TWEN);
+    lcd_addr = addr;
+    lcd_light = 0;
+    delay_ms(50);
+    lcd_expander(0);
+    delay_ms(50);
+    lcd_nibble(0x30);
+    _delay_us(4500);
+    lcd_nibble(0x30);
+    _delay_us(4500);
+    lcd_nibble(0x30);
+    _delay_us(150);
+    lcd_nibble(0x20);         /* 4 位元模式 */
+    lcd_cmd(0x28);            /* 2 行、5x8 */
+    lcd_cmd(0x0C);            /* 顯示開、游標關 */
+    lcd_cmd(0x01);            /* 清除 */
+    _delay_us(2000);
+    lcd_cmd(0x06);            /* 寫入後往右 */
+    lcd_cmd(0x02);            /* 回到左上 */
+    _delay_us(2000);
+    lcd_light = 0x08;         /* 開背光 */
+    lcd_expander(0);
+}
+
+/* 第 row 列（1～2）、第 col 格（1～16），超出範圍就用最近的 */
+static void lcd_at(float row, float col) {
+    int16_t r = (int16_t)row, c = (int16_t)col;
+    if (r < 1) r = 1;
+    if (r > 2) r = 2;
+    if (c < 1) c = 1;
+    if (c > 16) c = 16;
+    lcd_cmd(0x80 | ((c - 1) + (r == 2 ? 0x40 : 0)));
+}
+
+static void lcd_clear(void) {
+    lcd_cmd(0x01);
+    _delay_us(2000);
+}
+
+static void lcd_backlight(uint8_t on) {
+    lcd_light = on ? 0x08 : 0;
+    lcd_expander(0);
 }
 
 /* ---------- 亂數（xorshift32） ---------- */
@@ -412,13 +745,42 @@ static void run(uint16_t len) {
             b = pop(); a = pop();
             push((valid_pin(a) && valid_pin(b)) ? ultrasonic_cm((uint8_t)a, (uint8_t)b) : 0);
             break;
-        case OP_PNUM: print_num(pop()); break;
+        case OP_PNUM: print_num(pop(), uart_put); break;
         case OP_PSTR: {
             uint8_t n = code_u8(pc++);
             while (n--) uart_put((char)code_u8(pc++));
             break;
         }
         case OP_PNL: uart_put('\r'); uart_put('\n'); break;
+        case OP_TONE: b = pop(); a = pop(); if (valid_pin(a)) tone_start((uint8_t)a, b); break;
+        case OP_NOTONE: a = pop(); if (valid_pin(a)) no_tone((uint8_t)a); break;
+        case OP_NEO_SETUP: b = pop(); a = pop(); if (valid_pin(a) && b >= 0) neo_setup((uint8_t)a, (uint16_t)b); break;
+        case OP_NEO_PIXEL: {
+            float bl = pop(), g = pop(), r = pop(), n = pop();
+            neo_set((uint16_t)((int32_t)n - 1), color255(r), color255(g), color255(bl));
+            neo_show();
+            break;
+        }
+        case OP_NEO_FILL: {
+            float bl = pop(), g = pop(), r = pop();
+            uint16_t k;
+            for (k = 0; k < neo_n; k++) neo_set(k, color255(r), color255(g), color255(bl));
+            neo_show();
+            break;
+        }
+        case OP_NEO_CLEAR: memset(neo_buf, 0, sizeof(neo_buf)); neo_show(); break;
+        case OP_NEO_BRIGHT: neo_brightness(color255(pop())); neo_show(); break;
+        case OP_DHT: b = pop(); a = pop(); push(valid_pin(a) ? dht_value((uint8_t)a, b != 0) : NAN); break;
+        case OP_LCD_INIT: lcd_init((uint8_t)pop()); break;
+        case OP_LCD_AT: b = pop(); a = pop(); lcd_at(a, b); break;
+        case OP_LCD_STR: {
+            uint8_t n = code_u8(pc++);
+            while (n--) lcd_put((char)code_u8(pc++));
+            break;
+        }
+        case OP_LCD_NUM: print_num(pop(), lcd_put); break;
+        case OP_LCD_CLEAR: lcd_clear(); break;
+        case OP_LCD_LIGHT: lcd_backlight(pop() != 0); break;
         default: return; /* 不認得的指令：停止 */
         }
     }

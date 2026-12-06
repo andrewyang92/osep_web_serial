@@ -3,14 +3,16 @@
 /**
  * 中間表示（uno-ir.js）→ 直譯韌體的指令碼，以及和韌體合成可燒錄的 Intel HEX
  *
- * 指令碼放在快閃記憶體 PROG_ADDR（0x3000）：
+ * 指令碼放在快閃記憶體 PROG_ADDR（0x3800）：
  *   'O' 'S' 'E' 'P'、版本(1)、變數數量(1)、長度(2, LE)、檢查碼(2, LE，所有指令位元組相加)、指令…
  * 指令（和 firmware/osep_uno_fw.c 一致；數字一律是 32 位元 float，堆疊式）：
  *   0x00 HALT、0x01 PUSH f32、0x02 LOAD v、0x03 STORE v、0x04 POP、
  *   0x10 ADD、SUB、MUL、DIV、MOD、NEG、LT、GT、EQ、AND、OR、NOT、RANDOM、ROUND、0x1E MATH k、
  *   0x20 JMP addr16、0x21 JZ addr16（位址從指令開頭算）、
  *   0x30 DELAY、DWRITE、PWM、DREAD、AREAD、BUTTON、SERVO、ULTRA、
- *   0x40 PNUM、0x41 PSTR n 位元組…、0x42 PNL
+ *   0x38 TONE、NOTONE、NEO_SETUP、NEO_PIXEL、NEO_FILL、NEO_CLEAR、NEO_BRIGHT、DHT、
+ *   0x40 PNUM、0x41 PSTR n 位元組…、0x42 PNL、
+ *   0x43 LCD_INIT、LCD_AT、0x45 LCD_STR n 位元組…、LCD_NUM、LCD_CLEAR、LCD_LIGHT
  */
 const fw = require('./fw-hex');
 
@@ -20,7 +22,10 @@ const OP = {
     AND: 0x19, OR: 0x1A, NOT: 0x1B, RANDOM: 0x1C, ROUND: 0x1D, MATH: 0x1E,
     JMP: 0x20, JZ: 0x21,
     DELAY: 0x30, DWRITE: 0x31, PWM: 0x32, DREAD: 0x33, AREAD: 0x34, BUTTON: 0x35, SERVO: 0x36, ULTRA: 0x37,
-    PNUM: 0x40, PSTR: 0x41, PNL: 0x42
+    TONE: 0x38, NOTONE: 0x39, NEO_SETUP: 0x3A, NEO_PIXEL: 0x3B, NEO_FILL: 0x3C, NEO_CLEAR: 0x3D, NEO_BRIGHT: 0x3E,
+    DHT: 0x3F,
+    PNUM: 0x40, PSTR: 0x41, PNL: 0x42,
+    LCD_INIT: 0x43, LCD_AT: 0x44, LCD_STR: 0x45, LCD_NUM: 0x46, LCD_CLEAR: 0x47, LCD_LIGHT: 0x48
 };
 const BIN = {'+': OP.ADD, '-': OP.SUB, '*': OP.MUL, '/': OP.DIV, '%': OP.MOD, '<': OP.LT, '>': OP.GT,
     '==': OP.EQ, '&&': OP.AND, '||': OP.OR};
@@ -77,6 +82,7 @@ const compileBytecode = program => {
         case 'aread': ex(e.ch); emit(OP.AREAD); break;
         case 'button': ex(e.pin); push(e.mode); emit(OP.BUTTON); break;
         case 'ultra': ex(e.trig); ex(e.echo); emit(OP.ULTRA); break;
+        case 'dht': push(e.pin); push(e.kind); emit(OP.DHT); break;
         default: push(0);
         }
     };
@@ -118,6 +124,51 @@ const compileBytecode = program => {
             emit(OP.PNL);
             break;
         case 'set': ex(s.e); emit(OP.STORE, s.v); break;
+        case 'tone': {
+            // 發聲 → 等待 → 停止；腳位不是固定數字時先存起來，只算一次
+            let pinAgain;
+            if (s.pin.t === 'num') {
+                pinAgain = () => ex(s.pin);
+            } else {
+                const v = tmpVar();
+                ex(s.pin);
+                emit(OP.STORE, v);
+                pinAgain = () => emit(OP.LOAD, v);
+            }
+            pinAgain();
+            ex(s.hz);
+            emit(OP.TONE);
+            ex(s.ms);
+            emit(OP.DELAY);
+            pinAgain();
+            emit(OP.NOTONE);
+            break;
+        }
+        case 'toneOn': ex(s.pin); ex(s.hz); emit(OP.TONE); break;
+        case 'toneOff': ex(s.pin); emit(OP.NOTONE); break;
+        case 'neoPixel': ex(s.n); ex(s.r); ex(s.g); ex(s.b); emit(OP.NEO_PIXEL); break;
+        case 'neoFill': ex(s.r); ex(s.g); ex(s.b); emit(OP.NEO_FILL); break;
+        case 'neoClear': emit(OP.NEO_CLEAR); break;
+        case 'neoBright': ex(s.v); emit(OP.NEO_BRIGHT); break;
+        case 'lcdPrint':
+            ex(s.row);
+            ex(s.col);
+            emit(OP.LCD_AT);
+            s.parts.forEach(p => {
+                if ('s' in p) {
+                    const b = utf8(p.s);
+                    for (let i = 0; i < b.length; i += 255) {
+                        const chunk = b.slice(i, i + 255);
+                        emit(OP.LCD_STR, chunk.length, ...chunk);
+                    }
+                } else {
+                    ex(p.e);
+                    emit(OP.LCD_NUM);
+                }
+            });
+            break;
+        case 'lcdClear': emit(OP.LCD_CLEAR); break;
+        case 'lcdLight': push(s.on); emit(OP.LCD_LIGHT); break;
         case 'if': {
             ex(s.c);
             const jz = jump(OP.JZ);
@@ -177,6 +228,17 @@ const compileBytecode = program => {
         if (bytes.length > MAX_CODE) throw new TooBig('code');
     });
 
+    // 程式開始前先準備燈條、LCD（和 Arduino 程式的 setup() 開頭一樣）
+    const uses = program.uses || {};
+    if (uses.neo) {
+        push(uses.neo.pin);
+        push(uses.neo.count);
+        emit(OP.NEO_SETUP);
+    }
+    if (uses.lcd) {
+        push(uses.lcdAddr || 0x27);
+        emit(OP.LCD_INIT);
+    }
     st(program.body);
     emit(OP.HALT);
     if (bytes.length > MAX_CODE) throw new TooBig('code');
