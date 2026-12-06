@@ -60598,6 +60598,8 @@ export default {
     "gui.extension.yoloDetection.description":"用 YOLO 辨識圖片、舞台或攝影機畫面中的人、動物和物品",
     "gui.extension.keywordRisk.title":"關鍵字風險偵測",
     "gui.extension.keywordRisk.description":"用關鍵字特徵和已標記的訊息算出風險分數，判斷訊息是否疑似詐騙",
+    "gui.extension.arduinoUno.title":"Arduino Uno 燒錄",
+    "gui.extension.arduinoUno.description":"用積木寫程式，轉成 Arduino 程式碼並燒進 Uno 獨立運行",
     "gui.extension.claude.description":"使用 Claude 的人工智慧模型進行自然語言處理任務",
   }
 };

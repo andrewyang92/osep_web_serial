@@ -1,7 +1,7 @@
 # 第三方套件與模型授權（OSEP 自製插件）
 
 本檔列出 Andrew Yang 製作的 OSEP 插件（`claude`、`textSentiment`、`faceExpressionMediapipe`、
-`decisionTree`、`yoloDetection`，以及改寫的 `qrcode`、`text2speech` 等）與插件說明網站 `plugin-docs/` 用到的第三方套件、資料與模型。
+`decisionTree`、`yoloDetection`、`arduinoUno`，以及改寫的 `qrcode`、`text2speech` 等）與插件說明網站 `plugin-docs/` 用到的第三方套件、資料與模型。
 
 插件本身的程式碼依本 repo 的授權（BSD-3-Clause，見 `LICENSE`）。各檔開頭有著作權與
 `SPDX-License-Identifier` 標註。
@@ -14,6 +14,7 @@
 |---|---|---|---|
 | OpenCC 字典（TSCharacters、TWVariantsRev） | `textSentiment/t2s.js`：繁體轉簡體對照表，由 opencc-js 1.4.2 產生 | Apache License 2.0 | https://github.com/BYVoid/OpenCC |
 | YOLOX-Nano、YOLOX-Tiny ONNX 模型（Megvii，release 0.1.1rc0，未修改） | `yoloDetection`：`static/osep/yolox/`（同資料夾附 LICENSE 與 NOTICE.txt） | Apache License 2.0 | https://github.com/Megvii-BaseDetection/YOLOX |
+| AVR-LibC（含數學函式庫 libm）、libgcc | `arduinoUno/fw-hex.js`：直譯韌體 `firmware/osep_uno_fw.c` 用 avr-gcc 7.3.0（Arduino 的 `7.3.0-atmel3.6.1-arduino7` 工具鏈）編譯時連結進去，以編譯後的 Intel HEX 形式散布，也會燒進學生的 Arduino Uno | AVR-LibC：Modified BSD License（條文見 `source/scratch-vm/src/extensions/scratch3_arduinoUno/firmware/LICENSE-avr-libc.txt`）；libgcc：GPL v3 加 GCC Runtime Library Exception（編譯產物不受 GPL 限制） | https://github.com/avrdudes/avr-libc<br>https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html |
 
 ## 執行時從網路載入（不包含在本 repo 內）
 
@@ -42,4 +43,5 @@
   - `source/scratch-vm/src/extensions/scratch3_text2speech/index.js` 改寫自 Scratch 官方 scratch-vm 1.3.18 的 `scratch3_text2speech`（Copyright (c) 2016, Massachusetts Institute of Technology，BSD-3-Clause，條文與本 repo 的 `LICENSE` 相同，https://github.com/scratchfoundation/scratch-vm ）。保留原本的著作權聲明；改寫部分（瀏覽器聲音、切段、停止、語速音高音量等）與 `tts-core.js`、`translation.js` 為 Andrew Yang 所寫。依 BSD-3-Clause，未經許可不得以 MIT 或 Scratch 的名義為改寫版背書或推廣。積木文字沿用 Scratch 官方翻譯（scratch-l10n）。
   - 「Scratch 語音」連到 Scratch 基金會的語音服務 `synthesis-service.scratch.mit.edu`（背後是 Amazon Polly），在使用者的瀏覽器執行時才連線，本 repo 不含任何語音資料。這個服務沒有公開的使用條款，Scratch 基金會可能隨時變更或限制。
   - 「瀏覽器聲音」用瀏覽器內建的 Web Speech API（`speechSynthesis`），聲音由使用者的作業系統或瀏覽器提供（例如 Microsoft、Google、Apple），本 repo 不含也不散布這些聲音；聲音的使用範圍依各廠商的授權條款，把唸出的聲音錄下來做商業用途前請先確認。
+- **Arduino Uno 燒錄（`arduinoUno`）**：直譯韌體只用 AVR-LibC，沒有使用 Arduino 核心程式（ArduinoCore-avr）和 Servo 函式庫（兩者是 LGPL 2.1），伺服馬達、超音波、PWM、序列埠都是自己寫的，所以燒進板子的韌體不受 LGPL 限制。面板產生的 Arduino C 程式碼（給使用者自己貼到 Arduino IDE）會 `#include <Servo.h>` 並使用 Arduino 核心，那是使用者自己編譯，本 repo 不散布。燒錄透過板子上原有的 Optiboot bootloader，本 repo 不包含也不修改它。Arduino 是 Arduino SA 的商標，本擴充功能與 Arduino SA 無關。
 - **卡片圖**：由 `osep_new_patch/card_art/` 的自製腳本產生，依本 repo 的授權。

@@ -74206,7 +74206,8 @@ const builtinExtensions = {
   thingSpeakIoT: () => __webpack_require__(/*! ../extensions/scratch3_thingSpeakIoT */ "./node_modules/scratch-vm/src/extensions/scratch3_thingSpeakIoT/index.js"),
   qrScanner: () => __webpack_require__(/*! ../extensions/scratch3_qrScanner */ "./node_modules/scratch-vm/src/extensions/scratch3_qrScanner/index.js"),
   speechToText: () => __webpack_require__(/*! ../extensions/scratch3_speechToText */ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/index.js"),
-  textToSpeech: () => __webpack_require__(/*! ../extensions/scratch3_textToSpeech */ "./node_modules/scratch-vm/src/extensions/scratch3_textToSpeech/index.js")
+  textToSpeech: () => __webpack_require__(/*! ../extensions/scratch3_textToSpeech */ "./node_modules/scratch-vm/src/extensions/scratch3_textToSpeech/index.js"),
+  arduinoUno: () => __webpack_require__(/*! ../extensions/scratch3_arduinoUno */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/index.js")
 };
 builtinExtensions['qrcode'] = () => __webpack_require__(/*! ../extensions/scratch3_qrcode */ "./node_modules/scratch-vm/src/extensions/scratch3_qrcode/index.js");
 builtinExtensions['tmpose2scratch'] = () => __webpack_require__(/*! ../extensions/scratch3_tmpose2scratch */ "./node_modules/scratch-vm/src/extensions/scratch3_tmpose2scratch/index.js");
@@ -90027,6 +90028,2508 @@ exports.errService = {
 exports.errBrowser = {
     'en': 'The browser could not speak: ',
     'zh-tw': '瀏覽器唸不出來：'
+};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/index.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * Arduino Uno 燒錄（arduinoUno）
+ *
+ * 在 Scratch 用積木寫 Arduino 程式（接在「當 Arduino 開機」下面），轉成 Arduino C 程式碼顯示在舞台旁的面板，
+ * 按「燒錄」就經 Web Serial 燒進 Arduino Uno，燒完拔掉電腦也能獨立運行。
+ *
+ * 燒進去的是「直譯韌體＋學生程式的指令碼」（不需要在瀏覽器裡編譯 C）：
+ * - uno-ir.js：積木 → 中間表示
+ * - uno-cgen.js：中間表示 → Arduino C 程式碼（可以下載 .ino 用 Arduino IDE 燒，行為一樣）
+ * - uno-bytecode.js：中間表示 → 指令碼，和 fw-hex.js（firmware/osep_uno_fw.c 編譯的韌體）合成燒錄的頁
+ * - uno-flash.js：Web Serial + STK500v1（Optiboot）燒錄
+ * - uno-panel.js：舞台旁的程式碼面板與序列埠監看
+ *
+ * 在瀏覽器裡執行這些硬體積木不會有動作（只有燒錄到 Arduino 後才會動作）。
+ * 重要：不可使用 async/await（GUI 沒有 regeneratorRuntime），全部用 Promise。
+ */
+const ArgumentType = __webpack_require__(/*! ../../extension-support/argument-type */ "./node_modules/scratch-vm/src/extension-support/argument-type.js");
+const BlockType = __webpack_require__(/*! ../../extension-support/block-type */ "./node_modules/scratch-vm/src/extension-support/block-type.js");
+const formatMessage = __webpack_require__(/*! format-message */ "./node_modules/format-message/index.js");
+const msg = __webpack_require__(/*! ./translation */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/translation.js");
+const {buildIR, targetsFromRuntime} = __webpack_require__(/*! ./uno-ir */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-ir.js");
+const {generateC} = __webpack_require__(/*! ./uno-cgen */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-cgen.js");
+const bc = __webpack_require__(/*! ./uno-bytecode */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-bytecode.js");
+const {flash} = __webpack_require__(/*! ./uno-flash */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-flash.js");
+const {UnoPanel} = __webpack_require__(/*! ./uno-panel */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-panel.js");
+
+// 原創圖示：紫底、藍色電路板、黃色晶片與 { }
+const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">' +
+    '<circle cx="20" cy="20" r="19" fill="#6230B8"/>' +
+    '<rect x="7" y="10" width="26" height="20" rx="3" fill="#1C8FC9"/>' +
+    '<rect x="9" y="12" width="3" height="4" rx="0.8" fill="#E8F6FF"/>' +
+    '<rect x="14" y="17" width="12" height="7" rx="1.2" fill="#FFBD00"/>' +
+    '<path d="M17.5 18.5 q-1.5 0 -1.5 1.2 v0.3 q0 .5 -.7 .5 q.7 0 .7 .5 v.3 q0 1.2 1.5 1.2" ' +
+    'stroke="#6B3A1E" stroke-width="1" fill="none"/>' +
+    '<path d="M22.5 18.5 q1.5 0 1.5 1.2 v0.3 q0 .5 .7 .5 q-.7 0 -.7 .5 v.3 q0 1.2 -1.5 1.2" ' +
+    'stroke="#6B3A1E" stroke-width="1" fill="none"/>' +
+    '<g fill="#E8F6FF"><rect x="15" y="12" width="1.6" height="2.6"/><rect x="18" y="12" width="1.6" height="2.6"/>' +
+    '<rect x="21" y="12" width="1.6" height="2.6"/><rect x="24" y="12" width="1.6" height="2.6"/>' +
+    '<rect x="27" y="12" width="1.6" height="2.6"/><rect x="15" y="26" width="1.6" height="2.6"/>' +
+    '<rect x="18" y="26" width="1.6" height="2.6"/><rect x="21" y="26" width="1.6" height="2.6"/></g>' +
+    '</svg>';
+const menuIconURI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+const blockIconURI = menuIconURI;
+
+const EXT_ID = 'arduinoUno';
+
+let theLocale = 'en';
+
+class Scratch3ArduinoUno {
+    /**
+     * @param {Runtime} runtime
+     * @param {object} [deps] 測試用：{win, doc, serial}
+     */
+    constructor (runtime, deps = {}) {
+        this.runtime = runtime;
+        this._deps = deps;
+        theLocale = this._setLocale();
+        this._status = {key: 'st_ready'};
+        this._busy = false;
+        this._port = null;
+        this._mon = null; // 序列埠監看：{port, reader}
+        this._cache = null;
+        this._hinted = false;
+        const win = deps.win || (typeof window === 'undefined' ? null : window);
+        this._win = win;
+        this.panel = new UnoPanel({
+            t: k => this._t(k),
+            fmt: (k, p) => this._fmt(k, p),
+            getResult: () => this._compile(),
+            upload: () => this.upload(),
+            glow: id => this._glow(id),
+            monitorConnect: () => this._monitorConnect(),
+            monitorDisconnect: () => this._monitorDisconnect()
+        }, deps);
+        if (runtime && runtime.on) {
+            runtime.on('PROJECT_CHANGED', () => this._changed());
+            runtime.on('PROJECT_LOADED', () => this._changed());
+        }
+        if (win && win.setTimeout) win.setTimeout(() => this.panel.installToggle(), 0);
+    }
+
+    _setLocale () {
+        const locale = formatMessage.setup().locale;
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
+    }
+
+    _t (key) {
+        const m = msg[key];
+        return m ? (m[theLocale] || m.en) : key;
+    }
+
+    _fmt (key, params) {
+        let s = this._t(key);
+        Object.keys(params || {}).forEach(k => {
+            s = s.split('{' + k + '}').join(String(params[k]));
+        });
+        return s;
+    }
+
+    _changed () {
+        this._cache = null;
+        if (!this.panel.open || !this._win) return;
+        if (this._refreshTimer) this._win.clearTimeout(this._refreshTimer);
+        this._refreshTimer = this._win.setTimeout(() => this.panel.refresh(), 250);
+    }
+
+    /** 轉換目前的專案：{code, errors: [{text, blockId}], size, max, pages} */
+    _compile () {
+        if (this._cache) return this._cache;
+        const lang = theLocale === 'en' ? 'en' : 'zh-tw';
+        const ir = buildIR(targetsFromRuntime(this.runtime));
+        const errors = ir.errors.map(e => ({text: this._fmt(e.key, {info: e.info}), blockId: e.blockId}));
+        const program = ir.program || {vars: [], body: [], uses: {servo: {}}};
+        const result = {code: generateC(program, lang), errors, size: -1, max: bc.MAX_CODE, program: null};
+        if (ir.program && !errors.length) {
+            try {
+                const out = bc.compileBytecode(ir.program);
+                result.size = out.code.length;
+                result.bytecode = out;
+                result.program = ir.program;
+            } catch (e) {
+                if (!e || !e.tooBig) throw e;
+                errors.push({text: this._t(e.tooBig === 'vars' ? 'errTooManyVars' : 'errTooBig'), blockId: null});
+            }
+        }
+        this._cache = result;
+        return result;
+    }
+
+    _glow (blockId) {
+        const rt = this.runtime;
+        if (!rt || !rt.glowBlock) return;
+        rt.glowBlock(blockId, true);
+        if (this._win) this._win.setTimeout(() => rt.glowBlock(blockId, false), 1500);
+    }
+
+    _setStatus (key, params, kind, progress) {
+        this._status = {key, params};
+        this.panel.setStatus(this._fmt(key, params), kind, progress);
+    }
+
+    _serial () {
+        if (this._deps.serial) return this._deps.serial;
+        const nav = this._win && this._win.navigator;
+        return nav && nav.serial;
+    }
+
+    /** 取得連接埠：用過的就沿用，否則請使用者選 */
+    _getPort () {
+        const serial = this._serial();
+        if (this._port) {
+            return serial.getPorts().then(ports => {
+                if (ports.indexOf(this._port) >= 0) return this._port;
+                this._port = null;
+                return this._getPort();
+            });
+        }
+        this._setStatus('st_choose');
+        return serial.requestPort({}).then(p => {
+            this._port = p;
+            return p;
+        }, () => {
+            const e = new Error('cancelled');
+            e.flashCode = 'cancelled';
+            throw e;
+        });
+    }
+
+    // ---------- 積木 ----------
+
+    getInfo () {
+        theLocale = this._setLocale();
+        const t = k => this._t(k);
+        return {
+            id: EXT_ID,
+            name: t('title'),
+            color1: '#1C8FC9',
+            color2: '#1673A3',
+            color3: '#0F5A80',
+            menuIconURI,
+            blockIconURI,
+            blocks: [
+                {opcode: 'whenStart', blockType: BlockType.HAT, isEdgeActivated: false, text: t('whenStart')},
+                '---',
+                {opcode: 'digitalWrite', blockType: BlockType.COMMAND, text: t('digitalWrite'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 13},
+                    LEVEL: {type: ArgumentType.STRING, menu: 'levels', defaultValue: 'HIGH'}
+                }},
+                {opcode: 'pwmWrite', blockType: BlockType.COMMAND, text: t('pwmWrite'), arguments: {
+                    PIN: {type: ArgumentType.STRING, menu: 'pwmPins', defaultValue: '9'},
+                    VALUE: {type: ArgumentType.NUMBER, defaultValue: 128}
+                }},
+                {opcode: 'waitMs', blockType: BlockType.COMMAND, text: t('waitMs'), arguments: {
+                    MS: {type: ArgumentType.NUMBER, defaultValue: 500}
+                }},
+                '---',
+                {opcode: 'buttonPressed', blockType: BlockType.BOOLEAN, text: t('buttonPressed'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 2},
+                    MODE: {type: ArgumentType.STRING, menu: 'buttonModes', defaultValue: 'pullup'}
+                }},
+                {opcode: 'digitalRead', blockType: BlockType.REPORTER, text: t('digitalRead'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 2}
+                }},
+                {opcode: 'analogRead', blockType: BlockType.REPORTER, text: t('analogRead'), arguments: {
+                    PIN: {type: ArgumentType.STRING, menu: 'analogPins', defaultValue: 'A0'}
+                }},
+                '---',
+                {opcode: 'servoWrite', blockType: BlockType.COMMAND, text: t('servoWrite'), arguments: {
+                    PIN: {type: ArgumentType.NUMBER, defaultValue: 9},
+                    ANGLE: {type: ArgumentType.ANGLE, defaultValue: 90}
+                }},
+                {opcode: 'ultrasonic', blockType: BlockType.REPORTER, text: t('ultrasonic'), arguments: {
+                    TRIG: {type: ArgumentType.NUMBER, defaultValue: 12},
+                    ECHO: {type: ArgumentType.NUMBER, defaultValue: 11}
+                }},
+                '---',
+                {opcode: 'serialPrint', blockType: BlockType.COMMAND, text: t('serialPrint'), arguments: {
+                    TEXT: {type: ArgumentType.STRING, defaultValue: t('defText')}
+                }},
+                '---',
+                {opcode: 'upload', blockType: BlockType.COMMAND, text: t('upload')},
+                {opcode: 'showCode', blockType: BlockType.COMMAND, text: t('showCode')},
+                {opcode: 'uploadStatus', blockType: BlockType.REPORTER, text: t('uploadStatus')}
+            ],
+            menus: {
+                levels: {acceptReporters: true, items: [
+                    {text: t('high'), value: 'HIGH'}, {text: t('low'), value: 'LOW'}]},
+                pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
+                analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
+                buttonModes: {acceptReporters: false, items: [
+                    {text: t('pullup'), value: 'pullup'}, {text: t('module'), value: 'module'}]}
+            }
+        };
+    }
+
+    whenStart () {
+        return false;
+    }
+
+    /** 硬體積木在瀏覽器裡沒有動作，第一次點的時候提示一下 */
+    _hwOnly () {
+        if (!this._hinted) {
+            this._hinted = true;
+            this._setStatus('st_hwOnly');
+        }
+    }
+
+    digitalWrite () {
+        this._hwOnly();
+    }
+
+    pwmWrite () {
+        this._hwOnly();
+    }
+
+    waitMs () {
+        this._hwOnly();
+    }
+
+    servoWrite () {
+        this._hwOnly();
+    }
+
+    serialPrint () {
+        this._hwOnly();
+    }
+
+    buttonPressed () {
+        this._hwOnly();
+        return false;
+    }
+
+    digitalRead () {
+        this._hwOnly();
+        return 0;
+    }
+
+    analogRead () {
+        this._hwOnly();
+        return 0;
+    }
+
+    ultrasonic () {
+        this._hwOnly();
+        return 0;
+    }
+
+    showCode () {
+        this.panel.show();
+    }
+
+    uploadStatus () {
+        return this._fmt(this._status.key, this._status.params);
+    }
+
+    /** 燒錄（回傳 Promise，Scratch 會等燒完） */
+    upload () {
+        if (this._busy) return Promise.resolve();
+        this._cache = null;
+        this.panel.show();
+        const result = this._compile();
+        this.panel.refresh();
+        if (result.errors.length || !result.bytecode) {
+            this._setStatus('fl_compile', null, 'bad');
+            return Promise.resolve();
+        }
+        if (!this._serial()) {
+            this._setStatus('fl_noSerial', null, 'bad');
+            return Promise.resolve();
+        }
+        const pages = bc.buildPages(result.bytecode.code, result.bytecode.nvars);
+        this._busy = true;
+        this.panel.setBusy(true);
+        const onProgress = (phase, p) => {
+            if (phase === 'connect') this._setStatus('st_connect', null, '', 0);
+            else this._setStatus(phase === 'write' ? 'st_write' : 'st_verify', {p: Math.round(p * 100)}, '', p);
+        };
+        return this._monitorDisconnect()
+            .then(() => this._getPort())
+            .then(port => flash(port, pages, onProgress))
+            .then(() => {
+                this._setStatus('st_done', null, 'good');
+            }, e => {
+                const code = e && e.flashCode;
+                if (code && msg['fl_' + code]) this._setStatus('fl_' + code, {info: e.info || ''}, 'bad');
+                else this._setStatus('fl_other', {info: (e && e.message) || String(e)}, 'bad');
+            })
+            .then(() => {
+                this._busy = false;
+                this.panel.setBusy(false);
+            });
+    }
+
+    // ---------- 序列埠監看 ----------
+
+    _monitorConnect () {
+        if (this._mon || this._busy) return Promise.resolve();
+        if (!this._serial()) {
+            this._setStatus('fl_noSerial', null, 'bad');
+            return Promise.resolve();
+        }
+        return this._getPort().then(port => port.open({baudRate: 9600}).then(() => {
+            const reader = port.readable.getReader();
+            const mon = {port, reader};
+            this._mon = mon;
+            this.panel.setMonitorState(true);
+            const dec = new TextDecoder();
+            const pump = () => reader.read().then(({value, done}) => {
+                if (done) return;
+                if (value) this.panel.appendMonitor(dec.decode(value, {stream: true}).replace(/\r\n/g, '\n'));
+                pump();
+            }, () => {
+                if (this._mon === mon) this._monitorDisconnect();
+            });
+            pump();
+        })).catch(e => {
+            const code = e && e.flashCode;
+            this._setStatus(code === 'cancelled' ? 'fl_cancelled' : 'fl_busy', null, 'bad');
+        });
+    }
+
+    _monitorDisconnect () {
+        const mon = this._mon;
+        if (!mon) return Promise.resolve();
+        this._mon = null;
+        this.panel.setMonitorState(false);
+        return mon.reader.cancel().catch(() => {}).then(() => {
+            try {
+                mon.reader.releaseLock();
+            } catch (e) { /* 已釋放 */ }
+            return mon.port.close();
+        }).catch(() => {});
+    }
+}
+
+module.exports = Scratch3ArduinoUno;
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-ir.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * Scratch 積木 → 中間表示（IR）
+ *
+ * 輸入是 Scratch 的積木物件（target.blocks._blocks：{id: {opcode, inputs, fields, next, topLevel, shadow}}），
+ * 從「當 Arduino 開機」帽子積木往下讀，轉成和 Scratch 無關的語法樹，再交給
+ * uno-cgen.js（Arduino C 程式碼）和 uno-bytecode.js（直譯韌體的指令碼）。兩者用同一棵樹，行為才會一致。
+ *
+ * 純 JavaScript，不依賴 Scratch，可在 Node 測試。
+ */
+const EXT = 'arduinoUno';
+const HAT = EXT + '_whenStart';
+
+const MATHOPS = ['abs', 'floor', 'ceiling', 'sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log',
+    'e ^', '10 ^'];
+
+/** Scratch 的 Cast.toNumber：不是數字的文字當 0 */
+const toNumber = v => {
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    const s = String(v).trim();
+    if (s === '') return 0;
+    const n = Number(s);
+    return isNaN(n) ? 0 : n;
+};
+
+const isNumericText = v => {
+    const s = String(v).trim();
+    return s === '' || !isNaN(Number(s));
+};
+
+class CompileError {
+    constructor (key, blockId, info) {
+        this.key = key; // translation.js 的鍵
+        this.blockId = blockId || null;
+        this.info = info || '';
+    }
+}
+
+/**
+ * @param {Array<{name: string, blocks: object, variables: object}>} targets 每個角色／舞台的積木與變數
+ * @return {{program: ?object, errors: CompileError[]}}
+ *   program = {vars: [{id, name}], body: [陳述], uses: {...}}
+ */
+const buildIR = targets => {
+    const errors = [];
+    const hats = [];
+    targets.forEach(t => {
+        Object.keys(t.blocks).forEach(id => {
+            const b = t.blocks[id];
+            if (b && b.opcode === HAT && b.topLevel) hats.push({target: t, id});
+        });
+    });
+    if (hats.length === 0) return {program: null, errors: [new CompileError('errNoStart')]};
+    if (hats.length > 1) {
+        return {program: null, errors: hats.slice(1).map(h => new CompileError('errMultiStart', h.id))};
+    }
+    const {target, id: hatId} = hats[0];
+    const blocks = target.blocks;
+    const vars = [];
+    const varIndex = {};
+    const uses = {servo: {}, print: false, random: false, ultra: false, mod: false, sin: false, cos: false};
+
+    const err = (key, blockId, info) => {
+        errors.push(new CompileError(key, blockId, info));
+        return {t: 'num', v: 0};
+    };
+
+    const varRef = (field, blockId) => {
+        if (!field) return err('errVar', blockId);
+        const vid = field.id || field.value;
+        if (!(vid in varIndex)) {
+            varIndex[vid] = vars.length;
+            vars.push({id: vid, name: String(field.value)});
+        }
+        return varIndex[vid];
+    };
+
+    /** 讀一個輸入格：回傳 {lit: 文字} 或 {block: id} 或 null（空的） */
+    const inputOf = (block, name) => {
+        const inp = block.inputs && block.inputs[name];
+        if (!inp || !inp.block) return null;
+        const b = blocks[inp.block];
+        if (!b) return null;
+        if (b.shadow) {
+            const f = b.fields || {};
+            const key = Object.keys(f)[0];
+            return {lit: key ? f[key].value : '', id: inp.block};
+        }
+        return {block: inp.block};
+    };
+
+    /** 數字運算式 */
+    const num = (block, name) => {
+        const i = inputOf(block, name);
+        if (!i) return {t: 'num', v: 0};
+        if ('lit' in i) {
+            if (!isNumericText(i.lit)) return err('errText', block.id, String(i.lit));
+            return {t: 'num', v: toNumber(i.lit)};
+        }
+        return expr(i.block);
+    };
+
+    /** 條件格（六角形）：空的當作不成立 */
+    const cond = (block, name) => {
+        const i = inputOf(block, name);
+        if (!i) return {t: 'num', v: 0};
+        if ('lit' in i) return {t: 'num', v: toNumber(i.lit) ? 1 : 0};
+        return expr(i.block);
+    };
+
+    /** 選單格：選單值 → 數字（可以放數字積木） */
+    const menuNum = (block, name, map) => {
+        const i = inputOf(block, name);
+        if (!i) return {t: 'num', v: 0};
+        if ('lit' in i) {
+            const s = String(i.lit).trim();
+            if (map && s.toUpperCase() in map) return {t: 'num', v: map[s.toUpperCase()]};
+            if (!isNumericText(s)) return err('errText', block.id, s);
+            return {t: 'num', v: toNumber(s)};
+        }
+        return expr(i.block);
+    };
+
+    const LEVELS = {HIGH: 1, LOW: 0, ON: 1, OFF: 0};
+    const ANALOG = {A0: 0, A1: 1, A2: 2, A3: 3, A4: 4, A5: 5};
+
+    const expr = id => {
+        const b = blocks[id];
+        if (!b) return {t: 'num', v: 0};
+        const op = b.opcode;
+        switch (op) {
+        case 'operator_add': return {t: 'bin', op: '+', a: num(b, 'NUM1'), b: num(b, 'NUM2')};
+        case 'operator_subtract': return {t: 'bin', op: '-', a: num(b, 'NUM1'), b: num(b, 'NUM2')};
+        case 'operator_multiply': return {t: 'bin', op: '*', a: num(b, 'NUM1'), b: num(b, 'NUM2')};
+        case 'operator_divide': return {t: 'bin', op: '/', a: num(b, 'NUM1'), b: num(b, 'NUM2')};
+        case 'operator_mod': uses.mod = true; return {t: 'bin', op: '%', a: num(b, 'NUM1'), b: num(b, 'NUM2')};
+        case 'operator_lt': return {t: 'bin', op: '<', a: num(b, 'OPERAND1'), b: num(b, 'OPERAND2')};
+        case 'operator_gt': return {t: 'bin', op: '>', a: num(b, 'OPERAND1'), b: num(b, 'OPERAND2')};
+        case 'operator_equals': return {t: 'bin', op: '==', a: num(b, 'OPERAND1'), b: num(b, 'OPERAND2')};
+        case 'operator_and': return {t: 'bin', op: '&&', a: cond(b, 'OPERAND1'), b: cond(b, 'OPERAND2')};
+        case 'operator_or': return {t: 'bin', op: '||', a: cond(b, 'OPERAND1'), b: cond(b, 'OPERAND2')};
+        case 'operator_not': return {t: 'not', a: cond(b, 'OPERAND')};
+        case 'operator_random': uses.random = true; return {t: 'random', a: num(b, 'FROM'), b: num(b, 'TO')};
+        case 'operator_round': return {t: 'round', a: num(b, 'NUM')};
+        case 'operator_mathop': {
+            const name = String((b.fields.OPERATOR || {}).value || '').toLowerCase();
+            const k = MATHOPS.indexOf(name);
+            if (k < 0) return err('errBlock', id, op);
+            if (name === 'sin') uses.sin = true;
+            if (name === 'cos') uses.cos = true;
+            return {t: 'math', k, name, a: num(b, 'NUM')};
+        }
+        case 'data_variable': return {t: 'var', v: varRef(b.fields.VARIABLE, id)};
+        case EXT + '_digitalRead': return {t: 'dread', pin: num(b, 'PIN')};
+        case EXT + '_analogRead': return {t: 'aread', ch: menuNum(b, 'PIN', ANALOG)};
+        case EXT + '_buttonPressed': {
+            const m = inputOf(b, 'MODE');
+            const mode = (m && 'lit' in m && String(m.lit) === 'module') ? 1 : 0;
+            return {t: 'button', pin: num(b, 'PIN'), mode};
+        }
+        case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: num(b, 'TRIG'), echo: num(b, 'ECHO')};
+        default:
+            return err('errBlock', id, op);
+        }
+    };
+
+    /** 序列埠輸出的內容：文字片段與數字 */
+    const printParts = (block, name, parts) => {
+        const i = inputOf(block, name);
+        if (!i) return parts;
+        if ('lit' in i) {
+            const s = String(i.lit);
+            if (s !== '') parts.push({s});
+            return parts;
+        }
+        const b = blocks[i.block];
+        if (b && b.opcode === 'operator_join') {
+            printParts(b, 'STRING1', parts);
+            printParts(b, 'STRING2', parts);
+            return parts;
+        }
+        parts.push({e: expr(i.block)});
+        return parts;
+    };
+
+    const stmts = (firstId, depth) => {
+        const out = [];
+        let id = firstId;
+        let guard = 0;
+        while (id && guard++ < 100000) {
+            const b = blocks[id];
+            if (!b) break;
+            const s = stmt(b, depth);
+            if (s) out.push(s);
+            id = b.next;
+        }
+        return out;
+    };
+
+    const sub = (b, name, depth) => {
+        const inp = b.inputs && b.inputs[name];
+        return inp && inp.block ? stmts(inp.block, depth + 1) : [];
+    };
+
+    const stmt = (b, depth) => {
+        const op = b.opcode;
+        const id = b.id;
+        switch (op) {
+        case 'control_forever': return {t: 'forever', body: sub(b, 'SUBSTACK', depth), id};
+        case 'control_repeat': return {t: 'repeat', n: num(b, 'TIMES'), body: sub(b, 'SUBSTACK', depth), depth, id};
+        case 'control_repeat_until': return {t: 'until', c: cond(b, 'CONDITION'), body: sub(b, 'SUBSTACK', depth), id};
+        case 'control_while': return {t: 'while', c: cond(b, 'CONDITION'), body: sub(b, 'SUBSTACK', depth), id};
+        case 'control_if': return {t: 'if', c: cond(b, 'CONDITION'), then: sub(b, 'SUBSTACK', depth), els: null, id};
+        case 'control_if_else':
+            return {t: 'if', c: cond(b, 'CONDITION'), then: sub(b, 'SUBSTACK', depth), els: sub(b, 'SUBSTACK2', depth),
+                id};
+        case 'control_wait': return {t: 'delay', ms: {t: 'bin', op: '*', a: num(b, 'DURATION'), b: {t: 'num', v: 1000}},
+            sec: true, id};
+        case 'control_wait_until': return {t: 'waitUntil', c: cond(b, 'CONDITION'), id};
+        case 'control_stop': {
+            const opt = String(((b.fields || {}).STOP_OPTION || {}).value || 'all');
+            if (opt === 'other scripts in sprite' || opt === 'other scripts in stage') return null;
+            return {t: 'stop', id};
+        }
+        case 'data_setvariableto': {
+            const v = varRef(b.fields.VARIABLE, id);
+            return {t: 'set', v, e: num(b, 'VALUE'), id};
+        }
+        case 'data_changevariableby': {
+            const v = varRef(b.fields.VARIABLE, id);
+            return {t: 'set', v, e: {t: 'bin', op: '+', a: {t: 'var', v}, b: num(b, 'VALUE')}, change: true, id};
+        }
+        case EXT + '_digitalWrite':
+            return {t: 'dwrite', pin: num(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
+        case EXT + '_pwmWrite': return {t: 'pwm', pin: menuNum(b, 'PIN'), val: num(b, 'VALUE'), id};
+        case EXT + '_waitMs': return {t: 'delay', ms: num(b, 'MS'), id};
+        case EXT + '_servoWrite': {
+            const pin = num(b, 'PIN');
+            if (pin.t !== 'num') return err('errServoPin', id) && null;
+            const p = Math.round(pin.v);
+            if (p < 2 || p > 19) return err('errPin', id, String(p)) && null;
+            uses.servo[p] = true;
+            return {t: 'servo', pin: {t: 'num', v: p}, angle: num(b, 'ANGLE'), id};
+        }
+        case EXT + '_serialPrint': uses.print = true; return {t: 'print', parts: printParts(b, 'TEXT', []), id};
+        // 這些積木在瀏覽器執行（燒錄、顯示程式碼），不屬於 Arduino 程式
+        case EXT + '_upload':
+        case EXT + '_showCode':
+        case EXT + '_hideCode':
+            return null;
+        default:
+            err('errBlock', id, op);
+            return null;
+        }
+    };
+
+    const hat = blocks[hatId];
+    const body = stmts(hat.next, 0);
+    return {program: {vars, body, uses, targetName: target.name}, errors};
+};
+
+/** 從 Scratch runtime 收集所有角色與舞台的積木（給 index.js 用） */
+const targetsFromRuntime = runtime => (runtime.targets || [])
+    .filter(t => t.isOriginal)
+    .map(t => ({name: t.getName ? t.getName() : '', blocks: t.blocks._blocks, variables: t.variables}));
+
+module.exports = {buildIR, targetsFromRuntime, toNumber, CompileError, HAT, EXT, MATHOPS};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-cgen.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 中間表示（uno-ir.js）→ Arduino C 程式碼
+ *
+ * 產生的程式可以直接貼到 Arduino IDE 燒錄，行為和直譯韌體（firmware/osep_uno_fw.c）一致：
+ * 變數都是 float；除法一律是小數除法；四捨五入、餘數、隨機、sin／cos 都照 Scratch 的算法。
+ * 最後一塊是「重複無限次」時，前面的積木放進 setup()，重複的內容放進 loop()。
+ */
+const C_RESERVED = ('auto break case char const continue default do double else enum extern float for goto if int ' +
+    'long register return short signed sizeof static struct switch typedef union unsigned void volatile while ' +
+    'bool true false class new delete this public private protected template namespace using operator ' +
+    'setup loop delay digitalWrite digitalRead analogWrite analogRead pinMode Serial HIGH LOW INPUT OUTPUT ' +
+    'INPUT_PULLUP PI min max abs round sq constrain map random randomSeed millis micros tone noTone Servo String ' +
+    'byte word boolean radians degrees sin cos tan sqrt pow exp log floor ceil fabs A0 A1 A2 A3 A4 A5 ' +
+    'printNumber readUltrasonic servoWrite randomBetween scratchMod scratchSin scratchCos').split(' ');
+
+const COMMENTS = {
+    'en': {
+        head: 'Generated from Scratch blocks by the OSEP "Arduino Uno Upload" extension.',
+        head2: 'You can paste it into the Arduino IDE (board: Arduino Uno).',
+        once: 'The program runs once and then stops here.',
+        stop: 'stop all',
+        empty: '(no blocks under "when Arduino starts")'
+    },
+    'zh-tw': {
+        head: '這段程式由 OSEP Scratch「Arduino Uno 燒錄」擴充功能從積木產生。',
+        head2: '可以貼到 Arduino IDE 燒錄（開發板選 Arduino Uno）。',
+        once: '程式執行一次就停在這裡。',
+        stop: '停止全部',
+        empty: '（「當 Arduino 開機」下面還沒有積木）'
+    }
+};
+
+const PREC = {'||': 1, '&&': 2, '==': 3, '<': 4, '>': 4, '+': 5, '-': 5, '*': 6, '/': 6, '%': 6};
+
+const numLit = v => {
+    if (!isFinite(v)) return v > 0 ? 'INFINITY' : (v < 0 ? '-INFINITY' : 'NAN');
+    if (Number.isInteger(v)) return String(v);
+    return String(Math.round(v * 1e6) / 1e6);
+};
+
+const quote = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n').replace(/\r/g, '') + '"';
+
+/**
+ * @param {object} program buildIR 的 program
+ * @param {string} [lang] 註解語言：'zh-tw' 或 'en'
+ * @return {string} Arduino C 程式碼
+ */
+const generateC = (program, lang) => {
+    const L = COMMENTS[lang] || COMMENTS['zh-tw'];
+    const uses = program.uses;
+    const varNames = [];
+    const taken = {};
+    program.vars.forEach((v, i) => {
+        let n = v.name;
+        if (!/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(n) || C_RESERVED.indexOf(n) >= 0 || taken[n] ||
+            /^(v|servo)\d+$/.test(n)) {
+            n = 'v' + (i + 1);
+        }
+        taken[n] = true;
+        varNames.push(n);
+    });
+
+    // 腳位模式：固定腳位只用一種模式時寫在 setup()，否則每次使用前設定
+    const pinModes = {};
+    const notePin = (pinExpr, mode) => {
+        if (pinExpr.t !== 'num') return;
+        const p = Math.round(pinExpr.v);
+        pinModes[p] = pinModes[p] || {};
+        pinModes[p][mode] = true;
+    };
+    const walkE = e => {
+        if (!e) return;
+        if (e.t === 'dread') notePin(e.pin, 'INPUT');
+        if (e.t === 'button') notePin(e.pin, e.mode ? 'INPUT' : 'INPUT_PULLUP');
+        if (e.t === 'ultra') { notePin(e.trig, 'ULTRA'); notePin(e.echo, 'ULTRA'); }
+        ['a', 'b', 'pin', 'ch', 'trig', 'echo'].forEach(k => {
+            if (e[k] && typeof e[k] === 'object') walkE(e[k]);
+        });
+    };
+    const walkS = list => list.forEach(s => {
+        if (s.t === 'dwrite') notePin(s.pin, 'OUTPUT');
+        if (s.t === 'pwm') notePin(s.pin, 'OUTPUT');
+        ['pin', 'val', 'ms', 'e', 'c', 'n', 'angle'].forEach(k => s[k] && walkE(s[k]));
+        if (s.parts) s.parts.forEach(p => p.e && walkE(p.e));
+        ['body', 'then', 'els'].forEach(k => s[k] && walkS(s[k]));
+    });
+    walkS(program.body);
+    const setupMode = {};
+    Object.keys(pinModes).forEach(p => {
+        const modes = Object.keys(pinModes[p]);
+        if (modes.length === 1 && modes[0] !== 'ULTRA') setupMode[p] = modes[0];
+    });
+    const fixedPin = (pinExpr, mode) => pinExpr.t === 'num' && setupMode[Math.round(pinExpr.v)] === mode;
+
+    const pinText = e => (e.t === 'num' ? String(Math.round(e.v)) : '(int)(' + ex(e, 0) + ')');
+
+    // 運算式；ctx = 外層運算子的優先順序（需要時加括號）
+    const ex = (e, ctx) => {
+        switch (e.t) {
+        case 'num': return numLit(e.v);
+        case 'var': return varNames[e.v];
+        case 'bin': {
+            const p = PREC[e.op];
+            let s;
+            if (e.op === '%') return 'scratchMod(' + ex(e.a, 0) + ', ' + ex(e.b, 0) + ')';
+            if (e.op === '/') {
+                s = ex(e.a, p) + ' / ' + (e.b.t === 'num' && Number.isInteger(e.b.v) ? numLit(e.b.v) + '.0' :
+                    ex(e.b, p + 1));
+                if (e.a.t === 'num' && Number.isInteger(e.a.v) && e.b.t !== 'num') {
+                    s = numLit(e.a.v) + '.0 / ' + ex(e.b, p + 1);
+                }
+            } else {
+                s = ex(e.a, p) + ' ' + e.op + ' ' + ex(e.b, p + 1);
+            }
+            return p < ctx ? '(' + s + ')' : s;
+        }
+        case 'not': return '!' + ex(e.a, 99);
+        case 'random': return 'randomBetween(' + ex(e.a, 0) + ', ' + ex(e.b, 0) + ')';
+        case 'round': return 'floor(' + ex(e.a, 5) + ' + 0.5)';
+        case 'math': {
+            const a = ex(e.a, 0);
+            switch (e.name) {
+            case 'abs': return 'fabs(' + a + ')';
+            case 'floor': return 'floor(' + a + ')';
+            case 'ceiling': return 'ceil(' + a + ')';
+            case 'sqrt': return 'sqrt(' + a + ')';
+            case 'sin': return 'scratchSin(' + a + ')';
+            case 'cos': return 'scratchCos(' + a + ')';
+            case 'tan': return 'tan(radians(' + a + '))';
+            case 'asin': return 'degrees(asin(' + a + '))';
+            case 'acos': return 'degrees(acos(' + a + '))';
+            case 'atan': return 'degrees(atan(' + a + '))';
+            case 'ln': return 'log(' + a + ')';
+            case 'log': return 'log10(' + a + ')';
+            case 'e ^': return 'exp(' + a + ')';
+            case '10 ^': return 'pow(10, ' + a + ')';
+            }
+            return '0';
+        }
+        case 'dread': {
+            const r = 'digitalRead(' + pinText(e.pin) + ')';
+            return fixedPin(e.pin, 'INPUT') ? r : '(pinMode(' + pinText(e.pin) + ', INPUT), ' + r + ')';
+        }
+        case 'aread': return 'analogRead(' + (e.ch.t === 'num' ? 'A' + Math.round(e.ch.v) : pinText(e.ch)) + ')';
+        case 'button': {
+            const mode = e.mode ? 'INPUT' : 'INPUT_PULLUP';
+            const r = 'digitalRead(' + pinText(e.pin) + ') == ' + (e.mode ? 'HIGH' : 'LOW');
+            const s = fixedPin(e.pin, mode) ? r : '(pinMode(' + pinText(e.pin) + ', ' + mode + '), ' + r + ')';
+            return ctx > 3 ? '(' + s + ')' : s;
+        }
+        case 'ultra': return 'readUltrasonic(' + pinText(e.trig) + ', ' + pinText(e.echo) + ')';
+        }
+        return '0';
+    };
+
+    let loopVar = 0;
+    const LOOP_VARS = 'ijklmnpqrs';
+    const st = (list, ind) => {
+        const out = [];
+        list.forEach(s => {
+            const pad = '  '.repeat(ind);
+            switch (s.t) {
+            case 'dwrite': {
+                const val = s.val.t === 'num' ? (s.val.v !== 0 ? 'HIGH' : 'LOW') : '(' + ex(s.val, 0) + ') != 0 ? HIGH : LOW';
+                if (!fixedPin(s.pin, 'OUTPUT')) out.push(pad + 'pinMode(' + pinText(s.pin) + ', OUTPUT);');
+                out.push(pad + 'digitalWrite(' + pinText(s.pin) + ', ' + val + ');');
+                break;
+            }
+            case 'pwm': {
+                const v = s.val.t === 'num' ? String(Math.max(0, Math.min(255, Math.trunc(s.val.v)))) :
+                    'constrain((int)(' + ex(s.val, 0) + '), 0, 255)';
+                out.push(pad + 'analogWrite(' + pinText(s.pin) + ', ' + v + ');');
+                break;
+            }
+            case 'servo': {
+                const p = Math.round(s.pin.v);
+                out.push(pad + 'servoWrite(servo' + p + ', ' + p + ', ' + ex(s.angle, 0) + ');');
+                break;
+            }
+            case 'delay': {
+                let ms;
+                if (s.sec && s.ms.a.t === 'num') ms = numLit(Math.trunc(s.ms.a.v * 1000));
+                else if (s.ms.t === 'num') ms = numLit(Math.trunc(s.ms.v));
+                else ms = ex(s.ms, 0);
+                out.push(pad + 'delay(' + ms + ');');
+                break;
+            }
+            case 'print': {
+                const parts = s.parts;
+                const lastStr = parts.length && 's' in parts[parts.length - 1];
+                parts.forEach((p, i) => {
+                    if ('s' in p) {
+                        const fn = lastStr && i === parts.length - 1 ? 'println' : 'print';
+                        out.push(pad + 'Serial.' + fn + '(' + quote(p.s) + ');');
+                    } else {
+                        out.push(pad + 'printNumber(' + ex(p.e, 0) + ');');
+                    }
+                });
+                if (!lastStr) out.push(pad + 'Serial.println();');
+                break;
+            }
+            case 'set':
+                if (s.change && s.e.b.t === 'num' && s.e.b.v === 1) out.push(pad + varNames[s.v] + ' += 1;');
+                else if (s.change) out.push(pad + varNames[s.v] + ' += ' + ex(s.e.b, 0) + ';');
+                else out.push(pad + varNames[s.v] + ' = ' + ex(s.e, 0) + ';');
+                break;
+            case 'if':
+                out.push(pad + 'if (' + ex(s.c, 0) + ') {');
+                out.push(...st(s.then, ind + 1));
+                if (s.els) {
+                    out.push(pad + '} else {');
+                    out.push(...st(s.els, ind + 1));
+                }
+                out.push(pad + '}');
+                break;
+            case 'repeat': {
+                const v = LOOP_VARS[loopVar % LOOP_VARS.length] + (loopVar >= LOOP_VARS.length ? loopVar : '');
+                loopVar++;
+                if (s.n.t === 'num') {
+                    out.push(pad + 'for (int ' + v + ' = 0; ' + v + ' < ' + Math.round(s.n.v) + '; ' + v + '++) {');
+                } else {
+                    out.push(pad + 'for (long ' + v + ' = 0, ' + v + 'End = floor(' + ex(s.n, 5) + ' + 0.5); ' + v +
+                        ' < ' + v + 'End; ' + v + '++) {');
+                }
+                out.push(...st(s.body, ind + 1));
+                out.push(pad + '}');
+                loopVar--;
+                break;
+            }
+            case 'until':
+                out.push(pad + 'while (!' + ex(s.c, 99) + ') {');
+                out.push(...st(s.body, ind + 1));
+                out.push(pad + '}');
+                break;
+            case 'while':
+                out.push(pad + 'while (' + ex(s.c, 0) + ') {');
+                out.push(...st(s.body, ind + 1));
+                out.push(pad + '}');
+                break;
+            case 'waitUntil':
+                out.push(pad + 'while (!' + ex(s.c, 99) + ') {');
+                out.push(pad + '}');
+                break;
+            case 'forever':
+                out.push(pad + 'while (true) {');
+                out.push(...st(s.body, ind + 1));
+                out.push(pad + '}');
+                break;
+            case 'stop':
+                out.push(pad + 'while (true) {  // ' + L.stop);
+                out.push(pad + '}');
+                break;
+            }
+        });
+        return out;
+    };
+
+    const body = program.body;
+    const last = body[body.length - 1];
+    const setupStmts = last && last.t === 'forever' ? body.slice(0, -1) : body;
+    const loopStmts = last && last.t === 'forever' ? last.body : null;
+
+    const lines = [];
+    lines.push('// ' + L.head);
+    lines.push('// ' + L.head2);
+    lines.push('');
+    const servoPins = Object.keys(uses.servo).map(Number).sort((a, b) => a - b);
+    if (servoPins.length) {
+        lines.push('#include <Servo.h>');
+        lines.push('');
+    }
+    program.vars.forEach((v, i) => {
+        lines.push('float ' + varNames[i] + ' = 0;' + (varNames[i] !== v.name ? '  // ' + v.name : ''));
+    });
+    servoPins.forEach(p => lines.push('Servo servo' + p + ';'));
+    if (program.vars.length || servoPins.length) lines.push('');
+
+    // 輔助函式（只放用到的）
+    const helpers = [];
+    let printNum = false;
+    const findNum = list => list.forEach(x => {
+        if (x.t === 'print' && x.parts.some(p => p.e)) printNum = true;
+        ['body', 'then', 'els'].forEach(k => x[k] && findNum(x[k]));
+    });
+    findNum(program.body);
+    if (printNum) {
+        helpers.push(
+            '// 印出數字：整數不帶小數點，其他最多 4 位小數（和 Scratch 一樣）',
+            'void printNumber(float x) {',
+            '  if (isnan(x)) { Serial.print("NaN"); return; }',
+            '  if (x < 0) { Serial.print("-"); x = -x; }',
+            '  if (isinf(x) || x >= 4.0e9) { Serial.print("Infinity"); return; }',
+            '  unsigned long ip = (unsigned long)x;',
+            '  unsigned long fr = (unsigned long)((x - (float)ip) * 10000.0 + 0.5);',
+            '  if (fr >= 10000) { ip++; fr -= 10000; }',
+            '  Serial.print(ip);',
+            '  if (fr == 0) return;',
+            '  char d[5];',
+            '  for (int i = 3; i >= 0; i--) { d[i] = \'0\' + fr % 10; fr /= 10; }',
+            '  int n = 4;',
+            '  while (n > 0 && d[n - 1] == \'0\') n--;',
+            '  d[n] = 0;',
+            '  Serial.print(".");',
+            '  Serial.print(d);',
+            '}',
+            '');
+    }
+    if (servoPins.length) {
+        helpers.push(
+            'void servoWrite(Servo &s, int pin, float angle) {',
+            '  if (!s.attached()) s.attach(pin);',
+            '  s.write(constrain((int)angle, 0, 180));',
+            '}',
+            '');
+    }
+    if (uses.ultra) {
+        helpers.push(
+            '// 超音波（HC-SR04）的距離，單位公分；超過約 5 公尺或沒接好時是 0',
+            'float readUltrasonic(int trig, int echo) {',
+            '  pinMode(trig, OUTPUT);',
+            '  pinMode(echo, INPUT);',
+            '  digitalWrite(trig, LOW);',
+            '  delayMicroseconds(2);',
+            '  digitalWrite(trig, HIGH);',
+            '  delayMicroseconds(10);',
+            '  digitalWrite(trig, LOW);',
+            '  return pulseIn(echo, HIGH, 30000) / 58.0;',
+            '}',
+            '');
+    }
+    if (uses.random) {
+        helpers.push(
+            '// 和 Scratch 的「隨機取數」一樣：兩個都是整數時取整數（含兩端）',
+            'float randomBetween(float a, float b) {',
+            '  if (a > b) { float t = a; a = b; b = t; }',
+            '  if (floor(a) == a && floor(b) == b) return a + random((long)(b - a) + 1);',
+            '  return a + (b - a) * (random(16777216) / 16777216.0);',
+            '}',
+            '');
+    }
+    if (uses.mod) {
+        helpers.push(
+            '// Scratch 的餘數：結果的正負號和除數一樣',
+            'float scratchMod(float a, float b) {',
+            '  float r = fmod(a, b);',
+            '  if (r != 0 && ((r < 0) != (b < 0))) r += b;',
+            '  return r;',
+            '}',
+            '');
+    }
+    if (uses.sin) {
+        helpers.push('float scratchSin(float x) {',
+            '  return floor(sin(radians(x)) * 1000000.0 + 0.5) / 1000000.0;', '}', '');
+    }
+    if (uses.cos) {
+        helpers.push('float scratchCos(float x) {',
+            '  return floor(cos(radians(x)) * 1000000.0 + 0.5) / 1000000.0;', '}', '');
+    }
+    lines.push(...helpers);
+
+    lines.push('void setup() {');
+    if (uses.print) lines.push('  Serial.begin(9600);');
+    if (uses.random) lines.push('  randomSeed(analogRead(A5));');
+    Object.keys(setupMode).map(Number).sort((a, b) => a - b).forEach(p => {
+        lines.push('  pinMode(' + p + ', ' + setupMode[p] + ');');
+    });
+    const sl = st(setupStmts, 1);
+    lines.push(...sl);
+    if (!body.length) lines.push('  // ' + L.empty);
+    lines.push('}');
+    lines.push('');
+    lines.push('void loop() {');
+    if (loopStmts) lines.push(...st(loopStmts, 1));
+    else lines.push('  // ' + L.once);
+    lines.push('}');
+    return lines.join('\n') + '\n';
+};
+
+module.exports = {generateC};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-bytecode.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 中間表示（uno-ir.js）→ 直譯韌體的指令碼，以及和韌體合成可燒錄的 Intel HEX
+ *
+ * 指令碼放在快閃記憶體 PROG_ADDR（0x3000）：
+ *   'O' 'S' 'E' 'P'、版本(1)、變數數量(1)、長度(2, LE)、檢查碼(2, LE，所有指令位元組相加)、指令…
+ * 指令（和 firmware/osep_uno_fw.c 一致；數字一律是 32 位元 float，堆疊式）：
+ *   0x00 HALT、0x01 PUSH f32、0x02 LOAD v、0x03 STORE v、0x04 POP、
+ *   0x10 ADD、SUB、MUL、DIV、MOD、NEG、LT、GT、EQ、AND、OR、NOT、RANDOM、ROUND、0x1E MATH k、
+ *   0x20 JMP addr16、0x21 JZ addr16（位址從指令開頭算）、
+ *   0x30 DELAY、DWRITE、PWM、DREAD、AREAD、BUTTON、SERVO、ULTRA、
+ *   0x40 PNUM、0x41 PSTR n 位元組…、0x42 PNL
+ */
+const fw = __webpack_require__(/*! ./fw-hex */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/fw-hex.js");
+
+const OP = {
+    HALT: 0x00, PUSH: 0x01, LOAD: 0x02, STORE: 0x03, POP: 0x04,
+    ADD: 0x10, SUB: 0x11, MUL: 0x12, DIV: 0x13, MOD: 0x14, NEG: 0x15, LT: 0x16, GT: 0x17, EQ: 0x18,
+    AND: 0x19, OR: 0x1A, NOT: 0x1B, RANDOM: 0x1C, ROUND: 0x1D, MATH: 0x1E,
+    JMP: 0x20, JZ: 0x21,
+    DELAY: 0x30, DWRITE: 0x31, PWM: 0x32, DREAD: 0x33, AREAD: 0x34, BUTTON: 0x35, SERVO: 0x36, ULTRA: 0x37,
+    PNUM: 0x40, PSTR: 0x41, PNL: 0x42
+};
+const BIN = {'+': OP.ADD, '-': OP.SUB, '*': OP.MUL, '/': OP.DIV, '%': OP.MOD, '<': OP.LT, '>': OP.GT,
+    '==': OP.EQ, '&&': OP.AND, '||': OP.OR};
+
+const PROG_ADDR = fw.progAddr;
+const HEADER_LEN = 10;
+const FLASH_END = 0x7E00; // Optiboot 從這裡開始
+const MAX_CODE = FLASH_END - PROG_ADDR - HEADER_LEN;
+const MAX_VARS = 100;
+const PAGE = 128;
+
+/** 程式太大：丟出 {tooBig: 'code' | 'vars'} */
+const TooBig = function (what) {
+    this.tooBig = what;
+};
+
+/**
+ * @param {object} program buildIR 的 program
+ * @return {{code: Uint8Array, nvars: number}}
+ */
+const compileBytecode = program => {
+    const bytes = [];
+    let nvars = program.vars.length;
+    const f32 = new DataView(new ArrayBuffer(4));
+    const emit = (...b) => b.forEach(x => bytes.push(x & 0xFF));
+    const push = v => {
+        f32.setFloat32(0, v, true);
+        emit(OP.PUSH, f32.getUint8(0), f32.getUint8(1), f32.getUint8(2), f32.getUint8(3));
+    };
+    const jump = op => {
+        emit(op, 0, 0);
+        return bytes.length - 2; // 之後補位址
+    };
+    const patch = (at, addr) => {
+        bytes[at] = addr & 0xFF;
+        bytes[at + 1] = (addr >> 8) & 0xFF;
+    };
+    const tmpVar = () => {
+        const v = nvars++;
+        if (nvars > MAX_VARS) throw new TooBig('vars');
+        return v;
+    };
+
+    const ex = e => {
+        switch (e.t) {
+        case 'num': push(e.v); break;
+        case 'var': emit(OP.LOAD, e.v); break;
+        case 'bin': ex(e.a); ex(e.b); emit(BIN[e.op]); break;
+        case 'not': ex(e.a); emit(OP.NOT); break;
+        case 'random': ex(e.a); ex(e.b); emit(OP.RANDOM); break;
+        case 'round': ex(e.a); emit(OP.ROUND); break;
+        case 'math': ex(e.a); emit(OP.MATH, e.k); break;
+        case 'dread': ex(e.pin); emit(OP.DREAD); break;
+        case 'aread': ex(e.ch); emit(OP.AREAD); break;
+        case 'button': ex(e.pin); push(e.mode); emit(OP.BUTTON); break;
+        case 'ultra': ex(e.trig); ex(e.echo); emit(OP.ULTRA); break;
+        default: push(0);
+        }
+    };
+
+    const utf8 = s => Array.from(unescape(encodeURIComponent(s))).map(c => c.charCodeAt(0));
+
+    const st = list => list.forEach(s => {
+        switch (s.t) {
+        case 'dwrite': ex(s.pin); ex(s.val); emit(OP.DWRITE); break;
+        case 'pwm': ex(s.pin); ex(s.val); emit(OP.PWM); break;
+        case 'servo': ex(s.pin); ex(s.angle); emit(OP.SERVO); break;
+        case 'delay': ex(s.ms); emit(OP.DELAY); break;
+        case 'print':
+            s.parts.forEach(p => {
+                if ('s' in p) {
+                    const b = utf8(p.s);
+                    for (let i = 0; i < b.length; i += 255) {
+                        const chunk = b.slice(i, i + 255);
+                        emit(OP.PSTR, chunk.length, ...chunk);
+                    }
+                } else {
+                    ex(p.e);
+                    emit(OP.PNUM);
+                }
+            });
+            emit(OP.PNL);
+            break;
+        case 'set': ex(s.e); emit(OP.STORE, s.v); break;
+        case 'if': {
+            ex(s.c);
+            const jz = jump(OP.JZ);
+            st(s.then);
+            if (s.els) {
+                const jend = jump(OP.JMP);
+                patch(jz, bytes.length);
+                st(s.els);
+                patch(jend, bytes.length);
+            } else {
+                patch(jz, bytes.length);
+            }
+            break;
+        }
+        case 'repeat': {
+            const c = tmpVar();
+            ex(s.n);
+            emit(OP.ROUND, OP.STORE, c);
+            const top = bytes.length;
+            emit(OP.LOAD, c);
+            push(0);
+            emit(OP.GT);
+            const jz = jump(OP.JZ);
+            st(s.body);
+            emit(OP.LOAD, c);
+            push(1);
+            emit(OP.SUB, OP.STORE, c);
+            patch(jump(OP.JMP), top);
+            patch(jz, bytes.length);
+            break;
+        }
+        case 'until':
+        case 'while': {
+            const top = bytes.length;
+            ex(s.c);
+            if (s.t === 'until') emit(OP.NOT);
+            const jz = jump(OP.JZ);
+            st(s.body);
+            patch(jump(OP.JMP), top);
+            patch(jz, bytes.length);
+            break;
+        }
+        case 'waitUntil': {
+            const top = bytes.length;
+            ex(s.c);
+            patch(jump(OP.JZ), top);
+            break;
+        }
+        case 'forever': {
+            const top = bytes.length;
+            st(s.body);
+            patch(jump(OP.JMP), top);
+            break;
+        }
+        case 'stop': emit(OP.HALT); break;
+        }
+        if (bytes.length > MAX_CODE) throw new TooBig('code');
+    });
+
+    st(program.body);
+    emit(OP.HALT);
+    if (bytes.length > MAX_CODE) throw new TooBig('code');
+    return {code: Uint8Array.from(bytes), nvars};
+};
+
+/** 指令碼加上檔頭 */
+const programImage = (code, nvars) => {
+    const img = new Uint8Array(HEADER_LEN + code.length);
+    img.set([0x4F, 0x53, 0x45, 0x50, fw.version, nvars & 0xFF, code.length & 0xFF, (code.length >> 8) & 0xFF]);
+    let sum = 0;
+    for (let i = 0; i < code.length; i++) sum = (sum + code[i]) & 0xFFFF;
+    img[8] = sum & 0xFF;
+    img[9] = (sum >> 8) & 0xFF;
+    img.set(code, HEADER_LEN);
+    return img;
+};
+
+/** Intel HEX 文字 → {address: byte} 的稀疏陣列 */
+const parseHex = text => {
+    const mem = new Map();
+    let base = 0;
+    text.split(/\r?\n/).forEach(line => {
+        line = line.trim();
+        if (!line.startsWith(':')) return;
+        const n = parseInt(line.substr(1, 2), 16);
+        const addr = parseInt(line.substr(3, 4), 16);
+        const type = parseInt(line.substr(7, 2), 16);
+        if (type === 0) {
+            for (let i = 0; i < n; i++) mem.set(base + addr + i, parseInt(line.substr(9 + i * 2, 2), 16));
+        } else if (type === 2) {
+            base = parseInt(line.substr(9, 4), 16) << 4;
+        } else if (type === 4) {
+            base = parseInt(line.substr(9, 4), 16) << 16;
+        }
+    });
+    return mem;
+};
+
+/** 韌體＋指令碼 → 要燒錄的頁（128 位元組一頁，空的頁略過） */
+const buildPages = (code, nvars) => {
+    const mem = parseHex(fw.hex);
+    const img = programImage(code, nvars);
+    for (let i = 0; i < img.length; i++) mem.set(PROG_ADDR + i, img[i]);
+    const pages = new Map();
+    mem.forEach((v, addr) => {
+        const p = addr - (addr % PAGE);
+        if (!pages.has(p)) pages.set(p, new Uint8Array(PAGE).fill(0xFF));
+        pages.get(p)[addr % PAGE] = v;
+    });
+    return Array.from(pages.keys()).sort((a, b) => a - b).map(addr => ({addr, data: pages.get(addr)}));
+};
+
+/** 頁 → Intel HEX 文字（下載、測試用） */
+const pagesToHex = pages => {
+    const lines = [];
+    const hx = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
+    pages.forEach(({addr, data}) => {
+        for (let o = 0; o < data.length; o += 16) {
+            const chunk = data.slice(o, o + 16);
+            const a = addr + o;
+            let sum = chunk.length + ((a >> 8) & 0xFF) + (a & 0xFF);
+            let s = ':' + hx(chunk.length, 2) + hx(a, 4) + '00';
+            chunk.forEach(b => {
+                s += hx(b, 2);
+                sum += b;
+            });
+            lines.push(s + hx((-sum) & 0xFF, 2));
+        }
+    });
+    lines.push(':00000001FF');
+    return lines.join('\n') + '\n';
+};
+
+module.exports = {compileBytecode, programImage, buildPages, pagesToHex, parseHex, OP, TooBig,
+    PROG_ADDR, MAX_CODE, MAX_VARS, PAGE};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/fw-hex.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/* 直譯韌體（firmware/osep_uno_fw.c 用 avr-gcc 編譯，firmware/build-fw.js 產生，不要手改）。
+ * 韌體連結了 avr-libc（含數學函式庫），授權見 repo 根目錄的 THIRD_PARTY_NOTICES.md */
+module.exports = {
+    version: 1,
+    progAddr: 0x3000,
+    hex: [
+        ':100000000C94CA000C94E7000C94E7000C94E700F1',
+        ':100010000C94E7000C94E7000C94E7000C94E700C4',
+        ':100020000C94E7000C94E7000C94E7000C94930206',
+        ':100030000C94E7000C94E7000C94E7000C94E700A4',
+        ':100040000C946E020C94E7000C94E7000C94E7000B',
+        ':100050000C94E7000C94E7000C94E7000C94E70084',
+        ':100060000C94E7000C94E700036EDB363D9A9999F7',
+        ':10007000993DABAAAA2A3E000000803F084AD73B20',
+        ':100080003BCE016E84BCBFFDC12F3D6C74319ABD67',
+        ':1000900056833DDA3D00C77F11BED9E4BB4C3E918B',
+        ':1000A0006BAAAABE000000803F07634236B79BD808',
+        ':1000B000A71A39685618AEBAAB558C1D3CB7CC5749',
+        ':1000C00063BD6DEDFD753EF6177231BF0000008017',
+        ':1000D0003F072C7AA5BA6CC590DA3B9365FC8BBCC4',
+        ':1000E00053F810FD3C5692834DBD879D3AB63DCBEB',
+        ':1000F000C9BF5BBE73DA0FC93F05A84CCDB2D44E61',
+        ':10010000B93836A9020C50B9918688083CA6AAAA2B',
+        ':100110002ABE000000803F08000000BE9224491261',
+        ':100120003EABAAAA2ABECDCCCC4C3E00000080BE7D',
+        ':10013000ABAAAAAA3E00000000BF000000803F005A',
+        ':1001400000000000084178D3BB4387D1133D190E4E',
+        ':100150003CC3BD4282AD2B3E68EC8276BED98FE1B6',
+        ':10016000A93E4C80EFFFBE01C4FF7F3F00000000AE',
+        ':10017000000664EC1B3C04BC163E3BE5B93CC93CA4',
+        ':1001800037C29E5A3D660498083EEA69AAAA3E0014',
+        ':100190000000803F11241FBECFEFD8E0DEBFCDBFEF',
+        ':1001A00011E0A0E0B1E0E4E9F1E202C005900D92B7',
+        ':1001B000AE30B107D9F723E0AEE0B1E001C01D9247',
+        ':1001C000A535B207E1F70E9427030C94C8100C94E0',
+        ':1001D00000003FB7F8948091510390915203A09191',
+        ':1001E0005303B091540326B5A89B05C02F3F19F0C7',
+        ':1001F0000196A11DB11D3FBFBA2FA92F982F8827A7',
+        ':10020000BC01CD01620F711D811D911D42E0660F81',
+        ':10021000771F881F991F4A95D1F7089587708064CA',
+        ':1002200080937C0087E880937A0080917A008064D4',
+        ':1002300080937A0080917A0086FDFCCF80917800CF',
+        ':100240009091790008959091C00095FFFCCF809324',
+        ':10025000C60008950F931F938091000190910101B2',
+        ':10026000A0910201B09103018C019D014DE0000FAE',
+        ':10027000111F221F331F4A95D1F7082719272A2754',
+        ':100280003B27D901C80151E1B695A7959795879568',
+        ':100290005A95D1F7082719272A273B27C901B80102',
+        ':1002A000E5E0660F771F881F991FEA95D1F7602751',
+        ':1002B0007127822793276093000170930101809337',
+        ':1002C0000201909303011F910F910895E0919E0206',
+        ':1002D000E03270F421E02E0F20939E0224E0E29F92',
+        ':1002E000F0011124E156FD4F608371838283938373',
+        ':1002F0000895E0919E02EE2371F0E150E0939E029A',
+        ':1003000084E0E89FF0011124E156FD4F6081718186',
+        ':1003100082819381089560E070E0CB010895982F69',
+        ':10032000282F30E0883030F481E001C0880F9A95A2',
+        ':10033000EAF708958E3040F42850310981E001C079',
+        ':10034000880F2A95EAF708952E503109F7CFCF93F9',
+        ':10035000E9E2F0E0883030F0E6E2F0E08E3010F4D0',
+        ':10036000E3E2F0E0C0810E948F01C82381E009F43C',
+        ':1003700080E0CF910895863001F128F4833099F020',
+        ':100380008530B9F008958A30D9F08B3009F1893081',
+        ':1003900079F48091500381110BC0809180008F7798',
+        ':1003A0008093800008958091B0008F7D8093B0008D',
+        ':1003B000089584B58F7D84BD089584B58F77FBCF74',
+        ':1003C000809150038111F4CF809180008F7DE8CF20',
+        ':1003D0008091B0008F77EACFCF93DF93C82FDFB73C',
+        ':1003E000F8940E948F01EAE2F0E0C83030F0E7E2D2',
+        ':1003F000F0E0CE3010F4E4E2F0E09081892B8083CD',
+        ':10040000DFBFDF91CF9108951F93CF93DF93162F16',
+        ':10041000CBE2D0E0883030F0C8E2D0E08E3010F48B',
+        ':10042000C5E2D0E00E948F012FB7F8949881112384',
+        ':1004300039F0892B88832FBFDF91CF911F910895C9',
+        ':1004400080958923F7CFCF93DF93C82FD62F0E94B3',
+        ':10045000EC018C2F0E94BB016D2F8C2FDF91CF916F',
+        ':100460000C9404021F93CF93DF93C82F162FDFB78E',
+        ':10047000F8940E948F01282F30E020953095EAE211',
+        ':10048000F0E0C83030F0E7E2F0E0CE3010F4E4E223',
+        ':10049000F0E0908192239083112391F0EBE2F0E061',
+        ':1004A000C83030F0E8E2F0E0CE3010F4E5E2F0E001',
+        ':1004B0009081892B8083DFBFDF91CF911F910895B9',
+        ':1004C000EBE2F0E0C83030F0E8E2F0E0CE3010F4DB',
+        ':1004D000E5E2F0E0808128232083EDCF1F920F9288',
+        ':1004E0000FB60F9211248F939F93AF93BF93809178',
+        ':1004F000510390915203A0915303B091540301967C',
+        ':10050000A11DB11D8093510390935203A0935303F7',
+        ':10051000B0935403BF91AF919F918F910F900FBEF5',
+        ':100520000F901F9018951F920F920FB60F921124E3',
+        ':100530002F933F934F938F939F93AF93BF93EF93DB',
+        ':10054000FF938091040187FF4BC0109285001092A9',
+        ':100550008400809104018F5F8093040180910401E5',
+        ':1005600020911F03082E000C990B2817190609F07B',
+        ':100570000CF45AC0309104014091040126E042037A',
+        ':10058000F0011124E05EFC4FA081B1818C91320317',
+        ':10059000F0011124E05EFC4F9281892B8C938091B5',
+        ':1005A000840090918500309104013203F001112400',
+        ':1005B000E05EFC4F24813581820F931F9093890068',
+        ':1005C00080938800FF91EF91BF91AF919F918F91A0',
+        ':1005D0004F913F912F910F900FBE0F901F90189544',
+        ':1005E0008091040120911F03082E000C990B2817FD',
+        ':1005F000190609F00CF4ADCF4091040130910401CB',
+        ':1006000026E03203D0011124A05EBC4F0D90BC91B6',
+        ':10061000A02D9C914203F0011124E05EFC4F8281E9',
+        ':10062000809589238C9395CF80918400909185004B',
+        ':10063000049680342CE9920710F480E49CE99093AE',
+        ':100640008900809388008FEF80930401BBCFCF9304',
+        ':10065000DF93CDB7DEB763970FB6F894DEBF0FBE5A',
+        ':10066000CDBF93E094BD95BD81E080936E008093F3',
+        ':100670008000909381008093B00084E08093B1006B',
+        ':100680001092C10082E08093C0008FEC90E09093C4',
+        ':10069000C5008093C40088E08093C10086E0809309',
+        ':1006A000C200789410E1C0900001D0900101E09068',
+        ':1006B0000201F090030185E00E940E01B0E0A0E08D',
+        ':1006C000B701A601440F551F661F771F411D6C011E',
+        ':1006D0007D01C426D526E626F726C0920001D092D9',
+        ':1006E0000101E0920201F09203011150E1F684173A',
+        ':1006F0009507A607B70761F482EA9CE8A6EDB2E980',
+        ':100700008093000190930101A0930201B093030133',
+        ':10071000EEE0F1E08EE992E01192119211921192C5',
+        ':100720008E179F07C9F7E0E0F0E3E491EF3409F09A',
+        ':1007300033C0E1E0F0E3E491E33509F02DC0E2E0FD',
+        ':10074000F0E3E491E53441F5E3E0F0E3E491E035F2',
+        ':1007500019F5E4E0F0E3E491E130F1F4E6E0F0E3F0',
+        ':100760002491E7E0F0E3E4913E2FE8E0F0E38491A8',
+        ':10077000E9E0F0E3E4919E2F512C412C50E040E061',
+        ':100780004216530651F44817590731F487EF4816BB',
+        ':100790008DE4580608F4B5C6FFCFF201E65FFF4CC2',
+        ':1007A000E4914E0F511D6FEF461A560AE9CFB8017A',
+        ':1007B000655F7F4C44E050E0C3010E94BF10698137',
+        ':1007C0007A818B819C810E9466011801E5E02E0EE2',
+        ':1007D000311C810104151505F8F618019FEF291A3F',
+        ':1007E000390AF801E65FFF4CE491E150E234A0F6EB',
+        ':1007F000F0E0E350FC4F0C949F10D7033F045404E7',
+        ':100800006904CC03CC03CC03CC03CC03CC03CC03D2',
+        ':10081000CC03CC03CC03CC036C0479048404910492',
+        ':100820009C04D104D504E804FA04090526053C0516',
+        ':100830004205B205BD05CC0356064906CC03CC03E0',
+        ':10084000CC03CC03CC03CC03CC03CC03CC03CC0330',
+        ':10085000CC03CC03CC03CC035F069706CB065D0725',
+        ':100860008C07AB070008D308CC03CC03CC03CC0324',
+        ':10087000CC03CC03CC03CC037D09630A7C0A1801AA',
+        ':10088000F2E02F0E311CF801E55FFF4CE49124E00B',
+        ':10089000E29FF0011124E25FFE4F6081718182814D',
+        ':1008A00093810E94660195CF180132E0230E311C1E',
+        ':1008B000055F1F4CF80104910E94790124E0029F1A',
+        ':1008C000F0011124E25FFE4F608371838283938382',
+        ':1008D00080CF0E9479017DCF0E9479016B017C015C',
+        ':1008E0000E9479019B01AC01C701B6010E949A0ADE',
+        ':1008F000D8CF0E9479016B017C010E947901A70188',
+        ':1009000096010E94990ACDCF0E9479016B017C016A',
+        ':100910000E9479019B01AC01C701B6010E941E0F24',
+        ':10092000C0CF0E9479016B017C010E947901A7016F',
+        ':1009300096010E94710BB5CF0E9479014B015C01B9',
+        ':100940000E947901A50194010E94B20C6B017C0107',
+        ':1009500020E030E0A9010E94670B8823F9F020E035',
+        ':1009600030E0A901C701B6010E94670B182F111FC3',
+        ':100970001127111F20E030E0A901C501B4010E9438',
+        ':10098000670B881F8827881F181741F0A50194015D',
+        ':10099000C701B6010E949A0A6B017C01C701B6012A',
+        ':1009A00080CF0E94790190587CCF0E9479016B0121',
+        ':1009B0007C010E9479019B01AC01C701B6010E9434',
+        ':1009C0004B0E18169CF460E070E080E89FE369CF5E',
+        ':1009D0000E9479016B017C010E9479019B01AC01AD',
+        ':1009E000C701B6010E94670B87FDEDCF60E070E0A4',
+        ':1009F000CB0157CF0E9479016B017C010E947901E4',
+        ':100A00009B01AC01C701B6010E94670B8111EECFBB',
+        ':100A1000DACF0E9479016B017C010E94790120E00C',
+        ':100A200030E0A9010E94670B70E060E08823E9F0E4',
+        ':100A300001E010E020E030E0A901C701B6010E940A',
+        ':100A4000670B811101C000E0B8010FC00E9479015D',
+        ':100A50006B017C010E94790120E030E0A9010E9435',
+        ':100A6000670B61E070E0882319F3072E000C880BF8',
+        ':100A7000990B0E94550C15CF0E94790120E030E0BF',
+        ':100A8000A901C2CF0E9479017B018C010E947901EA',
+        ':100A90005B016C019B01AC01B701C8010E94670BAF',
+        ':100AA00087FD0AC03E2D2F2D902F812F75018601C5',
+        ':100AB000A32EB22EC92ED82EB701C8010E94900CC9',
+        ':100AC000688B798B8A8B9B8B9701A801B501C60136',
+        ':100AD0000E94990A6C877D878E879F87288939892C',
+        ':100AE0004A895B89B701C8010E94670B811125C043',
+        ':100AF000B501C6010E94900C9B01AC01B501C60175',
+        ':100B00000E94670B811119C00E942A014B015C01F0',
+        ':100B10006C857D858E859F850E94240C9B01AC0190',
+        ':100B20002F5F3F4F4F4F5F4FC501B4010E945E10D2',
+        ':100B30000E94530C9701A801D9CE0E942A01672F69',
+        ':100B4000782F892F99270E94530C20E030E040E84D',
+        ':100B500053E30E941E0F2C853D854E855F850E94C4',
+        ':100B60001E0FE8CF0E94790120E030E040E05FE313',
+        ':100B70000E949A0A0E94900C94CE0E94790118015A',
+        ':100B800032E0230E311CF801E55FFF4CE491EE30BA',
+        ':100B900008F02CCFF0E0E153FA4F0C949F10DD05E4',
+        ':100BA000BA05DF05E205E505060615062406310649',
+        ':100BB000340637063A063D0640069F7772CE0E94FD',
+        ':100BC000500B6FCE0E94E90F6CCE2BED3FE049E455',
+        ':100BD00050E40E941E0F20E030E044E353E40E9402',
+        ':100BE000710B0E94DB0F20E034E244E759E40E94DD',
+        ':100BF0001E0F20E030E040E05FE30E949A0A0E946E',
+        ':100C0000900C20E034E244E759E493CE2BED3FE032',
+        ':100C100049E450E40E941E0F20E030E044E353E436',
+        ':100C20000E94710B0E946C0BDECF2BED3FE049E47C',
+        ':100C300050E40E941E0F20E030E044E353E40E94A1',
+        ':100C4000710B0E942D102DCE0E94060B20E030E08B',
+        ':100C500044E353E40E941E0F2BED3FE049E450E4CF',
+        ':100C600068CE0E94880AF2CF0E94210BEFCF0E942B',
+        ':100C7000A20E17CE0E94920E14CE0E94EB0B11CE44',
+        ':100C80009B01AC0160E070E080E291E40E948B0F78',
+        ':100C900008CE0E94790120E030E0A9010E94670B94',
+        ':100CA000180143E0240E311C811193CDF801E55F5A',
+        ':100CB000FF4C84913196E4913E2E282E8ACD0E94DD',
+        ':100CC00079016B017C0120E030E0A9010E944B0E0C',
+        ':100CD00018160CF07ECDC701B6010E94240C6B01E2',
+        ':100CE0007C010E94E9004B015C01C114D104E104C4',
+        ':100CF000F10489F46ECD51E0C51AD108E108F1087C',
+        ':100D000068EE860E63E0961EA11CB11CC114D104CE',
+        ':100D1000E104F10451F30E94E900681979098A0994',
+        ':100D20009B09683E73408105910528F7DECF0E943C',
+        ':100D300079014B015C010E9479016B017C0120E08B',
+        ':100D400030E0A9010E944B0E87FD43CD01E010E089',
+        ':100D500020E030E048E951E4C701B6010E94670B8A',
+        ':100D6000181614F410E000E0012B09F432CD11E064',
+        ':100D700020E030E0A901C501B4010E94670B811198',
+        ':100D800001C010E0C701B6010E94240C862F612F1C',
+        ':100D90000E9423021ECD0E9479016B017C010E94FA',
+        ':100DA00079014B015C0120E030E0A9010E944B0E6B',
+        ':100DB00087FD0FCD01E010E020E030E048E951E48C',
+        ':100DC000C501B4010E94670B181614F410E000E08E',
+        ':100DD000012B09F4FECCC701B6010E941D0C6B016A',
+        ':100DE0008B01C501B4010E94240CB62E0F3F1105E2',
+        ':100DF00021F01CF0CC24CA94D12CD7FE02C0D12CF7',
+        ':100E0000C12C8B2D0E94EC01101611061CF060E025',
+        ':100E10008B2DBECF61E00F3F1105D4F7F6E0BF1672',
+        ':100E200089F1FB1558F023E0B216F9F035E0B3165E',
+        ':100E300021F161E0003811055CF7E9CF4AE0B41612',
+        ':100E400031F15BE0B51689F169E0B612F2CF80911D',
+        ':100E500050038111EECF80918000806880938000E4',
+        ':100E6000D0928900C0928800B4CC8091B00080629A',
+        ':100E70008093B000C092B400ACCC84B5806284BDD5',
+        ':100E8000C8BCA7CC84B5806884BDC7BCA2CC809107',
+        ':100E900050038111CECF80918000806280938000CA',
+        ':100EA000D0928B00C0928A0094CC8091B000806870',
+        ':100EB0008093B000C092B3008CCC0E9479016B018A',
+        ':100EC0007C0120E030E0A9010E944B0E87FD8ECD11',
+        ':100ED00001E010E020E030E048E951E4C701B6014C',
+        ':100EE0000E94670B181614F410E000E0012B09F4BF',
+        ':100EF0007DCDC701B6010E94240C162F60E0812F22',
+        ':100F00000E943202812F0E94A701682F70E090E0BA',
+        ':100F100080E00E94530CC5CC0E9479016B017C01DA',
+        ':100F200020E030E0A9010E944B0E87FD5FCD20E05C',
+        ':100F300030E040EA50E4C701B6010E94670B181682',
+        ':100F40000CF454CDC701B6010E94240C862F0E94D8',
+        ':100F50000E01BC01DCCF0E9479016B017C010E9473',
+        ':100F600079014B015C0120E030E0A9010E944B0EA9',
+        ':100F700087FD3CCD01E010E020E030E048E951E49D',
+        ':100F8000C501B4010E94670B181614F410E000E0CC',
+        ':100F9000012B09F42BCDC501B4010E94240C162F9E',
+        ':100FA00001E020E030E0A901C701B6010E94670B13',
+        ':100FB000811100E0602F812F0E94320220E030E09A',
+        ':100FC000A901C701B6010E94670B811104C08AE123',
+        ':100FD0008A95F1F700C0812F0E94A701182F20E009',
+        ':100FE00030E0A901C701B6010E94670B811103C05F',
+        ':100FF0001111FCCCE8CC612F70E090E080E039CD9D',
+        ':101000000E9479016B017C010E9479014B015C0116',
+        ':1010100020E030E0A9010E944B0E87FDDACB01E011',
+        ':1010200010E020E030E048E951E4C501B4010E943D',
+        ':10103000670B181614F410E000E0012B09F4C9CB7B',
+        ':10104000C501B4010E94240C162F20E030E0A90154',
+        ':10105000C701B6010E94670B87FD82C020E030E027',
+        ':1010600044E353E4C701B6010E944B0E18160CF47A',
+        ':101070007BC0C701B6010E941D0C9B01AC01A0E41E',
+        ':10108000B7E00E94A51024EB30E040E050E00E9461',
+        ':101090008010205E3D4F7901EE0CFF1C00E0809136',
+        ':1010A0001F03081708F467C080911F0308136FC05F',
+        ':1010B00080911F03883008F08CCB812F0E94BB01E8',
+        ':1010C000812F0E94EC0160E0812F0E940402402FDA',
+        ':1010D00050E08BE290E0183030F085E290E01E3076',
+        ':1010E00010F088E290E0E6E0E49F9001E59F300D8B',
+        ':1010F0001124A901405E5C4F6A01FA01918380834B',
+        ':10110000812F0E948F01F60182831383F582E4828E',
+        ':101110009FB7F89480911F038F5F80931F03809186',
+        ':10112000500381111BC081E0809350031092800016',
+        ':1011300082E08093810010928500109284002FEF4E',
+        ':101140002093040124E630E0309389002093880046',
+        ':1011500086BB80916F00826080936F009FBF39CB08',
+        ':10116000C12CD12C760185CFC12CD12C44E3E42EA7',
+        ':1011700043E4F42E7ECF96E0909FF0011124E05ED0',
+        ':10118000FC4F8381181709F48FCF0F5F88CF8FB77B',
+        ':10119000F89436E0309FF0011124E05EFC4FF582B8',
+        ':1011A000E4828FBF16CB0E9479014B015C010E9443',
+        ':1011B00079016B017C0120E030E0A9010E944B0E17',
+        ':1011C00087FD14CC01E010E020E030E048E951E474',
+        ':1011D000C701B6010E94670B181614F410E000E076',
+        ':1011E000012B09F403CC20E030E0A901C501B401D2',
+        ':1011F0000E944B0E87FDFACB01E010E020E030E0CA',
+        ':1012000048E951E4C501B4010E94670B181614F4B3',
+        ':1012100010E000E0012B09F4E9CBC501B4010E9404',
+        ':10122000240C162FC701B6010E94240C062F862F0E',
+        ':101230000E94BB01802F0E94EC0160E0812F0E9480',
+        ':10124000320260E0802F0E9404024AE04A95F1F7E2',
+        ':1012500000C061E0802F0E94040255E35A95F1F727',
+        ':10126000000060E0802F0E9404020E94E9006B01F0',
+        ':101270007C01812F0E94A70181111BC0812F0E9438',
+        ':10128000A701882311F10E94E9004B015C01812F25',
+        ':101290000E94A701811125C00E94E90068197909FF',
+        ':1012A0008A099B090E94530C20E030E048E652E492',
+        ':1012B00040CB0E94E9006C197D098E099F096033BB',
+        ':1012C000754781059105A8F291CB0E94E9006C1940',
+        ':1012D0007D098E099F09603375478105910570F27C',
+        ':1012E00085CB0E94E9006C197D098E099F09603346',
+        ':1012F00075478105910558F279CB0E9479016B0100',
+        ':101300007C01AC019B010E945210882351F08EE4B5',
+        ':101310000E94230181E60E9423018EE40E942301A2',
+        ':1013200058CA20E030E0A901C701B6010E94670B4E',
+        ':1013300087FF07C08DE20E942301F7FAF094F7F8C7',
+        ':10134000F09446015701E894B7F82FEF3FEF4FE7CD',
+        ':101350005FE7C501B4010E945210811115C02FEF43',
+        ':101360003FEF4FE75FE7C501B4010E94670B181616',
+        ':101370005CF405E011E0F80181918F01882309F404',
+        ':1013800028CA0E942301F7CF28E23BE64EE65FE43D',
+        ':10139000C701B6010E944B0E87FFEBCFC701B60114',
+        ':1013A0000E94240C4B015C010E94530C9B01AC0178',
+        ':1013B000C701B6010E94990A20E030E44CE156E4EE',
+        ':1013C0000E941E0F20E030E040E05FE30E949A0A96',
+        ':1013D0000E94240C6B017C01F0E1CF16F7E2DF06DE',
+        ':1013E000E104F10458F02FEF821A920AA20AB20A1D',
+        ':1013F00030E1C31A37E2D30AE108F10800E011E056',
+        ':10140000100FA301400F511D5D874C87C501B4012A',
+        ':101410002AE030E040E050E00E945E10605DEC8524',
+        ':10142000FD85608349015A01012F81149104A104B3',
+        ':10143000B10429F711113CC0C114D104E104F10435',
+        ':1014400009F4C7C98E010B5F1F4FC701B6012AE01F',
+        ':1014500030E040E050E00E945E10605DF801629371',
+        ':101460008F0169017A01E615F70579F78C8124E08F',
+        ':10147000D22E803371F48B8193E0D92E803349F4DE',
+        ':101480008A818033E9F4DD24D3948981803309F49F',
+        ':10149000D12C8EE20E94230178018E2D801B8D15A8',
+        ':1014A00008F097C9F70181917F010E942301F5CFD0',
+        ':1014B0001150F301E10FF11D80810E942301BACF89',
+        ':1014C00082E0D82EE6CF1801F2E02F0E311CF80191',
+        ':1014D000E55FFF4CF490045F1F4CEF2CEA94FFEFA4',
+        ':1014E000EF1203C02F0C311C74C9F80184910E94C3',
+        ':1014F00023010F5F1F4FF2CF8DE00E9423018AE08E',
+        ':101500000DCF10E000E09E012F5F3F4F390162C90F',
+        ':101510009F939F770E94FB0C0F90002042F49058FD',
+        ':10152000A2EA2AED3FE049E450E40E94B10A0C949B',
+        ':10153000E50D5058BB27AA270E94B10A0C94E50D6F',
+        ':101540000E94AC0D38F00E94B30D20F039F49F3F9B',
+        ':1015500019F426F40C946E0D0EF4E095E7FB0C9450',
+        ':101560003F0DE92F0E940A0E58F3BA17620773075E',
+        ':101570008407950720F079F4A6F50C94440E0EF438',
+        ':10158000E0950B2EBA2FA02D0B01B90190010C0193',
+        ':10159000CA01A0011124FF27591B99F0593F50F4AB',
+        ':1015A000503E68F11A16F040A22F232F342F442703',
+        ':1015B000585FF3CF469537952795A795F0405395FB',
+        ':1015C000C9F77EF41F16BA0B620B730B840BBAF0CB',
+        ':1015D0009150A1F0FF0FBB1F661F771F881FC2F736',
+        ':1015E0000EC0BA0F621F731F841F48F4879577954A',
+        ':1015F0006795B795F7959E3F08F0B0CF9395880F04',
+        ':1016000008F09927EE0F9795879508959F939F77F8',
+        ':10161000EEE389379E0728F4E8E6F0E00E94980D93',
+        ':101620000CC00E94FB0C9058A2EA2AED3FE049EC66',
+        ':101630005FE30E94B10A0E94E50D0F9007FC9058ED',
+        ':101640000895DF93DD27B92FBF7740E85FE31616D3',
+        ':10165000170648075B0718F4D92F0E94500E9F9376',
+        ':101660008F937F936F930E942910ECE7F0E00E9424',
+        ':10167000710D0E94E50D2F913F914F915F910E9456',
+        ':10168000310FDD2351F09058A2EA2AED3FE049ECFA',
+        ':101690005FE3D0785D270E94B10ADF910C94E50DDD',
+        ':1016A0000E942C0E90F09F3748F4911116F40C9480',
+        ':1016B000450E60E070E080E89FE3089526F01B1679',
+        ':1016C000611D711D811D0C94450D0C94600D0E94CF',
+        ':1016D0001B0D08F481E008950E94BC0DE3950C9465',
+        ':1016E000F60D0E94850B0C94E50D0E94B30D58F089',
+        ':1016F0000E94AC0D40F029F45F3F29F00C943F0D9F',
+        ':1017000051110C94450E0C946E0D0E940A0E68F354',
+        ':101710009923B1F3552391F3951B550BBB27AA27AA',
+        ':1017200062177307840738F09F5F5F4F220F331FE4',
+        ':10173000441FAA1FA9F335D00E2E3AF0E0E832D0AC',
+        ':1017400091505040E695001CCAF72BD0FE2F29D0AF',
+        ':10175000660F771F881FBB1F261737074807AB0781',
+        ':10176000B0E809F0BB0B802DBF01FF2793585F4FF6',
+        ':101770003AF09E3F510578F00C943F0D0C94450EC5',
+        ':101780005F3FE4F3983ED4F3869577956795B795D8',
+        ':10179000F7959F5FC9F7880F911D9695879597F9E3',
+        ':1017A0000895E1E0660F771F881FBB1F621773075C',
+        ':1017B0008407BA0720F0621B730B840BBA0BEE1F71',
+        ':1017C00088F7E095089529F416F00C943F0D0C94D9',
+        ':1017D000440E0C946E0D0E94120EA8F39638A0F7DA',
+        ':1017E00007F80F92E8942BE33AEA48EB5FE70E9490',
+        ':1017F000340F0F920F920F924DB75EB70F920E9467',
+        ':10180000EA0EE9EAF0E00E94710D4F915F91EF91CD',
+        ':10181000FF91E595EE1FFF1F49F0FE57E068442752',
+        ':10182000EE0F441FFA95E1F74195550B0E945C0EAF',
+        ':101830000F9007FE0C94500E08950E94240C68949B',
+        ':10184000B1110C94450E08950E94120E88F09F5716',
+        ':1018500098F0B92F9927B751B0F0E1F0660F771FD4',
+        ':10186000881F991F1AF0BA95C9F714C0B13091F0CA',
+        ':101870000E94440EB1E008950C94440E672F782F17',
+        ':101880008827B85F39F0B93FCCF38695779567958F',
+        ':10189000B395D9F73EF490958095709561957F4FFB',
+        ':1018A0008F4F9F4F0895E89409C097FB3EF49095A1',
+        ':1018B0008095709561957F4F8F4F9F4F9923A9F029',
+        ':1018C000F92F96E9BB279395F695879577956795B8',
+        ':1018D000B795F111F8CFFAF4BB0F11F460FF1BC0FC',
+        ':1018E0006F5F7F4F8F4F9F4F16C0882311F096E98F',
+        ':1018F00011C0772321F09EE8872F762F05C066233D',
+        ':1019000071F096E8862F70E060E02AF09A95660FF5',
+        ':10191000771F881FDAF7880F9695879597F90895AE',
+        ':101920000E942C0E90F09F3748F4911116F00C9401',
+        ':10193000450E60E070E080E89FEB089526F41B16EA',
+        ':10194000611D711D811D0C94450D0C94600D0E944C',
+        ':10195000AC0D20F019F00E94B30D50F40C946E0DF4',
+        ':101960000C94450EE92F0E940A0E88F35523B1F31B',
+        ':10197000E7FB6217730784079507A8F189F3E92F3E',
+        ':10198000FF2788232AF03197660F771F881FDAF721',
+        ':10199000952F5527442332F091505040220F331F8A',
+        ':1019A000441FD2F7BB27E91BF50B621B730B840B9B',
+        ':1019B000B109B1F222F4620F731F841FB11D319778',
+        ':1019C0002AF0660F771F881FBB1FEFCF9150504042',
+        ':1019D00062F041F0882332F0660F771F881F915024',
+        ':1019E0005040C1F793950C94600D86957795679557',
+        ':1019F0009F5FD9F7F7CFDF93CF931F930F938B019F',
+        ':101A0000EC01E1EDF0E00E94710D0E94E50D9801FE',
+        ':101A1000AE018B01EC0160E070E080E89FE30E9482',
+        ':101A2000990A0E94E90F9801AE010F911F91CF9181',
+        ':101A3000DF910C94310F990F0008550FAA0BE0E8C5',
+        ':101A4000FEEF16161706E807F907C0F01216130680',
+        ':101A5000E407F50798F0621B730B840B950B39F4C0',
+        ':101A60000A2661F0232B242B252B21F408950A2626',
+        ':101A700009F4A140A6958FEF811D811D089597F966',
+        ':101A80009F6780E870E060E00895882371F4772311',
+        ':101A900021F09850872B762F07C0662311F49927E1',
+        ':101AA0000DC09051862B70E060E02AF09A95660F89',
+        ':101AB000771F881FDAF7880F9695879597F908950D',
+        ':101AC0009F3F31F0915020F4879577956795B795B2',
+        ':101AD000880F911D9695879597F908959FEF80EC53',
+        ':101AE0000895DF93CF931F930F93FF92EF92DF92AE',
+        ':101AF0007B018C01689406C0DA2EEF010E94310F41',
+        ':101B0000FE01E894A5912591359145915591A6F353',
+        ':101B1000EF010E94B10AFE019701A801DA9469F76A',
+        ':101B2000DF90EF90FF900F911F91CF91DF9108957B',
+        ':101B30009F938F937F936F93FF93EF939B01AC01E0',
+        ':101B40000E941E0FEF91FF910E94710D2F913F9106',
+        ':101B50004F915F910C941E0F00240A9416161706DD',
+        ':101B600018060906089500240A941216130614068E',
+        ':101B7000050608950C946E0D0E94120ED8F3E89499',
+        ':101B8000E0E0BB279F57F0F02AED3FE049EC06C0AC',
+        ':101B9000EE0FBB0F661F771F881F28F0B23A62074F',
+        ':101BA0007307840728F0B25A620B730B840BE3951A',
+        ':101BB0009A9572F7803830F49A95BB0F661F771F9D',
+        ':101BC000881FD2F790480C94620D092E0394000CE4',
+        ':101BD00011F4882352F0BB0F40F4BF2B11F460FFC7',
+        ':101BE00004C06F5F7F4F8F4F9F4F0895EF93E0FFCB',
+        ':101BF00007C0A2EA2AED3FE049EC5FEB0E94B10A80',
+        ':101C00000E94E50D0F90039401FC9058E9EFF0E07D',
+        ':101C10000C94980D57FD9058440F551F59F05F3F95',
+        ':101C200071F04795880F97FB991F61F09F3F79F0FE',
+        ':101C300087950895121613061406551FF2CF469580',
+        ':101C4000F1DF08C0161617061806991FF1CF869502',
+        ':101C500071056105089408950E94120EA0F0BEE778',
+        ':101C6000B91788F4BB279F3860F41616B11D672F8B',
+        ':101C7000782F8827985FF7CF869577956795B11D60',
+        ':101C800093959639C8F30895E894BB27662777277C',
+        ':101C9000CB0197F908950E941B0D08F48FEF08956A',
+        ':101CA0009B01AC0160E070E080E89FE30C94710B55',
+        ':101CB0000C943F0D0C94600D0E94120ED8F39923E2',
+        ':101CC000C9F3940F511DA3F39150504094F059F073',
+        ':101CD000882332F0660F771F881F91505040C1F75C',
+        ':101CE0009E3F51052CF7880F911D9695879597F982',
+        ':101CF00008955F3FACF0983E9CF0BB2786957795A2',
+        ':101D00006795B79508F4B1609395C1F7BB0F58F785',
+        ':101D100011F460FFE8CF6F5F7F4F8F4F9F4FE3CF8E',
+        ':101D20000C94450E0E94A20E29ED3BE54EED5EE3BC',
+        ':101D30000C941E0F16F00C94600D0C946E0D6894AC',
+        ':101D40000C943F0D0E94120EA8F39923C1F3AEF339',
+        ':101D5000DF93CF931F930F93FF92C92FDD27882323',
+        ':101D60002AF02197660F771F881FDAF720E030E00E',
+        ':101D700040E85FEB9FE3883920F0803E38F0219601',
+        ':101D80008F770E949A0AE7E1F1E004C00E949A0A64',
+        ':101D9000E4E4F1E00E94710D8B01BE01EC01FB2E29',
+        ':101DA0006F5771097595771F880B990B0E94550C19',
+        ':101DB00028E132E741E35FE30E94310FAF2D980144',
+        ':101DC000AE01FF900F911F91CF91DF910E94B10A58',
+        ':101DD0000C94E50DFA01DC01AA0FBB1F9B01AC01BD',
+        ':101DE000BF5728F4222733274427507820C0B75103',
+        ':101DF00090F4AB2F0024469537952795011CA395A9',
+        ':101E0000D2F3002071F0220F331F441FB395DAF391',
+        ':101E10000ED00C94990A61307105A0E88A07B94682',
+        ':101E200030F49B01AC01662777278827907830969D',
+        ':101E300021F0208331834283538308950E94310F20',
+        ':101E40000C94E50D0E94AC0D38F00E94B30D20F00B',
+        ':101E5000952311F00C943F0D0C946E0D11240C94ED',
+        ':101E6000450E0E940A0E70F3959FC1F3950F50E046',
+        ':101E7000551F629FF001729FBB27F00DB11D639F3C',
+        ':101E8000AA27F00DB11DAA1F649F6627B00DA11DE2',
+        ':101E9000661F829F2227B00DA11D621F739FB00D88',
+        ':101EA000A11D621F839FA00D611D221F749F3327F8',
+        ':101EB000A00D611D231F849F600D211D822F762F91',
+        ':101EC0006A2F11249F5750409AF0F1F088234AF06E',
+        ':101ED000EE0FFF1FBB1F661F771F881F91505040DA',
+        ':101EE000A9F79E3F510580F00C943F0D0C94450ED0',
+        ':101EF0005F3FE4F3983ED4F3869577956795B79561',
+        ':101F0000F795E7959F5FC1F7FE2B880F911D96957A',
+        ':101F1000879597F90895FA01EE0FFF1F3096210576',
+        ':101F20003105A1F16115710561F48038BFE39B07AC',
+        ':101F300049F168949038810561F08038BFEF9B07C4',
+        ':101F400041F099234AF5FF3FE1053105210519F1DB',
+        ':101F5000E8940894E795D901AA2329F4AB2FBE2F62',
+        ':101F6000F85FD0F310C0FF5F70F4A695E0F7F73983',
+        ':101F700050F019F0FF3A38F49F779F930DD00F90EF',
+        ':101F800007FC9058089546F00C946E0D60E070E0E8',
+        ':101F900080E89FE308954FE79F775F934F933F93C8',
+        ':101FA0002F930E94A20E2F913F914F915F910E941B',
+        ':101FB0001E0F0C94EB0B9F930E94BC0D0F9007FC1F',
+        ':101FC000EE5F0C94F60D19F416F40C946E0D0C944F',
+        ':101FD000600D0E94120EB8F39923C9F3B6F39F5710',
+        ':101FE000550B87FF0E9457100024A0E640EA90019D',
+        ':101FF00080585695979528F4805C660F771F881F48',
+        ':1020000020F026173707480730F4621B730B840B48',
+        ':10201000202931294A2BA69517940794202531258C',
+        ':102020004A2758F7660F771F881F20F026173707B3',
+        ':10203000480730F4620B730B840B200D311D411DDA',
+        ':10204000A09581F7B901842F9158880F96958795AF',
+        ':1020500008959B01AC010C941E0FDF93D92F0E94B1',
+        ':10206000BC0DE695D7952AED3FE049E45FE3B33A2E',
+        ':102070006207730784079507D7953AF0A2EA49ECFF',
+        ':1020800090680E94B10A0E94E50DE1E7F1E00E942C',
+        ':10209000980DDD0F13F00E94500EDD0F0BF49058D9',
+        ':1020A000DF9108950E941B0D880B990B08959150A4',
+        ':1020B0005040660F771F881FD2F70895A1E21A2EAD',
+        ':1020C000AA1BBB1BFD010DC0AA1FBB1FEE1FFF1FDC',
+        ':1020D000A217B307E407F50720F0A21BB30BE40B2C',
+        ':1020E000F50B661F771F881F991F1A9469F7609573',
+        ':1020F0007095809590959B01AC01BD01CF0108952D',
+        ':10210000052E97FB1EF400940E94971057FD07D0F0',
+        ':102110000E945E1007FC03D04EF40C94971050956B',
+        ':102120004095309521953F4F4F4F5F4F08959095C3',
+        ':102130008095709561957F4F8F4F9F4F0895EE0F5B',
+        ':10214000FF1F0590F491E02D09940E94B010A59F07',
+        ':10215000900DB49F900DA49F800D911D11240895A2',
+        ':10216000A29FB001B39FC001A39F700D811D1124D8',
+        ':10217000911DB29F700D811D1124911D0895FB01C9',
+        ':10218000DC0102C005900D9241505040D8F70895EF',
+        ':04219000F894FFCFF1',
+        ':0E219400A28CD692FF496E66696E697479005E',
+        ':00000001FF'
+    ].join('\n')
+};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-flash.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 用 Web Serial 經 Uno 的 Optiboot（STK500v1 協定）燒錄快閃記憶體
+ *
+ * 流程：開連接埠（115200，失敗再試 57600 給舊的 bootloader）→ DTR 拉低再拉高讓板子重開進 bootloader
+ *   → 同步（0x30 0x20）→ 讀晶片代號確認是 ATmega328P → 進入燒錄模式 → 每頁 128 位元組寫入
+ *   → 讀回比對 → 離開燒錄模式（板子開始跑新程式）
+ *
+ * 不可使用 async/await（GUI 沒有 regeneratorRuntime），全部用 Promise。
+ * port 只要有 Web Serial 的 open / setSignals / readable / writable / close，測試時可以換成假的。
+ */
+const STK = {
+    OK: 0x10, INSYNC: 0x14, EOP: 0x20,
+    GET_SYNC: 0x30, ENTER_PROG: 0x50, LEAVE_PROG: 0x51, LOAD_ADDR: 0x55, PROG_PAGE: 0x64, READ_PAGE: 0x74,
+    READ_SIGN: 0x75
+};
+const SIGNATURES = ['1e950f', '1e9514']; // ATmega328P、ATmega328
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/** 錯誤：code 對應 translation.js 的 fl_<code> */
+const flashError = (code, info) => {
+    const e = new Error(code + (info ? ': ' + info : ''));
+    e.flashCode = code;
+    e.info = info || '';
+    return e;
+};
+
+class Link {
+    constructor (port) {
+        this.port = port;
+        this.buf = [];
+        this.waiter = null;
+        this.reader = null;
+        this.closed = false;
+    }
+
+    open (baud) {
+        return this.port.open({baudRate: baud}).then(() => {
+            this.reader = this.port.readable.getReader();
+            this._pump();
+        });
+    }
+
+    _pump () {
+        if (this.closed) return;
+        this.reader.read().then(({value, done}) => {
+            if (done) return;
+            if (value) {
+                for (let i = 0; i < value.length; i++) this.buf.push(value[i]);
+                if (this.waiter) this.waiter();
+            }
+            this._pump();
+        }, () => {});
+    }
+
+    write (bytes) {
+        const w = this.port.writable.getWriter();
+        return w.write(Uint8Array.from(bytes)).then(() => w.releaseLock(), e => {
+            w.releaseLock();
+            throw e;
+        });
+    }
+
+    drain () {
+        this.buf.length = 0;
+    }
+
+    /** 收 n 個位元組，逾時就失敗 */
+    recv (n, timeout) {
+        return new Promise((resolve, reject) => {
+            const check = () => {
+                if (this.buf.length >= n) {
+                    clearTimeout(timer);
+                    this.waiter = null;
+                    resolve(this.buf.splice(0, n));
+                }
+            };
+            const timer = setTimeout(() => {
+                this.waiter = null;
+                reject(flashError('timeout'));
+            }, timeout);
+            this.waiter = check;
+            check();
+        });
+    }
+
+    /** 送一個 STK500 指令，回傳 INSYNC 和 OK 之間的資料 */
+    cmd (bytes, nResp, timeout) {
+        return this.write(bytes.concat([STK.EOP]))
+            .then(() => this.recv(nResp + 2, timeout || 1000))
+            .then(r => {
+                if (r[0] !== STK.INSYNC || r[r.length - 1] !== STK.OK) throw flashError('protocol');
+                return r.slice(1, r.length - 1);
+            });
+    }
+
+    reset () {
+        if (!this.port.setSignals) return wait(50);
+        return this.port.setSignals({dataTerminalReady: false, requestToSend: false})
+            .then(() => wait(250))
+            .then(() => this.port.setSignals({dataTerminalReady: true, requestToSend: true}))
+            .then(() => wait(50));
+    }
+
+    sync (tries) {
+        let n = 0;
+        const attempt = () => {
+            this.drain();
+            return this.write([STK.GET_SYNC, STK.EOP])
+                .then(() => this.recv(2, 250))
+                .then(r => {
+                    if (r[0] !== STK.INSYNC || r[1] !== STK.OK) throw flashError('protocol');
+                }).catch(() => {
+                    n++;
+                    if (n >= tries) throw flashError('noSync');
+                    return wait(50).then(attempt);
+                });
+        };
+        return attempt();
+    }
+
+    close () {
+        this.closed = true;
+        const r = this.reader;
+        const p = r ? r.cancel().catch(() => {}).then(() => {
+            try {
+                r.releaseLock();
+            } catch (e) { /* 已釋放 */ }
+        }) : Promise.resolve();
+        return p.then(() => this.port.close()).catch(() => {});
+    }
+}
+
+/**
+ * 燒錄
+ * @param {SerialPort} port Web Serial 連接埠（還沒開）
+ * @param {Array<{addr: number, data: Uint8Array}>} pages 128 位元組一頁
+ * @param {function(string, number)} [onProgress] ('connect' | 'write' | 'verify', 0～1)
+ * @param {object} [opts] {bauds: [115200, 57600], syncTries: 10}
+ * @return {Promise}
+ */
+const flash = (port, pages, onProgress, opts) => {
+    opts = opts || {};
+    const bauds = opts.bauds || [115200, 57600];
+    const progress = onProgress || (() => {});
+    let link = null;
+
+    const connect = i => {
+        link = new Link(port);
+        progress('connect', 0);
+        return link.open(bauds[i])
+            .catch(e => {
+                throw flashError('busy', e && e.message);
+            })
+            .then(() => link.reset())
+            .then(() => link.sync(opts.syncTries || 10))
+            .catch(e => {
+                const l = link;
+                return l.close().then(() => {
+                    if (e.flashCode === 'noSync' && i + 1 < bauds.length) return connect(i + 1);
+                    throw e;
+                });
+            });
+    };
+
+    const program = () => link.cmd([STK.READ_SIGN], 3)
+        .then(sig => {
+            const s = sig.map(b => b.toString(16).padStart(2, '0')).join('');
+            if (SIGNATURES.indexOf(s) < 0) throw flashError('notUno', s);
+            return link.cmd([STK.ENTER_PROG], 0);
+        })
+        .then(() => pages.reduce((p, pg, i) => p.then(() => {
+            const w = pg.addr >> 1;
+            return link.cmd([STK.LOAD_ADDR, w & 0xFF, (w >> 8) & 0xFF], 0)
+                .then(() => link.cmd([STK.PROG_PAGE, 0, pg.data.length, 0x46].concat(Array.from(pg.data)), 0))
+                .then(() => progress('write', (i + 1) / pages.length));
+        }), Promise.resolve()))
+        .then(() => pages.reduce((p, pg, i) => p.then(() => {
+            const w = pg.addr >> 1;
+            return link.cmd([STK.LOAD_ADDR, w & 0xFF, (w >> 8) & 0xFF], 0)
+                .then(() => link.cmd([STK.READ_PAGE, 0, pg.data.length, 0x46], pg.data.length))
+                .then(r => {
+                    for (let k = 0; k < pg.data.length; k++) {
+                        if (r[k] !== pg.data[k]) throw flashError('verify', '0x' + (pg.addr + k).toString(16));
+                    }
+                    progress('verify', (i + 1) / pages.length);
+                });
+        }), Promise.resolve()))
+        .then(() => link.cmd([STK.LEAVE_PROG], 0));
+
+    return connect(0)
+        .then(() => program().then(() => link.close(), e => link.close().then(() => {
+            throw e;
+        })));
+};
+
+module.exports = {flash, flashError, Link, STK};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/uno-panel.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 舞台旁的「Arduino 程式碼」面板
+ *
+ * 新版 new/ 沒有 GUI 原始碼，所以由擴充功能自己在舞台上方的按鈕列加一個切換按鈕，
+ * 打開時把面板蓋在舞台的位置（跟著舞台大小移動）。面板裡有：燒錄、下載 .ino、複製、序列埠監看、
+ * 程式碼（簡單的語法上色）、積木錯誤（點了讓積木發光）。
+ *
+ * host（index.js 提供）：
+ *   getResult() → {code, errors: [{text, blockId}], size, max}
+ *   upload()、glow(blockId)、monitorConnect()、monitorDisconnect()、t(key)、fmt(key, params)
+ */
+const PANEL_ID = 'osep-arduino-panel';
+const TOGGLE_ID = 'osep-arduino-toggle';
+const STYLE_ID = 'osep-arduino-style';
+
+const CSS = `
+#${PANEL_ID}{position:fixed;z-index:480;display:none;flex-direction:column;background:#fff;
+ border:2px solid #6230B8;border-radius:8px;box-shadow:0 6px 24px rgba(40,10,90,.25);overflow:hidden;
+ font-family:"Helvetica Neue",Helvetica,Arial,"Microsoft JhengHei",sans-serif;color:#2b2140;box-sizing:border-box}
+#${PANEL_ID} *{box-sizing:border-box}
+#${PANEL_ID} .oa-head{display:flex;align-items:center;gap:6px;padding:6px 8px;
+ background:linear-gradient(135deg,#2E1A78,#8A2BE2);color:#fff;flex-wrap:wrap}
+#${PANEL_ID} .oa-title{font-weight:bold;font-size:14px;margin-right:auto}
+#${PANEL_ID} button{font:inherit;font-size:12px;border:0;border-radius:5px;padding:5px 9px;cursor:pointer;
+ background:rgba(255,255,255,.18);color:#fff}
+#${PANEL_ID} button:hover{background:rgba(255,255,255,.32)}
+#${PANEL_ID} button.oa-primary{background:#FFBD00;color:#3a2400;font-weight:bold}
+#${PANEL_ID} button.oa-primary:hover{background:#ffcd3a}
+#${PANEL_ID} button:disabled{opacity:.5;cursor:default}
+#${PANEL_ID} .oa-status{font-size:12px;padding:4px 10px;background:#f3eeff;border-bottom:1px solid #e2d8fb;
+ display:flex;align-items:center;gap:8px;min-height:24px}
+#${PANEL_ID} .oa-status.oa-bad{background:#ffecec;color:#b00020}
+#${PANEL_ID} .oa-status.oa-good{background:#e8f8ee;color:#126b35}
+#${PANEL_ID} .oa-bar{flex:0 0 90px;height:6px;background:#ddd;border-radius:3px;overflow:hidden;display:none}
+#${PANEL_ID} .oa-bar i{display:block;height:100%;width:0;background:#6230B8}
+#${PANEL_ID} .oa-size{margin-left:auto;color:#7a6a99;white-space:nowrap}
+#${PANEL_ID} .oa-body{flex:1;overflow:auto;background:#fbfaff}
+#${PANEL_ID} .oa-errors{display:none;padding:6px 10px;background:#fff4f4;border-bottom:1px solid #f3caca;
+ color:#b00020;font-size:12px}
+#${PANEL_ID} .oa-errors div{cursor:pointer;padding:1px 0}
+#${PANEL_ID} .oa-errors div:hover{text-decoration:underline}
+#${PANEL_ID} pre{margin:0;padding:6px 0;font:12px/1.5 Consolas,"Courier New",monospace;counter-reset:ln}
+#${PANEL_ID} pre span.oa-l{display:block;min-height:1.5em;padding:0 10px 0 44px;position:relative;white-space:pre}
+#${PANEL_ID} pre span.oa-l:before{counter-increment:ln;content:counter(ln);position:absolute;left:0;width:34px;
+ text-align:right;color:#b7abd3}
+#${PANEL_ID} .k{color:#7b2fd0;font-weight:bold}#${PANEL_ID} .n{color:#c45a00}#${PANEL_ID} .s{color:#1a7f37}
+#${PANEL_ID} .c{color:#8a8a9a;font-style:italic}#${PANEL_ID} .f{color:#0b5cad}
+#${PANEL_ID} .oa-mon{display:none;flex-direction:column;height:38%;min-height:90px;border-top:2px solid #e2d8fb}
+#${PANEL_ID} .oa-mon .oa-mbar{display:flex;align-items:center;gap:6px;padding:4px 8px;background:#2b2140;color:#fff;
+ font-size:11px}
+#${PANEL_ID} .oa-mon .oa-mbar span{margin-right:auto;opacity:.85}
+#${PANEL_ID} .oa-mon pre{flex:1;overflow:auto;background:#1d1630;color:#e8e0ff;padding:6px 10px;white-space:pre-wrap}
+#${TOGGLE_ID}{display:flex;align-items:center;gap:4px;height:2rem;padding:0 .6rem;margin-right:.4rem;border-radius:.25rem;
+ border:1px solid hsla(0,0%,0%,.15);background:#fff;color:#6230B8;font-weight:bold;font-size:.75rem;cursor:pointer;
+ font-family:inherit;white-space:nowrap}
+#${TOGGLE_ID}.oa-on{background:#6230B8;color:#fff;border-color:#6230B8}
+`;
+
+const KEYWORDS = /^(void|float|int|long|unsigned|char|bool|if|else|for|while|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|#include)$/;
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** 一行 C 程式碼 → 上色的 HTML */
+const highlight = line => {
+    const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(#include\b|\b[A-Za-z_]\w*\b)(\s*\()?|(\b\d+(?:\.\d+)?\b)/g;
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = re.exec(line))) {
+        out += esc(line.slice(last, m.index));
+        if (m[1]) out += '<span class="c">' + esc(m[1]) + '</span>';
+        else if (m[2] || m[3]) out += '<span class="s">' + esc(m[2] || m[3]) + '</span>';
+        else if (m[4]) {
+            if (KEYWORDS.test(m[4])) out += '<span class="k">' + esc(m[4]) + '</span>' + esc(m[5] || '');
+            else if (m[5]) out += '<span class="f">' + esc(m[4]) + '</span>' + esc(m[5]);
+            else out += esc(m[4]);
+        } else if (m[6]) out += '<span class="n">' + m[6] + '</span>';
+        last = re.lastIndex;
+    }
+    return out + esc(line.slice(last));
+};
+
+class UnoPanel {
+    constructor (host, deps) {
+        this.host = host;
+        this.win = (deps && deps.win) || (typeof window === 'undefined' ? null : window);
+        this.doc = (deps && deps.doc) || (typeof document === 'undefined' ? null : document);
+        this.el = null;
+        this.open = false;
+        this.code = '';
+        this.monOpen = false;
+        this._timer = null;
+        this._toggleTimer = null;
+    }
+
+    /** 在舞台上方放切換按鈕（React 重畫時可能被拿掉，定時檢查） */
+    installToggle () {
+        if (!this.doc || this._toggleTimer) return;
+        const tick = () => {
+            if (this.doc.getElementById(TOGGLE_ID)) return;
+            const row = this.doc.querySelector('[class*="stage-header_stage-size-row"]');
+            if (!row) return;
+            this._style();
+            const b = this.doc.createElement('button');
+            b.id = TOGGLE_ID;
+            b.type = 'button';
+            b.title = this.host.t('pToggle');
+            b.innerHTML = '<span style="font-family:Consolas,monospace">{ }</span> Arduino';
+            b.addEventListener('click', () => this.toggle());
+            if (this.open) b.classList.add('oa-on');
+            row.insertBefore(b, row.firstChild);
+        };
+        tick();
+        this._toggleTimer = this.win.setInterval(tick, 1000);
+    }
+
+    _style () {
+        if (this.doc.getElementById(STYLE_ID)) return;
+        const s = this.doc.createElement('style');
+        s.id = STYLE_ID;
+        s.textContent = CSS;
+        this.doc.head.appendChild(s);
+    }
+
+    _build () {
+        if (this.el) return;
+        this._style();
+        const t = k => this.host.t(k);
+        const el = this.doc.createElement('div');
+        el.id = PANEL_ID;
+        el.innerHTML =
+            '<div class="oa-head"><span class="oa-title"></span>' +
+            '<button class="oa-primary" data-a="upload"></button><button data-a="download"></button>' +
+            '<button data-a="copy"></button><button data-a="monitor"></button><button data-a="close">✕</button></div>' +
+            '<div class="oa-status"><span class="oa-msg"></span><span class="oa-bar"><i></i></span>' +
+            '<span class="oa-size"></span></div>' +
+            '<div class="oa-body"><div class="oa-errors"></div><pre class="oa-code"></pre></div>' +
+            '<div class="oa-mon"><div class="oa-mbar"><span class="oa-mstate"></span>' +
+            '<button data-a="mconnect"></button><button data-a="mclear"></button></div><pre class="oa-mout"></pre></div>';
+        el.querySelector('.oa-title').textContent = t('pTitle');
+        const label = {upload: 'pUpload', download: 'pDownload', copy: 'pCopy', monitor: 'pMonitor',
+            mconnect: 'mConnect', mclear: 'mClear'};
+        Array.from(el.querySelectorAll('button[data-a]')).forEach(b => {
+            const a = b.getAttribute('data-a');
+            if (label[a]) b.textContent = t(label[a]);
+            if (a === 'close') b.title = t('pClose');
+            b.addEventListener('click', () => this._action(a, b));
+        });
+        el.querySelector('.oa-mbar span').title = t('mHint');
+        this.doc.body.appendChild(el);
+        this.el = el;
+        this.setMonitorState(false);
+    }
+
+    _action (a, btn) {
+        const t = k => this.host.t(k);
+        if (a === 'upload') this.host.upload();
+        else if (a === 'close') this.hide();
+        else if (a === 'download') this._download();
+        else if (a === 'copy') {
+            const nav = this.win.navigator;
+            const done = () => {
+                btn.textContent = t('pCopied');
+                this.win.setTimeout(() => { btn.textContent = t('pCopy'); }, 1200);
+            };
+            if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(this.code).then(done, () => {});
+        } else if (a === 'monitor') {
+            this.monOpen = !this.monOpen;
+            this.el.querySelector('.oa-mon').style.display = this.monOpen ? 'flex' : 'none';
+            if (!this.monOpen) this.host.monitorDisconnect();
+        } else if (a === 'mconnect') {
+            if (this._monConnected) this.host.monitorDisconnect();
+            else this.host.monitorConnect();
+        } else if (a === 'mclear') {
+            this.el.querySelector('.oa-mout').textContent = '';
+        }
+    }
+
+    _download () {
+        const blob = new this.win.Blob([this.code], {type: 'text/plain'});
+        const a = this.doc.createElement('a');
+        a.href = this.win.URL.createObjectURL(blob);
+        a.download = 'osep_arduino.ino';
+        this.doc.body.appendChild(a);
+        a.click();
+        a.remove();
+        this.win.setTimeout(() => this.win.URL.revokeObjectURL(a.href), 2000);
+    }
+
+    _place () {
+        if (!this.el) return;
+        const stage = this.doc.querySelector('[class*="stage-wrapper_stage-canvas-wrapper"]') ||
+            this.doc.querySelector('[class*="stage_stage-wrapper"]');
+        let r = stage ? stage.getBoundingClientRect() : {left: 20, top: 60, width: 480, height: 360, right: 500};
+        if (!r.width) r = {left: this.win.innerWidth - 500, top: 60, width: 480, height: 360};
+        const w = Math.max(r.width, 420);
+        const h = Math.max(r.height, 340);
+        const left = Math.max(4, Math.min(r.left + r.width - w, this.win.innerWidth - w - 4));
+        const s = this.el.style;
+        s.left = left + 'px';
+        s.top = r.top + 'px';
+        s.width = w + 'px';
+        s.height = Math.min(h, this.win.innerHeight - r.top - 4) + 'px';
+    }
+
+    show () {
+        if (!this.doc) return;
+        this._build();
+        this.open = true;
+        this.el.style.display = 'flex';
+        this._place();
+        if (!this._timer) this._timer = this.win.setInterval(() => this._place(), 400);
+        const tg = this.doc.getElementById(TOGGLE_ID);
+        if (tg) tg.classList.add('oa-on');
+        this.refresh();
+    }
+
+    hide () {
+        this.open = false;
+        if (this.el) this.el.style.display = 'none';
+        if (this._timer) {
+            this.win.clearInterval(this._timer);
+            this._timer = null;
+        }
+        const tg = this.doc && this.doc.getElementById(TOGGLE_ID);
+        if (tg) tg.classList.remove('oa-on');
+    }
+
+    toggle () {
+        if (this.open) this.hide();
+        else this.show();
+    }
+
+    /** 重新產生程式碼並顯示 */
+    refresh () {
+        if (!this.open || !this.el) return;
+        const r = this.host.getResult();
+        this.code = r.code || '';
+        this.el.querySelector('.oa-code').innerHTML =
+            this.code.replace(/\n$/, '').split('\n').map(l => '<span class="oa-l">' + highlight(l) + '</span>').join('');
+        const box = this.el.querySelector('.oa-errors');
+        box.innerHTML = '';
+        if (r.errors.length) {
+            const head = this.doc.createElement('b');
+            head.textContent = this.host.t('pErrors') + ' ' + this.host.t('pErrHint');
+            box.appendChild(head);
+            r.errors.forEach(e => {
+                const d = this.doc.createElement('div');
+                d.textContent = '• ' + e.text;
+                if (e.blockId) d.addEventListener('click', () => this.host.glow(e.blockId));
+                box.appendChild(d);
+            });
+            box.style.display = 'block';
+        } else {
+            box.style.display = 'none';
+        }
+        this.el.querySelector('.oa-size').textContent = r.size >= 0 ?
+            this.host.fmt('pSize', {n: r.size, max: r.max}) : '';
+        this.el.querySelector('button[data-a="upload"]').disabled = !!r.errors.length || this._busy;
+    }
+
+    /** 狀態列：kind = '' | 'good' | 'bad'；progress 0～1 或 null */
+    setStatus (text, kind, progress) {
+        if (!this.el) return;
+        const st = this.el.querySelector('.oa-status');
+        st.className = 'oa-status' + (kind ? ' oa-' + kind : '');
+        st.querySelector('.oa-msg').textContent = text;
+        const bar = st.querySelector('.oa-bar');
+        bar.style.display = progress === null || progress === undefined ? 'none' : 'block';
+        bar.querySelector('i').style.width = Math.round((progress || 0) * 100) + '%';
+    }
+
+    setBusy (busy) {
+        this._busy = busy;
+        if (!this.el) return;
+        this.el.querySelector('button[data-a="upload"]').disabled = busy;
+        this.el.querySelector('button[data-a="mconnect"]').disabled = busy;
+        if (!busy) this.refresh();
+    }
+
+    setMonitorState (connected) {
+        this._monConnected = connected;
+        if (!this.el) return;
+        const t = k => this.host.t(k);
+        this.el.querySelector('.oa-mstate').textContent = (connected ? t('mConnected') : t('mClosed')) +
+            ' · ' + t('mHint');
+        this.el.querySelector('button[data-a="mconnect"]').textContent = connected ? t('mDisconnect') : t('mConnect');
+    }
+
+    appendMonitor (text) {
+        if (!this.el) return;
+        const out = this.el.querySelector('.oa-mout');
+        let s = out.textContent + text;
+        if (s.length > 20000) s = s.slice(-15000);
+        out.textContent = s;
+        out.scrollTop = out.scrollHeight;
+    }
+
+    dispose () {
+        this.hide();
+        if (this._toggleTimer) this.win.clearInterval(this._toggleTimer);
+        this._toggleTimer = null;
+        if (this.el) this.el.remove();
+        this.el = null;
+        const tg = this.doc && this.doc.getElementById(TOGGLE_ID);
+        if (tg) tg.remove();
+    }
+}
+
+module.exports = {UnoPanel, highlight, PANEL_ID, TOGGLE_ID};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/translation.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/* 中英文字（CommonJS，可直接在 Node 測試）；{info}、{p}、{n}、{max} 會換成實際的值 */
+const t = (en, zh, cn) => ({'en': en, 'zh-tw': zh, 'zh-cn': cn || zh});
+
+module.exports = {
+    title: t('Arduino Uno Upload', 'Arduino Uno 燒錄', 'Arduino Uno 烧录'),
+
+    // 積木
+    whenStart: t('when Arduino starts', '當 Arduino 開機', '当 Arduino 开机'),
+    digitalWrite: t('set pin [PIN] to [LEVEL]', '腳位 [PIN] 輸出 [LEVEL]', '引脚 [PIN] 输出 [LEVEL]'),
+    pwmWrite: t('set brightness of pin [PIN] to [VALUE] (0~255)', '腳位 [PIN] 亮度設為 [VALUE]（0～255）',
+        '引脚 [PIN] 亮度设为 [VALUE]（0～255）'),
+    waitMs: t('wait [MS] milliseconds', '等待 [MS] 毫秒', '等待 [MS] 毫秒'),
+    buttonPressed: t('button on pin [PIN] pressed? wiring [MODE]', '按鈕 [PIN] 被按下？ 接法 [MODE]',
+        '按钮 [PIN] 被按下？ 接法 [MODE]'),
+    digitalRead: t('digital pin [PIN] value', '數位腳位 [PIN] 的值', '数字引脚 [PIN] 的值'),
+    analogRead: t('analog pin [PIN] value', '類比腳位 [PIN] 的值', '模拟引脚 [PIN] 的值'),
+    servoWrite: t('servo on pin [PIN] turn to [ANGLE] degrees', '伺服馬達 腳位 [PIN] 轉到 [ANGLE] 度',
+        '舵机 引脚 [PIN] 转到 [ANGLE] 度'),
+    ultrasonic: t('ultrasonic Trig [TRIG] Echo [ECHO] distance (cm)', '超音波 Trig [TRIG] Echo [ECHO] 的距離（公分）',
+        '超声波 Trig [TRIG] Echo [ECHO] 的距离（厘米）'),
+    serialPrint: t('serial print [TEXT]', '序列埠輸出 [TEXT]', '串口输出 [TEXT]'),
+    upload: t('upload to Arduino', '燒錄到 Arduino', '烧录到 Arduino'),
+    showCode: t('show Arduino code', '顯示 Arduino 程式碼', '显示 Arduino 代码'),
+    uploadStatus: t('upload status', '燒錄狀態', '烧录状态'),
+    defText: t('Hello!', '你好！', '你好！'),
+
+    // 選單
+    high: t('high', '高', '高'),
+    low: t('low', '低', '低'),
+    pullup: t('to GND (built-in pull-up)', '接 GND（內建上拉）', '接 GND（内置上拉）'),
+    module: t('button module (pressed = high)', '按鈕模組（按下是高）', '按钮模块（按下是高）'),
+
+    // 狀態
+    st_ready: t('not uploaded yet', '還沒燒錄', '还没烧录'),
+    st_choose: t('choose the Arduino port…', '請選擇 Arduino 的連接埠…', '请选择 Arduino 的端口…'),
+    st_connect: t('connecting…', '正在連線…', '正在连接…'),
+    st_write: t('uploading {p}%', '燒錄中 {p}%', '烧录中 {p}%'),
+    st_verify: t('checking {p}%', '檢查中 {p}%', '检查中 {p}%'),
+    st_done: t('Done! You can unplug the USB cable and power the board by battery.',
+        '燒錄完成！可以拔掉電腦，接電池獨立運行', '烧录完成！可以拔掉电脑，接电池独立运行'),
+    st_hwOnly: t('Hardware blocks only work after uploading to the Arduino.',
+        '這個積木要燒錄到 Arduino 才會動作', '这个积木要烧录到 Arduino 才会动作'),
+
+    // 燒錄錯誤
+    fl_noSerial: t('This browser has no Web Serial. Please use Chrome or Edge.',
+        '這個瀏覽器不支援 Web Serial，請用 Chrome 或 Edge', '这个浏览器不支持 Web Serial，请用 Chrome 或 Edge'),
+    fl_cancelled: t('No port was chosen.', '沒有選擇連接埠', '没有选择端口'),
+    fl_busy: t('The port is in use. Close the Arduino IDE, the serial monitor or other connections and try again.',
+        '連接埠被占用：請關閉 Arduino IDE、序列埠監看或其他擴充功能的連線再試',
+        '端口被占用：请关闭 Arduino IDE、串口监视或其他扩展的连接再试'),
+    fl_noSync: t('The Arduino bootloader did not answer. Check that it is an Arduino Uno, try another USB cable, ' +
+        'or press RESET on the board and try again.',
+    '找不到 Arduino 的燒錄程式：確認是 Arduino Uno、換一條 USB 線，或按一下板子上的 RESET 再試',
+    '找不到 Arduino 的烧录程序：确认是 Arduino Uno、换一条 USB 线，或按一下板子上的 RESET 再试'),
+    fl_notUno: t('This board is not an Arduino Uno (ATmega328P). Signature: {info}',
+        '這塊板子不是 Arduino Uno（ATmega328P），晶片代號 {info}', '这块板子不是 Arduino Uno（ATmega328P），芯片代号 {info}'),
+    fl_verify: t('Check after upload failed ({info}). Please upload again.', '燒錄後檢查不一致（{info}），請再燒一次',
+        '烧录后检查不一致（{info}），请再烧一次'),
+    fl_timeout: t('The Arduino stopped answering. Please upload again.', 'Arduino 沒有回應，請再燒一次',
+        'Arduino 没有响应，请再烧一次'),
+    fl_protocol: t('The Arduino answered something unexpected. Please upload again.', 'Arduino 的回應不對，請再燒一次',
+        'Arduino 的响应不对，请再烧一次'),
+    fl_compile: t('There are errors in the blocks. See the red messages in the code panel.',
+        '積木有錯，請看程式碼面板的紅字', '积木有错，请看代码面板的红字'),
+    fl_other: t('Upload failed: {info}', '燒錄失敗：{info}', '烧录失败：{info}'),
+
+    // 轉換錯誤
+    errNoStart: t('No "when Arduino starts" block. Put the program for the Arduino under it.',
+        '找不到「當 Arduino 開機」積木：把要燒進 Arduino 的程式接在它下面',
+        '找不到「当 Arduino 开机」积木：把要烧进 Arduino 的程序接在它下面'),
+    errMultiStart: t('Only one "when Arduino starts" block is allowed.', '只能有一個「當 Arduino 開機」積木',
+        '只能有一个「当 Arduino 开机」积木'),
+    errBlock: t('This block cannot run on the Arduino: {info}', '這個積木不能在 Arduino 上執行：{info}',
+        '这个积木不能在 Arduino 上执行：{info}'),
+    errText: t('Only numbers can go here (got "{info}").', '這裡只能放數字（目前是「{info}」）',
+        '这里只能放数字（目前是「{info}」）'),
+    errVar: t('Variable problem.', '變數有問題', '变量有问题'),
+    errServoPin: t('Type the servo pin as a number.', '伺服馬達的腳位要直接填數字', '舵机的引脚要直接填数字'),
+    errPin: t('Pin {info} cannot be used (Uno: 2~13, A0~A5 are 14~19).', '腳位 {info} 不能用（Uno 是 2～13，A0～A5 是 14～19）',
+        '引脚 {info} 不能用（Uno 是 2～13，A0～A5 是 14～19）'),
+    errTooBig: t('The program is too big for the Arduino.', '程式太大，放不進 Arduino', '程序太大，放不进 Arduino'),
+    errTooManyVars: t('Too many variables and repeat loops (max 100).', '變數和重複積木太多（最多 100 個）',
+        '变量和重复积木太多（最多 100 个）'),
+
+    // 程式碼面板
+    pTitle: t('Arduino code', 'Arduino 程式碼', 'Arduino 代码'),
+    pToggle: t('Arduino code', 'Arduino 程式碼', 'Arduino 代码'),
+    pUpload: t('Upload', '燒錄', '烧录'),
+    pDownload: t('Download .ino', '下載 .ino', '下载 .ino'),
+    pCopy: t('Copy', '複製', '复制'),
+    pCopied: t('Copied', '已複製', '已复制'),
+    pMonitor: t('Serial monitor', '序列埠監看', '串口监视'),
+    pClose: t('Close', '關閉', '关闭'),
+    pSize: t('program {n} / {max} bytes', '程式 {n} / {max} 位元組', '程序 {n} / {max} 字节'),
+    pErrors: t('Fix these blocks first:', '請先修正這些積木：', '请先修正这些积木：'),
+    pErrHint: t('(click a message to highlight the block)', '（點紅字可以讓積木發光）', '（点红字可以让积木发光）'),
+    mConnect: t('Connect', '連線', '连接'),
+    mDisconnect: t('Disconnect', '中斷', '断开'),
+    mClear: t('Clear', '清除', '清除'),
+    mHint: t('Connecting restarts the Arduino program. Speed 9600.', '連線時 Arduino 程式會重新開始（速度 9600）',
+        '连接时 Arduino 程序会重新开始（速度 9600）'),
+    mConnected: t('connected', '已連線', '已连接'),
+    mClosed: t('not connected', '未連線', '未连接')
 };
 
 
@@ -168846,7 +171349,24 @@ const translationMap = {
   useAutoScan: false
 }
 //osep add (claude/textSentiment/faceExpressionMediapipe)
-]);
+, {
+  name: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
+    defaultMessage: "Arduino Uno Upload",
+    id: "gui.extension.arduinoUno.title"
+  }),
+  extensionId: "arduinoUno",
+  collaborator: "Andrew Yang",
+  iconURL: "static/osep/arduinoUno.png",
+  insetIconURL: "static/osep/arduinoUno-small.svg",
+  description: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
+    defaultMessage: "Program an Arduino Uno with blocks, see the C code and upload it to run on its own.",
+    id: "gui.extension.arduinoUno.description"
+  }),
+  featured: true,
+  disabled: false,
+  internetConnectionRequired: false,
+  useAutoScan: false
+}]);
 
 /***/ },
 
@@ -465921,6 +468441,8 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.openai.description":"使用 OpenAI 的人工智慧模型進行自然語言處理任務",
     "gui.extension.gemini.description":"使用 Google Gemini 的人工智慧模型進行自然語言處理任務",
     //osep add (claude/textSentiment/faceExpressionMediapipe)
+    "gui.extension.arduinoUno.title":"Arduino Uno 燒錄",
+    "gui.extension.arduinoUno.description":"用積木寫程式，轉成 Arduino 程式碼並燒進 Uno 獨立運行",
     "gui.extension.llmstudio.description":"使用LLM Studio AI的人工智慧模型進行自然語言處理任務",
     "gui.extension.llmstudio.title":"LLM Studio AI",
     "gui.extension.urltxt.description": "訪問網站和取得文字檔內容",

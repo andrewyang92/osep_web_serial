@@ -164,6 +164,8 @@ import yoloDetectionImage from "./yoloDetection/yoloDetection.png";
 import yoloDetectionIconURL from "./yoloDetection/yoloDetection-small.svg";
 import keywordRiskImage from "./keywordRisk/keywordRisk.png";
 import keywordRiskIconURL from "./keywordRisk/keywordRisk-small.svg";
+import arduinoUnoImage from "./arduinoUno/arduinoUno.png";
+import arduinoUnoIconURL from "./arduinoUno/arduinoUno-small.svg";
 
 const version = "v2-0.2.4";
 
@@ -1466,6 +1468,30 @@ const extensions = [
         defaultMessage="Score messages with keyword features learned from labeled examples, e.g. to spot scam texts."
         description="Keyword feature risk scoring, e.g. scam message detection."
         id="gui.extension.keywordRisk.description"
+      />
+    ),
+    featured: true,
+    disabled: false,
+    internetConnectionRequired: false,
+    useAutoScan: false,
+  },
+  {
+    name: (
+      <FormattedMessage
+        defaultMessage="Arduino Uno Upload"
+        description="Arduino Uno upload"
+        id="gui.extension.arduinoUno.title"
+      />
+    ),
+    extensionId: "arduinoUno",
+    collaborator: "Andrew Yang",
+    iconURL: arduinoUnoImage,
+    insetIconURL: arduinoUnoIconURL,
+    description: (
+      <FormattedMessage
+        defaultMessage="Program an Arduino Uno with blocks, see the C code and upload it to run on its own."
+        description="Convert blocks to Arduino code and upload to an Arduino Uno."
+        id="gui.extension.arduinoUno.description"
       />
     ),
     featured: true,
