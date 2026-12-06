@@ -12,4 +12,5 @@ OSEP_PLUGIN_LIST = [
     'qrcode',
     'tm2scratch',
     'tmpose2scratch',
+    'arduinoUno',
 ];

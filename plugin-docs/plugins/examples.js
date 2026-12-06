@@ -209,5 +209,21 @@ window.OSEP_EXAMPLE_FILES = {
       "examples/keywordRisk/en-3.sb3",
       "examples/keywordRisk/en-4.sb3"
     ]
+  },
+  "arduinoUno": {
+    "zh": [
+      "examples/arduinoUno/zh-1.sb3",
+      "examples/arduinoUno/zh-2.sb3",
+      "examples/arduinoUno/zh-3.sb3",
+      "examples/arduinoUno/zh-4.sb3",
+      "examples/arduinoUno/zh-5.sb3"
+    ],
+    "en": [
+      "examples/arduinoUno/en-1.sb3",
+      "examples/arduinoUno/en-2.sb3",
+      "examples/arduinoUno/en-3.sb3",
+      "examples/arduinoUno/en-4.sb3",
+      "examples/arduinoUno/en-5.sb3"
+    ]
   }
 };

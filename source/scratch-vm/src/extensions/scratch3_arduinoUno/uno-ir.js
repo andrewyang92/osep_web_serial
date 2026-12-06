@@ -85,6 +85,9 @@ const buildIR = targets => {
     /** 讀一個輸入格：回傳 {lit: 文字} 或 {block: id} 或 null（空的） */
     const inputOf = (block, name) => {
         const inp = block.inputs && block.inputs[name];
+        // 不接受積木的選單（acceptReporters: false）在編輯器裡是積木本身的欄位，不是選單積木
+        const field = block.fields && block.fields[name];
+        if ((!inp || !inp.block) && field) return {lit: field.value, id: block.id};
         if (!inp || !inp.block) return null;
         const b = blocks[inp.block];
         if (!b) return null;
