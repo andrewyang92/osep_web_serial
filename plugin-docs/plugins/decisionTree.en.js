@@ -88,7 +88,7 @@ It needs no internet and no Google Sheets extension, so it is good for a first t
 
 - The **last column** is the answer; all other columns are used as questions
 - A column that is all numbers is a number column; the rest are text columns (see the top of this page)
-- A column that is the same in every row, or a text column that is different in every row (like names or seat numbers), cannot help decide, so it is skipped
+- A text column that is the same in every row, or different in every row (like names or seat numbers; checked only when there are 6 rows or more), cannot help decide, so it is skipped and does not appear in the tree. Number columns are never skipped
 - Rows with a blank answer are not used to build the tree; blanks in other columns are fine
 - After loading, the column, value and answer dropdown menus on the blocks switch to this data
 
@@ -317,7 +317,7 @@ If a text value is not in the data (for example "Snow" for Outlook), it stops at
     {q: 'The chance block is empty?', a: 'It means the chance cannot be worked out. Common reasons:\n\n- No data loaded yet: check whether [[getRowCount]] is 0\n- A column or value is misspelled: pick them from the dropdowns in [[condition]] to avoid typos\n- A text column used > or <: text columns only allow `=`\n- No rows match: for example no row in the sample has a humidity of exactly 25, so `Humidity=25` cannot be worked out; for number columns, > and < usually work better'},
     {q: 'My tree and the automatic tree differ. Which is right?', a: 'Both come from the same data. The automatic tree picks the question that best separates the answers at each layer, so it is usually shorter with purer leaves. Your own tree asks in your order all the way down, which is useful for comparing how much each question matters.'},
     {q: 'No new window opens?', a: 'The browser blocked the pop-up, so the tree is shown on the same page. To get a new window, allow pop-ups for this site in the address bar, and put [[showTree]] under an event like "when this sprite clicked".'},
-    {q: 'A column is missing from the tree?', a: 'A column that is the same in every row, or a text column that is different in every row (like names), cannot help decide, so it is skipped. Also, if a column does not help separate the answers, the automatic tree will not use it.'},
+    {q: 'A column is missing from the tree?', a: 'A text column that is the same in every row, or different in every row (like names; checked only when there are 6 rows or more), cannot help decide, so it is skipped. Number columns are never skipped. Also, if any column does not help separate the answers, the automatic tree will not use it.'},
     {q: 'Where are the training, accuracy and status blocks?', a: 'To keep the palette simple, the training settings, accuracy and rules blocks, and also "decision tree status", "set tree layer order to", "predict with [ ]" and "prediction confidence", are hidden for now; the tree is always built from all the rows. Old projects that use them still load and run.'},
     {q: 'Is my data sent anywhere?', a: 'Building the tree, predicting and drawing all happen in your browser; nothing is uploaded. When reading a Google Sheet, the Google Sheets extension downloads the data from Google.'}
   ],
@@ -327,6 +327,7 @@ If a text value is not in the data (for example "Snow" for Outlook), it stops at
     {date: '2026-11-21', text: 'Only yes/no data is accepted (every cell must be a yes/no answer; errors give the column and row). Training and prediction turned off for now: loading data builds the tree from all rows, and only viewing is available. "Yes" branches are always on the left'},
     {date: '2026-11-21', text: 'Added blocks to choose each layer yourself (columns from a dropdown menu) and a block to work out chances'},
     {date: '2026-11-27', text: 'Text and number data are accepted (values kept as they are; number columns find their own split point). The sample is back to the original play tennis data (Outlook, Temperature, Humidity, Wind). Prediction blocks are back (predict with conditions, fill in column by column, confidence, path). Conditions can use > < >= <=. The chance block lets you choose the answer. The value box shows a dropdown or stays empty depending on the column'},
-    {date: '2026-11-29', text: 'Hidden from the palette: "decision tree status", "set tree layer order to", "predict with [ ]" and "prediction confidence" (old projects still run them). "prediction path" moved to the prediction group. Examples use other blocks instead'}
+    {date: '2026-11-29', text: 'Hidden from the palette: "decision tree status", "set tree layer order to", "predict with [ ]" and "prediction confidence" (old projects still run them). "prediction path" moved to the prediction group. Examples use other blocks instead'},
+    {date: '2026-12-06', text: 'Simplified Chinese added for the blocks, menus, status messages and the tree window (shown when Scratch is set to 简体中文); the sample data has a Simplified Chinese version too'}
   ]
 });
