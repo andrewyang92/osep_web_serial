@@ -66,7 +66,7 @@ class Scratch3KeywordRisk {
 
     _setLocale () {
         const locale = formatMessage.setup().locale;
-        return locale === 'zh-tw' ? 'zh-tw' : 'en';
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
     }
 
     /** 文字（{risk}、{safe} 換成目前的標記名稱） */
@@ -323,7 +323,7 @@ class Scratch3KeywordRisk {
     /* ---------- 特徵設定 ---------- */
 
     loadSample () {
-        const s = samples.scam();
+        const s = samples.scam(theLocale);
         this._features = s.features;
         this._data = s.data;
         this._riskLabel = s.riskLabel;

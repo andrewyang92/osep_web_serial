@@ -77477,6 +77477,7 @@ class Scratch3Claude {
         try {
             const l = String(formatMessage.setup().locale || '').toLowerCase();
             if (l === 'zh-tw' || l === 'zh-hant' || l === 'zh-hk') locale = 'zh-tw';
+            else if (l === 'zh-cn' || l === 'zh-hans' || l === 'zh') locale = 'zh-cn';
         } catch (e) {
             locale = 'en';
         }
@@ -77671,7 +77672,7 @@ class Scratch3Claude {
 
     setMemory (args) {
         const v = String(args.ONOFF).trim().toLowerCase();
-        const on = v === 'on' || v === 'true' || v === '1' || v === msg.onoff['zh-tw'][0];
+        const on = v === 'on' || v === 'true' || v === '1' || v === msg.onoff['zh-tw'][0] || v === msg.onoff['zh-cn'][0];
         this.client.setMemory(on);
     }
 
@@ -77783,200 +77784,247 @@ module.exports = Scratch3Claude;
 // SPDX-License-Identifier: BSD-3-Clause
 exports.name = {
     'en': 'Claude',
-    'zh-tw': 'Claude AI'
+    'zh-tw': 'Claude AI',
+    'zh-cn': 'Claude AI'
 };
 
 exports.set_api_key = {
     'en': 'Claude API key [KEY]',
-    'zh-tw': 'Claude金鑰 [KEY]'
+    'zh-tw': 'Claude金鑰 [KEY]',
+    'zh-cn': 'Claude 密钥 [KEY]'
 };
 exports.set_access_code = {
     'en': 'set class access code [CODE]',
-    'zh-tw': '設定使用密碼 [CODE]'
+    'zh-tw': '設定使用密碼 [CODE]',
+    'zh-cn': '设置使用密码 [CODE]'
 };
 exports.set_proxy_url = {
     'en': 'set relay (GAS) URL [URL]',
-    'zh-tw': '設定中繼(GAS)網址 [URL]'
+    'zh-tw': '設定中繼(GAS)網址 [URL]',
+    'zh-cn': '设置中继(GAS)网址 [URL]'
 };
 exports.set_model = {
     'en': 'configure modle of[MODEL]',
-    'zh-tw': '設定AI模型為[MODEL]'
+    'zh-tw': '設定AI模型為[MODEL]',
+    'zh-cn': '设置 AI 模型为[MODEL]'
 };
 exports.set_system = {
     'en': 'configure system of[SYSTEM]',
-    'zh-tw': '設定AI身份為[SYSTEM]'
+    'zh-tw': '設定AI身份為[SYSTEM]',
+    'zh-cn': '设置 AI 身份为[SYSTEM]'
 };
 exports.set_max_tokens = {
     'en': 'configure max token of[TOKENS]',
-    'zh-tw': '設定最大代幣[TOKENS]'
+    'zh-tw': '設定最大代幣[TOKENS]',
+    'zh-cn': '设置最大 token 数[TOKENS]'
 };
 exports.set_temperature = {
     'en': 'configure temperature of[TEMP]',
-    'zh-tw': '輸出溫度(0真實與1創意)[TEMP]'
+    'zh-tw': '輸出溫度(0真實與1創意)[TEMP]',
+    'zh-cn': '输出温度(0 严谨，1 创意)[TEMP]'
 };
 exports.set_memory = {
     'en': 'turn conversation memory [ONOFF]',
-    'zh-tw': '對話記憶 [ONOFF]'
+    'zh-tw': '對話記憶 [ONOFF]',
+    'zh-cn': '对话记忆 [ONOFF]'
 };
 exports.clear_history = {
     'en': 'clear conversation history',
-    'zh-tw': '清除對話紀錄'
+    'zh-tw': '清除對話紀錄',
+    'zh-cn': '清除对话记录'
 };
 exports.ask = {
     'en': 'talk text of [QUESTION]',
-    'zh-tw': '聊天內容[QUESTION]'
+    'zh-tw': '聊天內容[QUESTION]',
+    'zh-cn': '聊天内容[QUESTION]'
 };
 exports.ask_stage = {
     'en': 'show stage to Claude and ask [QUESTION] and wait',
-    'zh-tw': '讓 Claude 看舞台並問 [QUESTION] 並等待'
+    'zh-tw': '讓 Claude 看舞台並問 [QUESTION] 並等待',
+    'zh-cn': '让 Claude 看舞台并问 [QUESTION] 并等待'
 };
 exports.ask_reporter = {
     'en': 'answer from Claude to [QUESTION]',
-    'zh-tw': 'Claude 對 [QUESTION] 的回答'
+    'zh-tw': 'Claude 對 [QUESTION] 的回答',
+    'zh-cn': 'Claude 对 [QUESTION] 的回答'
 };
 exports.answer = {
     'en': 'Claude answer',
-    'zh-tw': 'Claude 回應訊息'
+    'zh-tw': 'Claude 回應訊息',
+    'zh-cn': 'Claude 回复内容'
 };
 exports.status = {
     'en': 'Claude status',
-    'zh-tw': 'Claude 狀態'
+    'zh-tw': 'Claude 狀態',
+    'zh-cn': 'Claude 状态'
 };
 exports.is_busy = {
     'en': 'Claude is thinking?',
-    'zh-tw': 'Claude 思考中?'
+    'zh-tw': 'Claude 思考中?',
+    'zh-cn': 'Claude 思考中?'
 };
 exports.copy_text = {
     'en': 'copy [TEXT] to clipboard',
-    'zh-tw': '複製 [TEXT] 到剪貼簿'
+    'zh-tw': '複製 [TEXT] 到剪貼簿',
+    'zh-cn': '复制 [TEXT] 到剪贴板'
 };
 
 exports.onoff = {
     'en': ['on', 'off'],
-    'zh-tw': ['開啟', '關閉']
+    'zh-tw': ['開啟', '關閉'],
+    'zh-cn': ['开启', '关闭']
 };
 
 exports.default_question = {
     'en': 'Hello! Introduce yourself in one sentence.',
-    'zh-tw': '你好！用一句話介紹你自己。'
+    'zh-tw': '你好！用一句話介紹你自己。',
+    'zh-cn': '你好！用一句话介绍你自己。'
 };
 exports.default_stage_question = {
     'en': 'What do you see on the stage?',
-    'zh-tw': '舞台上有什麼？'
+    'zh-tw': '舞台上有什麼？',
+    'zh-cn': '舞台上有什么？'
 };
 exports.default_system = {
     'en': 'You are a friendly assistant. Answer briefly.',
-    'zh-tw': '你是親切的助教，請用繁體中文簡短回答。'
+    'zh-tw': '你是親切的助教，請用繁體中文簡短回答。',
+    'zh-cn': '你是亲切的助教，请用简体中文简短回答。'
 };
 
 // 狀態
 exports.status_idle = {
     'en': 'ready',
-    'zh-tw': '待命'
+    'zh-tw': '待命',
+    'zh-cn': '待命'
 };
 exports.status_busy = {
     'en': 'thinking…',
-    'zh-tw': '思考中…'
+    'zh-tw': '思考中…',
+    'zh-cn': '思考中…'
 };
 exports.status_done = {
     'en': 'done',
-    'zh-tw': '完成'
+    'zh-tw': '完成',
+    'zh-cn': '完成'
 };
 exports.status_truncated = {
     'en': 'done (reply cut off: increase max length)',
-    'zh-tw': '完成（回應被截斷，可調高最大長度）'
+    'zh-tw': '完成（回應被截斷，可調高最大長度）',
+    'zh-cn': '完成（回复被截断，可调高最大长度）'
 };
 
 // 錯誤（key = ClaudeClient 的錯誤 code）
 exports.errors = {
     NO_KEY: {
         'en': 'Please set your Claude API key first (Claude API key block)',
-        'zh-tw': '請先用「Claude金鑰」積木設定你的 Claude API 金鑰'
+        'zh-tw': '請先用「Claude金鑰」積木設定你的 Claude API 金鑰',
+        'zh-cn': '请先用“Claude 密钥”积木设置你的 Claude API 密钥'
     },
     DAILY_LIMIT: {
         'en': 'Daily usage limit reached, try again tomorrow',
-        'zh-tw': '今天的使用次數已達上限，明天再試'
+        'zh-tw': '今天的使用次數已達上限，明天再試',
+        'zh-cn': '今天的使用次数已达上限，明天再试'
     },
     ACCESS_DENIED: {
         'en': 'Wrong access code',
-        'zh-tw': '使用密碼錯誤'
+        'zh-tw': '使用密碼錯誤',
+        'zh-cn': '使用密码错误'
     },
     MODEL_NOT_ALLOWED: {
         'en': 'This model is not allowed by the relay',
-        'zh-tw': '中繼不允許使用這個模型'
+        'zh-tw': '中繼不允許使用這個模型',
+        'zh-cn': '中继不允许使用这个模型'
     },
     PROXY_SETUP: {
         'en': 'Relay is not set up correctly',
-        'zh-tw': '中繼設定有誤'
+        'zh-tw': '中繼設定有誤',
+        'zh-cn': '中继设置有误'
     },
     PROXY_NETWORK: {
         'en': 'Cannot reach the relay (check URL and that access is "Anyone")',
-        'zh-tw': '連不到中繼（檢查網址，以及部署的存取權是否為「任何人」）'
+        'zh-tw': '連不到中繼（檢查網址，以及部署的存取權是否為「任何人」）',
+        'zh-cn': '连不上中继（检查网址，以及部署的访问权限是否为“任何人”）'
     },
     EMPTY_QUESTION: {
         'en': 'The question is empty',
-        'zh-tw': '問題不能是空的'
+        'zh-tw': '問題不能是空的',
+        'zh-cn': '问题不能为空'
     },
     NO_IMAGE: {
         'en': 'Could not capture the stage',
-        'zh-tw': '無法擷取舞台畫面'
+        'zh-tw': '無法擷取舞台畫面',
+        'zh-cn': '无法截取舞台画面'
     },
     BAD_KEY: {
         'en': 'Invalid API key',
-        'zh-tw': 'API 金鑰錯誤或已失效'
+        'zh-tw': 'API 金鑰錯誤或已失效',
+        'zh-cn': 'API 密钥错误或已失效'
     },
     FORBIDDEN: {
         'en': 'This key has no permission for this request',
-        'zh-tw': '此金鑰沒有權限'
+        'zh-tw': '此金鑰沒有權限',
+        'zh-cn': '此密钥没有权限'
     },
     BAD_MODEL: {
         'en': 'Model not found, check the model name',
-        'zh-tw': '找不到這個模型，請檢查模型名稱'
+        'zh-tw': '找不到這個模型，請檢查模型名稱',
+        'zh-cn': '找不到这个模型，请检查模型名称'
     },
     BAD_REQUEST: {
         'en': 'Request rejected',
-        'zh-tw': '請求內容有誤'
+        'zh-tw': '請求內容有誤',
+        'zh-cn': '请求内容有误'
     },
     TOO_LARGE: {
         'en': 'Request too large',
-        'zh-tw': '送出的內容太大'
+        'zh-tw': '送出的內容太大',
+        'zh-cn': '发送的内容太大'
     },
     RATE_LIMIT: {
         'en': 'Too many requests or out of credit, wait and try again',
-        'zh-tw': '請求太頻繁或額度不足，請稍後再試'
+        'zh-tw': '請求太頻繁或額度不足，請稍後再試',
+        'zh-cn': '请求太频繁或额度不足，请稍后再试'
     },
     OVERLOADED: {
         'en': 'Claude is busy right now, try again later',
-        'zh-tw': 'Claude 伺服器忙碌中，請稍後再試'
+        'zh-tw': 'Claude 伺服器忙碌中，請稍後再試',
+        'zh-cn': 'Claude 服务器繁忙，请稍后再试'
     },
     SERVER: {
         'en': 'Server error, try again later',
-        'zh-tw': '伺服器錯誤，請稍後再試'
+        'zh-tw': '伺服器錯誤，請稍後再試',
+        'zh-cn': '服务器错误，请稍后再试'
     },
     TIMEOUT: {
         'en': 'Timed out',
-        'zh-tw': '等待逾時'
+        'zh-tw': '等待逾時',
+        'zh-cn': '等待超时'
     },
     NETWORK: {
         'en': 'Network error',
-        'zh-tw': '網路連線錯誤'
+        'zh-tw': '網路連線錯誤',
+        'zh-cn': '网络连接错误'
     },
     REFUSAL: {
         'en': 'Claude declined to answer this',
-        'zh-tw': 'Claude 無法回答這個問題'
+        'zh-tw': 'Claude 無法回答這個問題',
+        'zh-cn': 'Claude 无法回答这个问题'
     },
     BAD_RESPONSE: {
         'en': 'Unexpected response',
-        'zh-tw': '回應格式異常'
+        'zh-tw': '回應格式異常',
+        'zh-cn': '回复格式异常'
     },
     HTTP: {
         'en': 'Request failed',
-        'zh-tw': '請求失敗'
+        'zh-tw': '請求失敗',
+        'zh-cn': '请求失败'
     }
 };
 exports.error_prefix = {
     'en': 'Error: ',
-    'zh-tw': '錯誤：'
+    'zh-tw': '錯誤：',
+    'zh-cn': '错误：'
 };
 
 
@@ -79017,7 +79065,7 @@ function parseData (input) {
 /* ---------- 是非資料 ---------- */
 
 // 比對前先轉小寫、去掉空白；不接受數字（1/0）
-const YES_WORDS = ['是', '有', '會', '对', '對', '要', '真', 'yes', 'y', 'true'];
+const YES_WORDS = ['是', '有', '會', '会', '对', '對', '要', '真', 'yes', 'y', 'true'];
 const NO_WORDS = ['否', '不是', '沒有', '没有', '沒', '没', '無', '无', '不會', '不会', '不對', '不对', '錯', '错',
     '不要', '假', 'no', 'n', 'false'];
 
@@ -79729,7 +79777,7 @@ class Scratch3DecisionTree {
 
     _setLocale () {
         const locale = formatMessage.setup().locale;
-        return locale === 'zh-tw' ? 'zh-tw' : 'en';
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
     }
 
     _t (key) {
@@ -80272,7 +80320,7 @@ class Scratch3DecisionTree {
             const bar = doc.createElement('div');
             bar.style.cssText = 'display:flex;justify-content:flex-end;padding:4px 8px;background:#2E1A78;';
             const btn = doc.createElement('button');
-            btn.textContent = `✕ ${theLocale === 'zh-tw' ? '關閉' : 'Close'}`;
+            btn.textContent = `✕ ${(view.TEXTS[theLocale] || view.TEXTS.en).close}`;
             btn.style.cssText = 'border:0;border-radius:14px;padding:4px 12px;cursor:pointer;' +
                 'background:rgba(255,255,255,.2);color:#fff;font-size:13px;';
             btn.onclick = () => this._removeOverlay();
@@ -80445,7 +80493,7 @@ class Scratch3DecisionTree {
         if (!conds) return '';
         const r = core.probability(this._data.rows, conds, target, ans);
         const cond = conds.map(c => `${c.col}${c.op}${c.value}`)
-            .join(theLocale === 'zh-tw' ? '、' : ', ');
+            .join(theLocale === 'en' ? ', ' : '、');
         if (!r.n) {
             this._setStatus('st_probNone', {cond});
             return '';
@@ -80497,6 +80545,11 @@ const WORDS = {
         sunny: '晴', overcast: '陰', rain: '雨',
         windy: ['無', '有'], play: ['否', '是']
     },
+    'zh-cn': {
+        cols: ['天气', '温度', '湿度', '风', '打网球'],
+        sunny: '晴', overcast: '阴', rain: '雨',
+        windy: ['无', '有'], play: ['否', '是']
+    },
     'en': {
         cols: ['Outlook', 'Temperature', 'Humidity', 'Wind', 'Play'],
         sunny: 'Sunny', overcast: 'Overcast', rain: 'Rain',
@@ -80526,6 +80579,7 @@ const HUMID = [1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1];
 
 const YN_WORDS = {
     'zh-tw': {cols: ['晴天', '下雨', '天氣熱', '濕度高', '有風', '打網球'], yes: '是', no: '否'},
+    'zh-cn': {cols: ['晴天', '下雨', '天气热', '湿度高', '有风', '打网球'], yes: '是', no: '否'},
     'en': {cols: ['Sunny', 'Rainy', 'Hot', 'Humid', 'Windy', 'Play'], yes: 'Yes', no: 'No'}
 };
 
@@ -80559,141 +80613,170 @@ module.exports = {tennis, tennisYesNo};
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 /* 中英文字（CommonJS，可直接在 Node 測試） */
-const t = (en, zh) => ({'en': en, 'zh-tw': zh});
+const t = (en, zh, cn) => ({'en': en, 'zh-tw': zh, 'zh-cn': cn});
 
 module.exports = {
-    title: t('Decision Tree', '決策樹'),
+    title: t('Decision Tree', '決策樹', '决策树'),
 
     // 積木：資料
-    useSample: t('use sample data (play tennis)', '使用範例資料（打網球）'),
-    setData: t('set data to [DATA]', '設定資料為 [DATA]'),
-    setTarget: t('set column to predict to [COL]', '要預測的欄位設為 [COL]'),
-    setFeatures: t('set columns used for deciding to [COLS]', '用來判斷的欄位設為 [COLS]'),
-    columns: t('data columns', '資料的欄位'),
-    rowCount: t('number of data rows', '資料筆數'),
+    useSample: t('use sample data (play tennis)', '使用範例資料（打網球）', '使用示例数据（打网球）'),
+    setData: t('set data to [DATA]', '設定資料為 [DATA]', '设置数据为 [DATA]'),
+    setTarget: t('set column to predict to [COL]', '要預測的欄位設為 [COL]', '要预测的列设为 [COL]'),
+    setFeatures: t('set columns used for deciding to [COLS]', '用來判斷的欄位設為 [COLS]', '用来判断的列设为 [COLS]'),
+    columns: t('data columns', '資料的欄位', '数据的列'),
+    rowCount: t('number of data rows', '資料筆數', '数据条数'),
 
     // 積木：訓練
-    setTrainPercent: t('use [P] % of data for training (rest for testing)', '訓練資料佔 [P] %（其餘用來測試）'),
-    setMaxDepth: t('set max tree depth to [D]', '樹的最大深度設為 [D]'),
-    train: t('train decision tree', '訓練決策樹'),
-    status: t('decision tree status', '決策樹狀態'),
-    accuracy: t('accuracy (%)', '正確率 (%)'),
-    info: t('decision tree [PROP]', '決策樹的 [PROP]'),
-    rules: t('decision tree rules', '決策樹規則'),
+    setTrainPercent: t('use [P] % of data for training (rest for testing)', '訓練資料佔 [P] %（其餘用來測試）',
+        '训练数据占 [P] %（其余用来测试）'),
+    setMaxDepth: t('set max tree depth to [D]', '樹的最大深度設為 [D]', '树的最大深度设为 [D]'),
+    train: t('train decision tree', '訓練決策樹', '训练决策树'),
+    status: t('decision tree status', '決策樹狀態', '决策树状态'),
+    accuracy: t('accuracy (%)', '正確率 (%)', '准确率 (%)'),
+    info: t('decision tree [PROP]', '決策樹的 [PROP]', '决策树的 [PROP]'),
+    rules: t('decision tree rules', '決策樹規則', '决策树规则'),
 
     // 積木：分層順序
-    setLayerOrder: t('set tree layer order to [COLS]', '決策樹分層順序設為 [COLS]'),
-    setLayer: t('use [COL] for layer [LAYER] of the tree', '決策樹第 [LAYER] 層用 [COL]'),
-    useAutoOrder: t('let the tree choose each layer automatically', '決策樹改回自動選擇每層的欄位'),
+    setLayerOrder: t('set tree layer order to [COLS]', '決策樹分層順序設為 [COLS]', '决策树分层顺序设为 [COLS]'),
+    setLayer: t('use [COL] for layer [LAYER] of the tree', '決策樹第 [LAYER] 層用 [COL]', '决策树第 [LAYER] 层用 [COL]'),
+    useAutoOrder: t('let the tree choose each layer automatically', '決策樹改回自動選擇每層的欄位', '决策树改回自动选择每层的列'),
 
     // 積木：機率
-    condition: t('[COL] is [YN]', '[COL] 為 [YN]'),
-    condAnd: t('[A] and [B]', '[A] 且 [B]'),
-    probability: t('chance (%) that the answer is [ANS] when [COND]', '在 [COND] 的情況下，答案為 [ANS] 的機率 (%)'),
+    condition: t('[COL] is [YN]', '[COL] 為 [YN]', '[COL] 为 [YN]'),
+    condAnd: t('[A] and [B]', '[A] 且 [B]', '[A] 且 [B]'),
+    probability: t('chance (%) that the answer is [ANS] when [COND]', '在 [COND] 的情況下，答案為 [ANS] 的機率 (%)',
+        '在 [COND] 的情况下，答案为 [ANS] 的概率 (%)'),
 
     // 積木：圖
-    showTree: t('show decision tree in new window', '在新視窗顯示決策樹'),
-    closeTree: t('close decision tree window', '關閉決策樹視窗'),
+    showTree: t('show decision tree in new window', '在新視窗顯示決策樹', '在新窗口显示决策树'),
+    closeTree: t('close decision tree window', '關閉決策樹視窗', '关闭决策树窗口'),
 
     // 積木：預測
-    setInput: t('set [COL] of input to [VAL]', '預測資料的 [COL] 設為 [VAL]'),
-    clearInput: t('clear input', '清除預測資料'),
-    predict: t('prediction', '預測結果'),
-    predictText: t('predict with [TEXT]', '用 [TEXT] 預測'),
-    confidence: t('prediction confidence (%)', '預測信心 (%)'),
-    path: t('prediction path', '預測路徑'),
+    setInput: t('set [COL] of input to [VAL]', '預測資料的 [COL] 設為 [VAL]', '预测数据的 [COL] 设为 [VAL]'),
+    clearInput: t('clear input', '清除預測資料', '清除预测数据'),
+    predict: t('prediction', '預測結果', '预测结果'),
+    predictText: t('predict with [TEXT]', '用 [TEXT] 預測', '用 [TEXT] 预测'),
+    confidence: t('prediction confidence (%)', '預測信心 (%)', '预测置信度 (%)'),
+    path: t('prediction path', '預測路徑', '预测路径'),
 
     // 預設值
-    defData: t('Google data', 'Google 資料'),
-    defTarget: t('Play', '打網球'),
-    defFeatures: t('all', '全部'),
-    defCol: t('Outlook', '天氣'),
-    defVal: t('Sunny', '晴'),
-    defText: t('Outlook=Sunny, Temperature=70', '天氣=晴, 溫度=70'),
-    defOrder: t('Outlook, Wind', '天氣, 風'),
-    defCond: t('Outlook=Sunny, Wind=Strong', '天氣=晴, 風=有'),
+    defData: t('Google data', 'Google 資料', 'Google 数据'),
+    defTarget: t('Play', '打網球', '打网球'),
+    defFeatures: t('all', '全部', '全部'),
+    defCol: t('Outlook', '天氣', '天气'),
+    defVal: t('Sunny', '晴', '晴'),
+    defText: t('Outlook=Sunny, Temperature=70', '天氣=晴, 溫度=70', '天气=晴, 温度=70'),
+    defOrder: t('Outlook, Wind', '天氣, 風', '天气, 风'),
+    defCond: t('Outlook=Sunny, Wind=Strong', '天氣=晴, 風=有', '天气=晴, 风=有'),
 
     // 是非答案統一成的文字
-    yes: t('Yes', '是'),
-    no: t('No', '否'),
+    yes: t('Yes', '是', '是'),
+    no: t('No', '否', '否'),
 
     // 選單
-    prop_depth: t('depth', '深度'),
-    prop_leaves: t('number of leaves', '葉子數'),
-    prop_nTrain: t('training rows', '訓練筆數'),
-    prop_nTest: t('testing rows', '測試筆數'),
-    prop_features: t('columns used', '用到的欄位'),
-    prop_target: t('column predicted', '預測的欄位'),
+    prop_depth: t('depth', '深度', '深度'),
+    prop_leaves: t('number of leaves', '葉子數', '叶子节点数'),
+    prop_nTrain: t('training rows', '訓練筆數', '训练条数'),
+    prop_nTest: t('testing rows', '測試筆數', '测试条数'),
+    prop_features: t('columns used', '用到的欄位', '用到的列'),
+    prop_target: t('column predicted', '預測的欄位', '预测的列'),
 
     // 規則文字
-    rule_if: t('IF', '如果'),
-    rule_and: t('AND', '且'),
-    rule_then: t('THEN', '就'),
-    rule_always: t('ALWAYS', '一律'),
-    rule_rows: t('rows', '筆'),
+    rule_if: t('IF', '如果', '如果'),
+    rule_and: t('AND', '且', '且'),
+    rule_then: t('THEN', '就', '就'),
+    rule_always: t('ALWAYS', '一律', '一律'),
+    rule_rows: t('rows', '筆', '条'),
 
     // 狀態
-    st_noData: t('No data yet. Use "set data to" first.', '尚未設定資料，請先使用「設定資料為」'),
-    st_dataEmpty: t('Data is empty. Make sure the Google Sheet has been read.', '資料是空的，請確認已讀到 Google 試算表的資料'),
-    st_dataFormat: t('Data format not recognized. Put the Google Sheets data (JSON) here.', '看不懂這個資料，請放入 Google 試算表插件讀到的資料（JSON）'),
-    st_dataNoRows: t('The data has no rows.', '資料裡沒有任何一筆資料'),
+    st_noData: t('No data yet. Use "set data to" first.', '尚未設定資料，請先使用「設定資料為」', '尚未设置数据，请先使用“设置数据为”'),
+    st_dataEmpty: t('Data is empty. Make sure the Google Sheet has been read.', '資料是空的，請確認已讀到 Google 試算表的資料',
+        '数据是空的，请确认已读到 Google 表格的数据'),
+    st_dataFormat: t('Data format not recognized. Put the Google Sheets data (JSON) here.', '看不懂這個資料，請放入 Google 試算表擴充功能讀到的資料（JSON）',
+        '看不懂这些数据，请放入 Google 表格扩展读到的数据（JSON）'),
+    st_dataNoRows: t('The data has no rows.', '資料裡沒有任何一筆資料', '数据里没有任何一条记录'),
     st_dataReadyYN: t('Loaded {rows} rows, {cols} yes/no columns. (Training is turned off for now.)',
-        '已讀入 {rows} 筆資料、{cols} 個是非欄位（訓練功能暫時關閉）'),
+        '已讀入 {rows} 筆資料、{cols} 個是非欄位（訓練功能暫時關閉）',
+        '已读入 {rows} 条数据、{cols} 个是非列（训练功能暂时关闭）'),
     st_notYesNo: t('Column "{col}", row {line}: "{val}" is not a yes/no answer. Use Yes/No or True/False (numbers are not accepted).',
-        '「{col}」第 {line} 列的「{val}」不是是非答案，請填 是／否、有／沒有、會／不會、對／錯 或 yes／no（不接受數字）'),
+        '「{col}」第 {line} 列的「{val}」不是是非答案，請填 是／否、有／沒有、會／不會、對／錯 或 yes／no（不接受數字）',
+        '“{col}”第 {line} 行的“{val}”不是是非答案，请填 是/否、有/没有、会/不会、对/错 或 yes/no（不接受数字）'),
     st_blankCell: t('Column "{col}", row {line} is blank. Every cell must be Yes or No.',
-        '「{col}」第 {line} 列是空白，每一格都要填 是 或 否'),
+        '「{col}」第 {line} 列是空白，每一格都要填 是 或 否',
+        '“{col}”第 {line} 行是空白，每一格都要填 是 或 否'),
     st_dataReadyTree: t('Loaded {rows} rows, {cols} columns. The decision tree is ready (built from all rows).',
-        '已讀入 {rows} 筆資料、{cols} 個欄位，決策樹已建好（用全部資料）'),
+        '已讀入 {rows} 筆資料、{cols} 個欄位，決策樹已建好（用全部資料）',
+        '已读入 {rows} 条数据、{cols} 个列，决策树已建好（用全部数据）'),
     st_predicted: t('Prediction: {target} = {pred} (confidence {conf}%)',
-        '預測結果：{target} = {pred}（信心 {conf}%）'),
+        '預測結果：{target} = {pred}（信心 {conf}%）',
+        '预测结果：{target} = {pred}（置信度 {conf}%）'),
     st_orderTree: t('Loaded {rows} rows. The decision tree follows your layer order: {order}',
-        '已讀入 {rows} 筆資料，決策樹已照你排的順序建好：{order}'),
+        '已讀入 {rows} 筆資料，決策樹已照你排的順序建好：{order}',
+        '已读入 {rows} 条数据，决策树已按你排的顺序建好：{order}'),
     st_badOrder: t('Layer order has column(s) not in the data: {missing}. Columns: {cols}. ' +
         'To go back, use "let the tree choose each layer automatically".',
-        '分層順序裡有找不到的欄位：{missing}，資料的欄位有：{cols}（要改回自動，請用「決策樹改回自動選擇每層的欄位」）'),
-    st_orderGap: t('Layer {n} has no column yet.', '第 {n} 層還沒設定欄位'),
-    st_orderDup: t('"{col}" is used in more than one layer.', '「{col}」同時放在好幾層，每個欄位只能用一次'),
+        '分層順序裡有找不到的欄位：{missing}，資料的欄位有：{cols}（要改回自動，請用「決策樹改回自動選擇每層的欄位」）',
+        '分层顺序里有找不到的列：{missing}，数据的列有：{cols}（要改回自动，请用“决策树改回自动选择每层的列”）'),
+    st_orderGap: t('Layer {n} has no column yet.', '第 {n} 層還沒設定欄位', '第 {n} 层还没设置列'),
+    st_orderDup: t('"{col}" is used in more than one layer.', '「{col}」同時放在好幾層，每個欄位只能用一次', '“{col}”同时放在了好几层，每个列只能用一次'),
     st_orderHasTarget: t('"{col}" is the answer column, so it cannot be a layer.',
-        '「{col}」是答案欄，不能放進分層順序'),
+        '「{col}」是答案欄，不能放進分層順序',
+        '“{col}”是答案列，不能放进分层顺序'),
     st_prob: t('{n} row(s) match {cond}; {hit} of them have {target} = {ans}. Chance: {p}%',
-        '資料中符合「{cond}」的有 {n} 筆，其中 {hit} 筆「{target}」是「{ans}」，機率 {p}%'),
+        '資料中符合「{cond}」的有 {n} 筆，其中 {hit} 筆「{target}」是「{ans}」，機率 {p}%',
+        '数据中符合“{cond}”的有 {n} 条，其中 {hit} 条“{target}”是“{ans}”，概率 {p}%'),
     st_probAll: t('No condition: {hit} of all {n} rows have {target} = {ans}. Chance: {p}%',
-        '沒有條件：全部 {n} 筆中有 {hit} 筆「{target}」是「{ans}」，機率 {p}%'),
+        '沒有條件：全部 {n} 筆中有 {hit} 筆「{target}」是「{ans}」，機率 {p}%',
+        '没有条件：全部 {n} 条中有 {hit} 条“{target}”是“{ans}”，概率 {p}%'),
     st_badAnswer: t('"{target}" has no answer "{ans}". Answers: {list}',
-        '「{target}」沒有「{ans}」這個答案，可以用：{list}'),
+        '「{target}」沒有「{ans}」這個答案，可以用：{list}',
+        '“{target}”没有“{ans}”这个答案，可以用：{list}'),
     st_probNone: t('No rows match {cond}, so the chance cannot be calculated.',
-        '資料中沒有符合「{cond}」的資料，算不出機率'),
-    st_badCond: t('Column "{col}" not found. Columns: {cols}', '條件裡的「{col}」找不到，資料的欄位有：{cols}'),
+        '資料中沒有符合「{cond}」的資料，算不出機率',
+        '数据中没有符合“{cond}”的记录，算不出概率'),
+    st_badCond: t('Column "{col}" not found. Columns: {cols}', '條件裡的「{col}」找不到，資料的欄位有：{cols}',
+        '条件里的“{col}”找不到，数据的列有：{cols}'),
     st_condNotNumber: t('"{col}" is a number column, but "{val}" is not a number.',
-        '「{col}」是數字欄位，「{val}」不是數字'),
+        '「{col}」是數字欄位，「{val}」不是數字',
+        '“{col}”是数字列，“{val}”不是数字'),
     st_condBadValue: t('"{col}" has no value "{val}". Values: {list}',
-        '「{col}」沒有「{val}」這個值，可以用：{list}'),
+        '「{col}」沒有「{val}」這個值，可以用：{list}',
+        '“{col}”没有“{val}”这个值，可以用：{list}'),
     st_predictOp: t('To predict, give an exact value with "=" (for example {col}=70).',
-        '預測要給確切的值，請用「=」（例如 {col}=70）'),
+        '預測要給確切的值，請用「=」（例如 {col}=70）',
+        '预测要给确切的值，请用“=”（例如 {col}=70）'),
     st_condOpText: t('"{col}" is a text column, so only "=" can be used.',
-        '「{col}」是文字欄位，只能用「=」'),
-    st_trainingOff: t('Training is turned off for now.', '訓練功能暫時關閉'),
-    st_dataReady: t('Loaded {rows} rows, {cols} columns. Not trained yet.', '已讀入 {rows} 筆資料、{cols} 個欄位，尚未訓練'),
-    st_badTarget: t('Column to predict "{col}" not found. Columns: {cols}', '找不到要預測的欄位「{col}」，資料的欄位有：{cols}'),
-    st_badFeatures: t('Column(s) not found: {missing}. Columns: {cols}', '找不到欄位：{missing}，資料的欄位有：{cols}'),
-    st_tooFewRows: t('Not enough rows with a value in "{col}" (need at least 2).', '「{col}」有填值的資料太少（至少要 2 筆）'),
-    st_noFeatures: t('No usable columns for deciding.', '沒有可以用來判斷的欄位'),
+        '「{col}」是文字欄位，只能用「=」',
+        '“{col}”是文本列，只能用“=”'),
+    st_trainingOff: t('Training is turned off for now.', '訓練功能暫時關閉', '训练功能暂时关闭'),
+    st_dataReady: t('Loaded {rows} rows, {cols} columns. Not trained yet.', '已讀入 {rows} 筆資料、{cols} 個欄位，尚未訓練',
+        '已读入 {rows} 条数据、{cols} 个列，尚未训练'),
+    st_badTarget: t('Column to predict "{col}" not found. Columns: {cols}', '找不到要預測的欄位「{col}」，資料的欄位有：{cols}',
+        '找不到要预测的列“{col}”，数据的列有：{cols}'),
+    st_badFeatures: t('Column(s) not found: {missing}. Columns: {cols}', '找不到欄位：{missing}，資料的欄位有：{cols}',
+        '找不到列：{missing}，数据的列有：{cols}'),
+    st_tooFewRows: t('Not enough rows with a value in "{col}" (need at least 2).', '「{col}」有填值的資料太少（至少要 2 筆）',
+        '“{col}”有填值的数据太少（至少要 2 条）'),
+    st_noFeatures: t('No usable columns for deciding.', '沒有可以用來判斷的欄位', '没有可以用来判断的列'),
     st_trained: t('Trained: {nTrain} training rows, {nTest} testing rows, accuracy {acc}%',
-        '已訓練：訓練 {nTrain} 筆、測試 {nTest} 筆，正確率 {acc}%'),
+        '已訓練：訓練 {nTrain} 筆、測試 {nTest} 筆，正確率 {acc}%',
+        '已训练：训练 {nTrain} 条、测试 {nTest} 条，准确率 {acc}%'),
     st_trainedNoTest: t('Trained on all {nTrain} rows (accuracy {acc}% on training data)',
-        '已用全部 {nTrain} 筆資料訓練（訓練資料正確率 {acc}%）'),
-    st_skipped: t('; skipped: {list}', '；已略過：{list}'),
-    skip_unique: t('{col} (different in every row)', '{col}（每筆都不一樣）'),
-    skip_constant: t('{col} (same in every row)', '{col}（每筆都一樣）'),
-    st_noTree: t('Train the decision tree first.', '請先訓練決策樹'),
+        '已用全部 {nTrain} 筆資料訓練（訓練資料正確率 {acc}%）',
+        '已用全部 {nTrain} 条数据训练（训练数据准确率 {acc}%）'),
+    st_skipped: t('; skipped: {list}', '；已略過：{list}', '；已略过：{list}'),
+    skip_unique: t('{col} (different in every row)', '{col}（每筆都不一樣）', '{col}（每条都不一样）'),
+    skip_constant: t('{col} (same in every row)', '{col}（每筆都一樣）', '{col}（每条都一样）'),
+    st_noTree: t('Train the decision tree first.', '請先訓練決策樹', '请先训练决策树'),
     st_popup: t('Pop-up was blocked by the browser, so the tree is shown on this page. Allow pop-ups for this site to use a new window.',
-        '瀏覽器擋住了彈出視窗，已改在本頁顯示；若要用新視窗，請允許本網站的彈出式視窗'),
+        '瀏覽器擋住了彈出視窗，已改在本頁顯示；若要用新視窗，請允許本網站的彈出式視窗',
+        '浏览器拦截了弹出窗口，已改在本页显示；若要用新窗口，请允许本网站的弹出窗口'),
     st_unknownValue: t('{col} = "{val}" was not in the training data; used the majority at that point.',
-        '訓練資料裡沒有 {col} =「{val}」，已用該處最多的答案'),
-    st_missing: t('Input is missing: {list}', '預測資料缺少：{list}'),
+        '訓練資料裡沒有 {col} =「{val}」，已用該處最多的答案',
+        '训练数据里没有 {col} =“{val}”，已用该处最多的答案'),
+    st_missing: t('Input is missing: {list}', '預測資料缺少：{list}', '预测数据缺少：{list}'),
 
-    unknownMark: t('(not seen)', '（沒看過）')
+    unknownMark: t('(not seen)', '（沒看過）', '（没见过）')
 };
 
 
@@ -80771,6 +80854,31 @@ const TEXTS = {
         customOrder: '（自訂順序：',
         customEnd: '）',
         close: '關閉'
+    },
+    'zh-cn': {
+        title: '决策树',
+        predicting: '预测',
+        rows: '条',
+        train: '训练',
+        test: '测试',
+        accuracyTest: '测试准确率',
+        accuracyTrain: '训练数据准确率',
+        depth: '深度',
+        leaves: '叶子节点',
+        fit: '适应窗口',
+        zoomIn: '放大',
+        zoomOut: '缩小',
+        png: '下载图片',
+        result: '预测结果',
+        confidence: '置信度',
+        via: '路径',
+        unknownValue: '训练数据里没有这个值',
+        missing: '缺少',
+        hint: '滚轮缩放、拖动移动',
+        stopHere: '停在这里',
+        customOrder: '（自定义顺序：',
+        customEnd: '）',
+        close: '关闭'
     }
 };
 
@@ -80939,7 +81047,7 @@ function safeJson (obj) {
  */
 function buildHtml (model, opts) {
     opts = opts || {};
-    const locale = opts.locale === 'zh-tw' ? 'zh-tw' : 'en';
+    const locale = TEXTS[opts.locale] ? opts.locale : 'en';
     const texts = TEXTS[locale];
     const highlight = opts.highlight ? {
         nodeIds: opts.highlight.nodeIds,
@@ -80963,7 +81071,7 @@ function buildHtml (model, opts) {
     const title = `${texts.title} - ${model.target}`;
     return [
         '<!DOCTYPE html>',
-        `<html lang="${locale === 'zh-tw' ? 'zh-Hant-TW' : 'en'}"><head><meta charset="UTF-8">`,
+        `<html lang="${{'zh-tw': 'zh-Hant-TW', 'zh-cn': 'zh-Hans-CN'}[locale] || 'en'}"><head><meta charset="UTF-8">`,
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         `<title>${escapeHtml(title)}</title><style>${PAGE_CSS}</style></head><body>`,
         '<header><h1 id="ttl"></h1><span class="stats" id="stats"></span><span class="tools">',
@@ -82737,7 +82845,7 @@ class Scratch3FaceExpressionMediapipe {
 
     _setLocale () {
         const locale = formatMessage.setup().locale;
-        return locale === 'zh-tw' ? 'zh-tw' : 'en';
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
     }
 
     _t (key) {
@@ -83045,7 +83153,7 @@ class Scratch3FaceExpressionMediapipe {
         if (core.EMOTIONS.indexOf(lower) >= 0) return lower;
         for (const k of core.EMOTIONS) {
             const e = msg[`emotion_${k}`];
-            if (e['zh-tw'] === s || e.en === lower) return k;
+            if (e['zh-tw'] === s || e['zh-cn'] === s || e.en === lower) return k;
         }
         return null;
     }
@@ -83055,7 +83163,7 @@ class Scratch3FaceExpressionMediapipe {
         if (core.ACTION_KEYS.indexOf(s) >= 0) return s;
         for (const k of core.ACTION_KEYS) {
             const e = msg[`action_${k}`];
-            if (e['zh-tw'] === s || e.en === s.toLowerCase()) return k;
+            if (e['zh-tw'] === s || e['zh-cn'] === s || e.en === s.toLowerCase()) return k;
         }
         return null;
     }
@@ -83218,74 +83326,77 @@ module.exports = {createFaceLandmarker};
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 /* 中英文字（CommonJS，可直接在 Node 測試） */
-const t = (en, zh) => ({'en': en, 'zh-tw': zh});
+const t = (en, zh, cn) => ({'en': en, 'zh-tw': zh, 'zh-cn': cn});
 
 module.exports = {
-    title: t('Face Expression (MediaPipe)', '臉部表情辨識 (MediaPipe)'),
+    title: t('Face Expression (MediaPipe)', '臉部表情辨識 (MediaPipe)', '人脸表情识别 (MediaPipe)'),
 
     // 積木
-    videoToggle: t('set video to [VIDEO_STATE]', '視訊設為 [VIDEO_STATE]'),
-    start: t('start face expression recognition', '開始臉部表情辨識'),
-    stop: t('stop face expression recognition', '停止臉部表情辨識'),
-    whenEmotion: t('when facial emotion becomes [EMOTION]', '當臉部情緒變成 [EMOTION]'),
-    faceDetected: t('face detected?', '偵測到臉部?'),
-    isEmotion: t('facial emotion is [EMOTION]?', '臉部情緒是 [EMOTION]?'),
-    emotion: t('facial emotion', '臉部情緒'),
-    confidence: t('facial expression confidence', '臉部表情置信度'),
-    emotionScore: t('score of [EMOTION]', '[EMOTION] 的分數'),
-    action: t('[ACTION] amount', '[ACTION] 的程度'),
-    face: t('face [PROP]', '臉部 [PROP]'),
-    blendshape: t('blendshape [NAME] value', '表情係數 [NAME] 的值'),
-    status: t('recognition status', '辨識狀態'),
+    videoToggle: t('set video to [VIDEO_STATE]', '視訊設為 [VIDEO_STATE]', '视频设为 [VIDEO_STATE]'),
+    start: t('start face expression recognition', '開始臉部表情辨識', '开始人脸表情识别'),
+    stop: t('stop face expression recognition', '停止臉部表情辨識', '停止人脸表情识别'),
+    whenEmotion: t('when facial emotion becomes [EMOTION]', '當臉部情緒變成 [EMOTION]', '当人脸情绪变成 [EMOTION]'),
+    faceDetected: t('face detected?', '偵測到臉部?', '检测到人脸?'),
+    isEmotion: t('facial emotion is [EMOTION]?', '臉部情緒是 [EMOTION]?', '人脸情绪是 [EMOTION]?'),
+    emotion: t('facial emotion', '臉部情緒', '人脸情绪'),
+    confidence: t('facial expression confidence', '臉部表情置信度', '人脸表情置信度'),
+    emotionScore: t('score of [EMOTION]', '[EMOTION] 的分數', '[EMOTION] 的分数'),
+    action: t('[ACTION] amount', '[ACTION] 的程度', '[ACTION] 的程度'),
+    face: t('face [PROP]', '臉部 [PROP]', '人脸 [PROP]'),
+    blendshape: t('blendshape [NAME] value', '表情係數 [NAME] 的值', '表情系数 [NAME] 的值'),
+    status: t('recognition status', '辨識狀態', '识别状态'),
 
     // 選單
-    off: t('off', '關閉'),
-    on: t('on', '開啟'),
-    onFlipped: t('on flipped', '翻轉'),
+    off: t('off', '關閉', '关闭'),
+    on: t('on', '開啟', '开启'),
+    onFlipped: t('on flipped', '翻轉', '镜像'),
 
-    emotion_neutral: t('neutral', '平靜'),
-    emotion_happy: t('happy', '開心'),
-    emotion_sad: t('sad', '難過'),
-    emotion_angry: t('angry', '生氣'),
-    emotion_fearful: t('fearful', '害怕'),
-    emotion_disgusted: t('disgusted', '厭惡'),
-    emotion_surprised: t('surprised', '驚訝'),
-    emotion_noFace: t('no face detected', '無法偵測到臉部'),
+    emotion_neutral: t('neutral', '平靜', '平静'),
+    emotion_happy: t('happy', '開心', '开心'),
+    emotion_sad: t('sad', '難過', '难过'),
+    emotion_angry: t('angry', '生氣', '生气'),
+    emotion_fearful: t('fearful', '害怕', '害怕'),
+    emotion_disgusted: t('disgusted', '厭惡', '厌恶'),
+    emotion_surprised: t('surprised', '驚訝', '惊讶'),
+    emotion_noFace: t('no face detected', '無法偵測到臉部', '无法检测到人脸'),
 
-    action_smile: t('smile', '微笑'),
-    action_mouthOpen: t('mouth open', '張嘴'),
-    action_leftEyeClosed: t('left eye closed', '閉左眼'),
-    action_rightEyeClosed: t('right eye closed', '閉右眼'),
-    action_browUp: t('eyebrows raised', '挑眉'),
-    action_browDown: t('eyebrows lowered', '皺眉'),
-    action_pucker: t('pucker lips', '嘟嘴'),
-    action_cheekPuff: t('cheek puff', '鼓臉頰'),
-    action_noseSneer: t('nose wrinkle', '皺鼻子'),
-    action_mouthFrown: t('mouth corners down', '嘴角下垂'),
-    action_eyeWide: t('eyes wide open', '眼睛睜大'),
+    action_smile: t('smile', '微笑', '微笑'),
+    action_mouthOpen: t('mouth open', '張嘴', '张嘴'),
+    action_leftEyeClosed: t('left eye closed', '閉左眼', '闭左眼'),
+    action_rightEyeClosed: t('right eye closed', '閉右眼', '闭右眼'),
+    action_browUp: t('eyebrows raised', '挑眉', '挑眉'),
+    action_browDown: t('eyebrows lowered', '皺眉', '皱眉'),
+    action_pucker: t('pucker lips', '嘟嘴', '嘟嘴'),
+    action_cheekPuff: t('cheek puff', '鼓臉頰', '鼓腮帮'),
+    action_noseSneer: t('nose wrinkle', '皺鼻子', '皱鼻子'),
+    action_mouthFrown: t('mouth corners down', '嘴角下垂', '嘴角下垂'),
+    action_eyeWide: t('eyes wide open', '眼睛睜大', '眼睛睁大'),
 
-    prop_x: t('x', 'x 座標'),
-    prop_y: t('y', 'y 座標'),
-    prop_width: t('width', '寬度'),
-    prop_height: t('height', '高度'),
-    prop_yaw: t('turn left/right (°)', '左右轉角度'),
-    prop_pitch: t('look up/down (°)', '上下抬頭角度'),
-    prop_roll: t('tilt (°)', '歪頭角度'),
+    prop_x: t('x', 'x 座標', 'x 坐标'),
+    prop_y: t('y', 'y 座標', 'y 坐标'),
+    prop_width: t('width', '寬度', '宽度'),
+    prop_height: t('height', '高度', '高度'),
+    prop_yaw: t('turn left/right (°)', '左右轉角度', '左右转头角度'),
+    prop_pitch: t('look up/down (°)', '上下抬頭角度', '上下抬头角度'),
+    prop_roll: t('tilt (°)', '歪頭角度', '歪头角度'),
 
     // 狀態
-    status_idle: t('Not started', '尚未開始'),
-    status_loading: t('Loading MediaPipe model...', 'MediaPipe 模型載入中…'),
-    status_camera: t('Opening camera...', '開啟攝影機中…'),
-    status_running: t('Recognizing', '辨識中'),
-    status_stopped: t('Stopped', '已停止'),
-    status_videoOff: t('Video is off, set video to On', '視訊已關閉，請把視訊設為開啟'),
+    status_idle: t('Not started', '尚未開始', '尚未开始'),
+    status_loading: t('Loading MediaPipe model...', 'MediaPipe 模型載入中…', 'MediaPipe 模型加载中…'),
+    status_camera: t('Opening camera...', '開啟攝影機中…', '正在打开摄像头…'),
+    status_running: t('Recognizing', '辨識中', '识别中'),
+    status_stopped: t('Stopped', '已停止', '已停止'),
+    status_videoOff: t('Video is off, set video to On', '視訊已關閉，請把視訊設為開啟', '视频已关闭，请把视频设为开启'),
     status_errCamera: t('Error: cannot open camera, please allow camera access in the browser',
-        '錯誤：無法開啟攝影機，請允許瀏覽器使用攝影機'),
+        '錯誤：無法開啟攝影機，請允許瀏覽器使用攝影機',
+        '错误：无法打开摄像头，请允许浏览器使用摄像头'),
     status_errLibrary: t('Error: cannot load MediaPipe library (check the internet connection)',
-        '錯誤：無法載入 MediaPipe 程式庫（請確認網路連線）'),
-    status_errWasm: t('Error: cannot load MediaPipe WebAssembly files', '錯誤：無法載入 MediaPipe WebAssembly 檔案'),
-    status_errModel: t('Error: cannot load the face model', '錯誤：無法載入臉部模型'),
-    status_errOther: t('Error', '錯誤')
+        '錯誤：無法載入 MediaPipe 程式庫（請確認網路連線）',
+        '错误：无法加载 MediaPipe 库（请检查网络连接）'),
+    status_errWasm: t('Error: cannot load MediaPipe WebAssembly files', '錯誤：無法載入 MediaPipe WebAssembly 檔案',
+        '错误：无法加载 MediaPipe WebAssembly 文件'),
+    status_errModel: t('Error: cannot load the face model', '錯誤：無法載入臉部模型', '错误：无法加载人脸模型'),
+    status_errOther: t('Error', '錯誤', '错误')
 };
 
 
@@ -85109,6 +85220,9 @@ class textSentiment {
         case 'zh-tw':
             nowLocale = 'zh-tw';
             break;
+        case 'zh-cn':
+            nowLocale = 'zh-cn';
+            break;
         default:
             nowLocale = 'en';
             break;
@@ -85550,107 +85664,128 @@ module.exports = {toSimplified};
 // SPDX-License-Identifier: BSD-3-Clause
 exports.title = {
     'en': 'Text Sentiment',
-    'zh-tw': '文字情緒辨識'
+    'zh-tw': '文字情緒辨識',
+    'zh-cn': '文本情感识别'
 };
 
 exports.inputText = {
     'en': 'Enter text sentiment[defaultText]',
-    'zh-tw': '輸入文字情緒[defaultText]'
+    'zh-tw': '輸入文字情緒[defaultText]',
+    'zh-cn': '输入文本情感[defaultText]'
 };
 
 exports.defaultText = {
     'en': 'Please enter text',
-    'zh-tw': '請輸入文字'
+    'zh-tw': '請輸入文字',
+    'zh-cn': '请输入文本'
 };
 
 exports.startTextSentiment = {
     'en': 'Start Text Emotion Recognition',
-    'zh-tw': '開始文字情緒辨識'
+    'zh-tw': '開始文字情緒辨識',
+    'zh-cn': '开始文本情感识别'
 };
 
 exports.confidence = {
     'en': 'Text Emotion Confidence',
-    'zh-tw': '文字情緒置信度'
+    'zh-tw': '文字情緒置信度',
+    'zh-cn': '文本情感置信度'
 };
 
 exports.sentiment = {
     'en': 'Sentiment result',
-    'zh-tw': '情緒結果'
+    'zh-tw': '情緒結果',
+    'zh-cn': '情感结果'
 };
 
 exports.language = {
     'en': 'Detected language',
-    'zh-tw': '偵測到的語言'
+    'zh-tw': '偵測到的語言',
+    'zh-cn': '检测到的语言'
 };
 
 exports.preloadModel = {
     'en': 'Preload [LANG] model',
-    'zh-tw': '預先載入[LANG]模型'
+    'zh-tw': '預先載入[LANG]模型',
+    'zh-cn': '预先加载[LANG]模型'
 };
 
 exports.modelReady = {
     'en': '[LANG] model ready?',
-    'zh-tw': '[LANG]模型已就緒？'
+    'zh-tw': '[LANG]模型已就緒？',
+    'zh-cn': '[LANG]模型已就绪？'
 };
 
 exports.modelStatus = {
     'en': 'Model status',
-    'zh-tw': '模型狀態'
+    'zh-tw': '模型狀態',
+    'zh-cn': '模型状态'
 };
 
 exports.menuAll = {
     'en': 'all',
-    'zh-tw': '全部'
+    'zh-tw': '全部',
+    'zh-cn': '全部'
 };
 
 exports.langZh = {
     'en': 'Chinese',
-    'zh-tw': '中文'
+    'zh-tw': '中文',
+    'zh-cn': '中文'
 };
 
 exports.langEn = {
     'en': 'English',
-    'zh-tw': '英文'
+    'zh-tw': '英文',
+    'zh-cn': '英文'
 };
 
 exports.positive = {
     'en': 'positive',
-    'zh-tw': '正面'
+    'zh-tw': '正面',
+    'zh-cn': '正面'
 };
 
 exports.negative = {
     'en': 'negative',
-    'zh-tw': '負面'
+    'zh-tw': '負面',
+    'zh-cn': '负面'
 };
 
 exports.neutral = {
     'en': 'neutral',
-    'zh-tw': '中性'
+    'zh-tw': '中性',
+    'zh-cn': '中性'
 };
 
 exports.statusIdle = {
     'en': 'not loaded',
-    'zh-tw': '未載入'
+    'zh-tw': '未載入',
+    'zh-cn': '未加载'
 };
 
 exports.statusLoading = {
     'en': 'loading',
-    'zh-tw': '載入中'
+    'zh-tw': '載入中',
+    'zh-cn': '加载中'
 };
 
 exports.statusInitializing = {
     'en': 'initializing',
-    'zh-tw': '初始化中'
+    'zh-tw': '初始化中',
+    'zh-cn': '初始化中'
 };
 
 exports.statusReady = {
     'en': 'ready',
-    'zh-tw': '就緒'
+    'zh-tw': '就緒',
+    'zh-cn': '就绪'
 };
 
 exports.statusError = {
     'en': 'failed',
-    'zh-tw': '載入失敗'
+    'zh-tw': '載入失敗',
+    'zh-cn': '加载失败'
 };
 
 
@@ -85677,6 +85812,20 @@ const LASS_URI = AIRBOX_RELAY_URL + '?device_id=';
 const AIRBOX_FINDER_URL = 'https://andrewyang92.github.io/osep_web_serial/airbox/';
 const AQI_URI = 'https://data.moenv.gov.tw/api/v2/aqx_p_432?api_key=0ef90d4c-45c1-4b11-b8cc-b9a28b142096';
 const WERTHER_URL = 'https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?format=JSON&Authorization=';
+
+/** 選單的值是顯示文字：英文、繁中、簡中都認得（不同語言介面存的專案也能用） */
+const isText = function (value, entry) {
+    const v = String(value);
+    return Object.keys(entry).some(lang => entry[lang] === v);
+};
+/** [[文字條目, 值], …] → {任一語言的文字: 值} */
+const byText = function (pairs) {
+    const map = {};
+    pairs.forEach(([entry, value]) => Object.keys(entry).forEach(lang => {
+        map[entry[lang]] = value;
+    }));
+    return map;
+};
 
 let theLocale = null;
 
@@ -85755,6 +85904,9 @@ class gasoLASS {
         switch (formatMessage.setup().locale) {
             case 'zh-tw':
                 nowLocale = 'zh-tw';
+                break;
+            case 'zh-cn':
+                nowLocale = 'zh-cn';
                 break;
             default:
                 nowLocale = 'en';
@@ -86022,11 +86174,11 @@ class gasoLASS {
         if (this.fetched) {
             if (attr == "PM2.5")
                 return this.LASSData["s_d0"];
-            if (attr == msg.tempc[theLocale])
+            if (isText(attr, msg.tempc))
                 return this.LASSData["s_t0"];
-            if (attr == msg.humidity[theLocale])
+            if (isText(attr, msg.humidity))
                 return this.LASSData["s_h0"];
-            if (attr == msg.time[theLocale]) {
+            if (isText(attr, msg.time)) {
                 var date = this.LASSData["timestamp"].substring(0, 10);
                 var dateTime = date + " " + this.LASSData["time"];
                 return dateTime;
@@ -86106,30 +86258,30 @@ class gasoLASS {
         var forecastTime = args.forecastTime;
         var weatherAttrs = args.weatherAttrs;
 
-        var locationMap = {
-            [msg.taipeiCity[theLocale]]: 5,
-            [msg.newTaipeiCity[theLocale]]: 1,
-            [msg.taoyuanCity[theLocale]]: 13,
-            [msg.taichungCity[theLocale]]: 11,
-            [msg.tainanCity[theLocale]]: 6,
-            [msg.kaohsiungCity[theLocale]]: 15,
-            [msg.keelungCity[theLocale]]: 18,
-            [msg.hsinchuCounty[theLocale]]: 3,
-            [msg.hsinchuCity[theLocale]]: 4,
-            [msg.miaoliCounty[theLocale]]: 8,
-            [msg.changhuaCounty[theLocale]]: 20,
-            [msg.nantouCounty[theLocale]]: 14,
-            [msg.yunlinCounty[theLocale]]: 9,
-            [msg.chiayiCounty[theLocale]]: 0,
-            [msg.chiayiCity[theLocale]]: 2,
-            [msg.pingtungCounty[theLocale]]: 17,
-            [msg.yilanCounty[theLocale]]: 7,
-            [msg.hualienCounty[theLocale]]: 10,
-            [msg.taitungCounty[theLocale]]: 12,
-            [msg.penghuCounty[theLocale]]: 19,
-            [msg.kinmenCounty[theLocale]]: 16,
-            [msg.lienchiangCounty[theLocale]]: 21
-        };
+        var locationMap = byText([
+            [msg.taipeiCity, 5],
+            [msg.newTaipeiCity, 1],
+            [msg.taoyuanCity, 13],
+            [msg.taichungCity, 11],
+            [msg.tainanCity, 6],
+            [msg.kaohsiungCity, 15],
+            [msg.keelungCity, 18],
+            [msg.hsinchuCounty, 3],
+            [msg.hsinchuCity, 4],
+            [msg.miaoliCounty, 8],
+            [msg.changhuaCounty, 20],
+            [msg.nantouCounty, 14],
+            [msg.yunlinCounty, 9],
+            [msg.chiayiCounty, 0],
+            [msg.chiayiCity, 2],
+            [msg.pingtungCounty, 17],
+            [msg.yilanCounty, 7],
+            [msg.hualienCounty, 10],
+            [msg.taitungCounty, 12],
+            [msg.penghuCounty, 19],
+            [msg.kinmenCounty, 16],
+            [msg.lienchiangCounty, 21]
+        ]);
 
         locationName = locationMap[locationName];
 
@@ -86141,13 +86293,13 @@ class gasoLASS {
 
         forecastTime = forecastTimeMap[forecastTime];
 
-        var weatherAttrsMap = {
-            [msg.Wx[theLocale]]: 0,
-            [msg.MaxT[theLocale]]: 4,
-            [msg.MinT[theLocale]]: 2,
-            [msg.CI[theLocale]]: 3,
-            [msg.PoP[theLocale]]: 1
-        };
+        var weatherAttrsMap = byText([
+            [msg.Wx, 0],
+            [msg.MaxT, 4],
+            [msg.MinT, 2],
+            [msg.CI, 3],
+            [msg.PoP, 1]
+        ]);
 
         weatherAttrs = weatherAttrsMap[weatherAttrs];
 
@@ -86171,224 +86323,268 @@ module.exports = gasoLASS;
 
 exports.openEdiGreen = {
     'en': 'Open the EdiGreen AirBox website',
-    'zh-tw': '開啟 EdiGreen 空氣盒子網站'
+    'zh-tw': '開啟 EdiGreen 空氣盒子網站',
+    'zh-cn': '打开 EdiGreen 空气盒子网站'
 };
 
 exports.openAirBoxDeviceData = {
     'en': 'Open the AirBox device data',
-    'zh-tw': '開啟空氣盒子設備資料'
+    'zh-tw': '開啟空氣盒子設備資料',
+    'zh-cn': '打开空气盒子设备数据'
 };
 
 exports.fetchLASS = {
     'en': 'LASS Device [id]',
-    'zh-tw': 'LASS 設備編號 [id]'
+    'zh-tw': 'LASS 設備編號 [id]',
+    'zh-cn': 'LASS 设备编号 [id]'
 };
 
 exports.onLASSReceived = {
     'en': 'When data is received from LASS',
-    'zh-tw': '當收到 LASS 資料時'
+    'zh-tw': '當收到 LASS 資料時',
+    'zh-cn': '当收到 LASS 数据时'
 };
 
 exports.parseAttrFromLASS = {
     'en': 'LASS read [attr]',
-    'zh-tw': 'LASS 讀取 [attr]'
+    'zh-tw': 'LASS 讀取 [attr]',
+    'zh-cn': 'LASS 读取 [attr]'
 };
 
 exports.EPAStation = {
     'en': 'EPA Station',
-    'zh-tw': '環保署測站'
+    'zh-tw': '環保署測站',
+    'zh-cn': '环保署测站'
 };
 
 exports.readFromLASSErr = {
     'en': 'Error： Data does not exist',
     'zh-tw': '錯誤： 資料不存在',
+    'zh-cn': '错误：数据不存在',
 };
 
 exports.tempc = {
     'en': 'Temperature (°C)',
-    'zh-tw': '溫度 °C'
+    'zh-tw': '溫度 °C',
+    'zh-cn': '温度 °C'
 };
 
 exports.humidity = {
     'en': 'Humidity (%)',
-    'zh-tw': '濕度 %'
+    'zh-tw': '濕度 %',
+    'zh-cn': '湿度 %'
 };
 
 
 exports.publishTime = {
     'en': 'Publish Time',
-    'zh-tw': '發佈時間'
+    'zh-tw': '發佈時間',
+    'zh-cn': '发布时间'
 };
 
 exports.getEPAData = {
     'en': 'LASS AQI city [siteName] read [attr]',
-    'zh-tw': '環保署測站 [siteName] 讀取 [attr]'
+    'zh-tw': '環保署測站 [siteName] 讀取 [attr]',
+    'zh-cn': '环保署测站 [siteName] 读取 [attr]'
 };
 
 exports.time = {
     'en': 'Date and Time',
-    'zh-tw': '日期與時間'
+    'zh-tw': '日期與時間',
+    'zh-cn': '日期与时间'
 }
 
 exports.authorization = {
     'en': 'Open weather data platform authorization key[apiKey]',
-    'zh-tw': '氣象開放資料平臺的授權碼[apiKey]'
+    'zh-tw': '氣象開放資料平臺的授權碼[apiKey]',
+    'zh-cn': '气象开放数据平台的授权码[apiKey]'
 }
 
 exports.getWeatherData = {
     'en': 'Query the weather forecast for [locationName] in the next [forecastTime] hours with [weatherAttrs]',
-    'zh-tw': '查詢[locationName] 未來 [forecastTime] 小時 [weatherAttrs] 的天氣預報'
+    'zh-tw': '查詢[locationName] 未來 [forecastTime] 小時 [weatherAttrs] 的天氣預報',
+    'zh-cn': '查询[locationName] 未来 [forecastTime] 小时 [weatherAttrs] 的天气预报'
 }
 
 exports.taipeiCity = {
     'en': 'Taipei City',
-    'zh-tw': '臺北市'
+    'zh-tw': '臺北市',
+    'zh-cn': '台北市'
 };
 
 exports.kaohsiungCity = {
     'en': 'Kaohsiung City',
-    'zh-tw': '高雄市'
+    'zh-tw': '高雄市',
+    'zh-cn': '高雄市'
 };
 
 exports.newTaipeiCity = {
     'en': 'New Taipei City',
-    'zh-tw': '新北市'
+    'zh-tw': '新北市',
+    'zh-cn': '新北市'
 };
 
 exports.taichungCity = {
     'en': 'Taichung City',
-    'zh-tw': '臺中市'
+    'zh-tw': '臺中市',
+    'zh-cn': '台中市'
 };
 
 exports.tainanCity = {
     'en': 'Tainan City',
-    'zh-tw': '臺南市'
+    'zh-tw': '臺南市',
+    'zh-cn': '台南市'
 };
 
 exports.taoyuanCity = {
     'en': 'Taoyuan City',
-    'zh-tw': '桃園市'
+    'zh-tw': '桃園市',
+    'zh-cn': '桃园市'
 };
 
 exports.keelungCity = {
     'en': 'Keelung City',
-    'zh-tw': '基隆市'
+    'zh-tw': '基隆市',
+    'zh-cn': '基隆市'
 };
 
 exports.hsinchuCity = {
     'en': 'Hsinchu City',
-    'zh-tw': '新竹市'
+    'zh-tw': '新竹市',
+    'zh-cn': '新竹市'
 };
 
 exports.chiayiCity = {
     'en': 'Chiayi City',
-    'zh-tw': '嘉義市'
+    'zh-tw': '嘉義市',
+    'zh-cn': '嘉义市'
 };
 
 exports.yilanCounty = {
     'en': 'Yilan County',
-    'zh-tw': '宜蘭縣'
+    'zh-tw': '宜蘭縣',
+    'zh-cn': '宜兰县'
 };
 
 exports.hsinchuCounty = {
     'en': 'Hsinchu County',
-    'zh-tw': '新竹縣'
+    'zh-tw': '新竹縣',
+    'zh-cn': '新竹县'
 };
 
 exports.miaoliCounty = {
     'en': 'Miaoli County',
-    'zh-tw': '苗栗縣'
+    'zh-tw': '苗栗縣',
+    'zh-cn': '苗栗县'
 };
 
 exports.changhuaCounty = {
     'en': 'Changhua County',
-    'zh-tw': '彰化縣'
+    'zh-tw': '彰化縣',
+    'zh-cn': '彰化县'
 };
 
 exports.nantouCounty = {
     'en': 'Nantou County',
-    'zh-tw': '南投縣'
+    'zh-tw': '南投縣',
+    'zh-cn': '南投县'
 };
 
 exports.yunlinCounty = {
     'en': 'Yunlin County',
-    'zh-tw': '雲林縣'
+    'zh-tw': '雲林縣',
+    'zh-cn': '云林县'
 };
 
 exports.chiayiCounty = {
     'en': 'Chiayi County',
-    'zh-tw': '嘉義縣'
+    'zh-tw': '嘉義縣',
+    'zh-cn': '嘉义县'
 };
 
 exports.pingtungCounty = {
     'en': 'Pingtung County',
-    'zh-tw': '屏東縣'
+    'zh-tw': '屏東縣',
+    'zh-cn': '屏东县'
 };
 
 exports.taitungCounty = {
     'en': 'Taitung County',
-    'zh-tw': '臺東縣'
+    'zh-tw': '臺東縣',
+    'zh-cn': '台东县'
 };
 
 exports.hualienCounty = {
     'en': 'Hualien County',
-    'zh-tw': '花蓮縣'
+    'zh-tw': '花蓮縣',
+    'zh-cn': '花莲县'
 };
 
 exports.penghuCounty = {
     'en': 'Penghu County',
-    'zh-tw': '澎湖縣'
+    'zh-tw': '澎湖縣',
+    'zh-cn': '澎湖县'
 };
 
 exports.kinmenCounty = {
     'en': 'Kinmen County',
-    'zh-tw': '金門縣'
+    'zh-tw': '金門縣',
+    'zh-cn': '金门县'
 };
 
 exports.lienchiangCounty = {
     'en': 'Lienchiang County',
-    'zh-tw': '連江縣'
+    'zh-tw': '連江縣',
+    'zh-cn': '连江县'
 };
 
 exports.Wx = {
     'en': 'Weather Phenomenon',
-    'zh-tw': '天氣現象'
+    'zh-tw': '天氣現象',
+    'zh-cn': '天气现象'
 }
 
 exports.MaxT = {
     'en': '	Maximum Temperature',
-    'zh-tw': '最高溫度'
+    'zh-tw': '最高溫度',
+    'zh-cn': '最高温度'
 }
 
 exports.MinT = {
     'en': 'Minimum Temperature',
-    'zh-tw': '最低溫度'
+    'zh-tw': '最低溫度',
+    'zh-cn': '最低温度'
 }
 
 exports.CI = {
     'en': 'Comfort',
-    'zh-tw': '舒適度'
+    'zh-tw': '舒適度',
+    'zh-cn': '舒适度'
 }
 
 exports.PoP = {
     'en': 'Rainfall Probability',
-    'zh-tw': '降雨機率'
+    'zh-tw': '降雨機率',
+    'zh-cn': '降水概率'
 }
 // 2026-11-27 Andrew Yang：用地點名稱查空氣盒子的設備編號（MAC）
 exports.searchDeviceMAC = {
     'en': 'device ID of AirBox at [name]',
-    'zh-tw': '地點 [name] 空氣盒子的設備編號'
+    'zh-tw': '地點 [name] 空氣盒子的設備編號',
+    'zh-cn': '地点 [name] 空气盒子的设备编号'
 };
 
 exports.deviceNotFound = {
     'en': 'not found',
-    'zh-tw': '找不到'
+    'zh-tw': '找不到',
+    'zh-cn': '找不到'
 };
 
 // 2026-11-28 Andrew Yang：打開空氣盒子設備編號查詢網站
 exports.openAirboxFinder = {
     'en': 'Look up AirBox device IDs',
-    'zh-tw': '空氣盒子設備編號查詢'
+    'zh-tw': '空氣盒子設備編號查詢',
+    'zh-cn': '空气盒子设备编号查询'
 };
 
 
@@ -86434,6 +86630,9 @@ class gasoThingSpeak {
         switch (formatMessage.setup().locale) {
         case 'zh-tw':
             nowLocale = 'zh-tw';
+            break;
+        case 'zh-cn':
+            nowLocale = 'zh-cn';
             break;
         default:
             nowLocale = 'en';
@@ -86664,17 +86863,17 @@ const EXTRA_PARAMS = ['lat', 'long', 'elevation', 'status', 'created_at'];
 
 /**
  * 把使用者給的欄位名稱轉成 ThingSpeak 的名稱。
- * 接受「欄位1」「field1」「Field 1」「1」；時間 → created_at、編號 → entry_id。
+ * 接受「欄位1」「字段1」「field1」「Field 1」「1」；時間／时间 → created_at、編號／编号 → entry_id。
  * @param {*} column 欄位
  * @returns {string|null} 名稱；不認得時回傳 null
  */
 const fieldName = function (column) {
     const s = String(column === undefined || column === null ? '' : column).trim();
     if (!s) return null;
-    let m = s.match(/^(?:欄位|field)?\s*([1-8])$/i);
+    let m = s.match(/^(?:欄位|字段|field)?\s*([1-8])$/i);
     if (m) return 'field' + m[1];
-    if (s === '時間' || /^time$/i.test(s)) return 'created_at';
-    if (s === '編號' || /^entry[ _]?id$/i.test(s)) return 'entry_id';
+    if (s === '時間' || s === '时间' || /^time$/i.test(s)) return 'created_at';
+    if (s === '編號' || s === '编号' || /^entry[ _]?id$/i.test(s)) return 'entry_id';
     const lower = s.toLowerCase();
     if (EXTRA_PARAMS.indexOf(lower) >= 0) return lower;
     return null;
@@ -86789,20 +86988,21 @@ const cleanLabel = function (s) {
  * 只放頻道有啟用的欄位（沒有頻道資訊時，放資料裡出現過的欄位）。值一律是文字，空的欄位是 ""。
  * @param {Array} feeds 資料
  * @param {object} channel feeds.json 的 channel（可以沒有）
- * @param {string} lang 'zh-tw' 或 'en'
+ * @param {string} lang 'zh-tw'、'zh-cn' 或 'en'
  * @returns {Array} 每筆一個物件
  */
 const chartRows = function (feeds, channel, lang) {
     if (!Array.isArray(feeds)) return [];
-    const zh = lang === 'zh-tw';
-    const timeKey = zh ? '時間' : 'time';
+    const cn = lang === 'zh-cn';
+    const zh = lang === 'zh-tw' || cn;
+    const timeKey = cn ? '时间' : (zh ? '時間' : 'time');
     let fields = FIELDS.filter(f => channel && channel[f]);
     if (fields.length === 0) {
         fields = FIELDS.filter(f => feeds.some(row => row[f] !== undefined && row[f] !== null));
     }
     const used = [timeKey];
     const labels = fields.map((f, i) => {
-        const fallback = (zh ? '欄位' : 'field') + f.slice(5);
+        const fallback = (cn ? '字段' : (zh ? '欄位' : 'field')) + f.slice(5);
         let label = cleanLabel((channel && channel[f]) || '') || fallback;
         // 數字名稱會被 JavaScript 排到物件最前面，加上欄位編號
         if (/^\d+$/.test(label)) label = fallback + ' ' + label;
@@ -86843,67 +87043,80 @@ module.exports = {
 
 exports.name = {
     'en': 'ThingSpeak',
-    'zh-tw': 'ThingSpeak'
+    'zh-tw': 'ThingSpeak',
+    'zh-cn': 'ThingSpeak'
 };
 
 exports.TS_Writekey = {
     'en': 'obtain ThingSpeak write api key [KEY]',
-    'zh-tw': '取得 ThingSpeak 寫入 api key [KEY]'
+    'zh-tw': '取得 ThingSpeak 寫入 api key [KEY]',
+    'zh-cn': '获取 ThingSpeak 写入 API key [KEY]'
 };
 
 exports.TS_col = {
     'en': 'column name[COLUMN] value [VALUE]',
-    'zh-tw': '欄位名稱[COLUMN] 值[VALUE]'
+    'zh-tw': '欄位名稱[COLUMN] 值[VALUE]',
+    'zh-cn': '字段名称[COLUMN] 值[VALUE]'
 };
 
 exports.TS_Read = {
     'en': 'obtain ThingSpeak read data api key [KEY] channel ID [CHANNEL]',
-    'zh-tw': '取得 ThingSpeak 讀取 api key [KEY] 頻道 ID [CHANNEL]'
+    'zh-tw': '取得 ThingSpeak 讀取 api key [KEY] 頻道 ID [CHANNEL]',
+    'zh-cn': '获取 ThingSpeak 读取 API key [KEY] 频道 ID [CHANNEL]'
 };
 
 exports.Write_TS = {
     'en': 'send ThingSpeak data',
-    'zh-tw': '送出 ThingSpeak 的資料'
+    'zh-tw': '送出 ThingSpeak 的資料',
+    'zh-cn': '发送 ThingSpeak 的数据'
 };
 
 exports.TS_writeResult = {
     'en': 'ThingSpeak entries written',
-    'zh-tw': 'ThingSpeak 寫入筆數'
+    'zh-tw': 'ThingSpeak 寫入筆數',
+    'zh-cn': 'ThingSpeak 写入条数'
 };
 
 exports.TS_lastValue = {
     'en': 'latest [COLUMN] value',
-    'zh-tw': '最新一筆的 [COLUMN]'
+    'zh-tw': '最新一筆的 [COLUMN]',
+    'zh-cn': '最新一条的 [COLUMN]'
 };
 
 exports.TS_valueAt = {
     'en': '[COLUMN] of entry [N]',
-    'zh-tw': '第 [N] 筆的 [COLUMN]'
+    'zh-tw': '第 [N] 筆的 [COLUMN]',
+    'zh-cn': '第 [N] 条的 [COLUMN]'
 };
 
 exports.TS_count = {
     'en': 'number of ThingSpeak entries',
-    'zh-tw': 'ThingSpeak 資料筆數'
+    'zh-tw': 'ThingSpeak 資料筆數',
+    'zh-cn': 'ThingSpeak 数据条数'
 };
 
 exports.field = {
     'en': ['field1', 'field2', 'field3', 'field4', 'field5', 'field6', 'field7', 'field8'],
-    'zh-tw': ['欄位1', '欄位2', '欄位3', '欄位4', '欄位5', '欄位6', '欄位7', '欄位8']
+    'zh-tw': ['欄位1', '欄位2', '欄位3', '欄位4', '欄位5', '欄位6', '欄位7', '欄位8'],
+    'zh-cn': ['字段1', '字段2', '字段3', '字段4', '字段5', '字段6', '字段7', '字段8']
 };
 
 exports.timeField = {
     'en': 'time',
-    'zh-tw': '時間'
+    'zh-tw': '時間',
+    'zh-cn': '时间'
 };
 
 exports.readJSON = {
     'en': 'ThingSpeak data',
-    'zh-tw': '讀取的 ThingSpeak 資料'
+    'zh-tw': '讀取的 ThingSpeak 資料',
+    'zh-cn': '读取的 ThingSpeak 数据'
 };
 
 exports.readJSONErr = {
     'en': 'Error: ThingSpeak data does not exist',
-    'zh-tw': '錯誤：ThingSpeak 資料不存在'
+    'zh-tw': '錯誤：ThingSpeak 資料不存在',
+    'zh-cn': '错误：ThingSpeak 数据不存在'
 };
 
 
@@ -86935,111 +87148,128 @@ const blockIconURI = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNv
 
 const menuIconURI = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyB2ZXJzaW9uPSIxLjEiIGlkPSJMYXllcl8xIiB4PSIwcHgiIHk9IjBweCIgdmlld0JveD0iMCAwIDIwIDIwIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCA1MTIgNTEyOyIgd2lkdGg9IjIwcHgiIGhlaWdodD0iMjBweCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8Zz4KICAgIDxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgc3R5bGU9InN0cm9rZS13aWR0aDogMHB4OyBmaWxsOiByZ2IoMjU1LCAyNTUsIDI1NSk7Ii8+CiAgICA8ZyB0cmFuc2Zvcm09Im1hdHJpeCgwLjAzNTE1NiwgMCwgMCwgMC4wMzUxNTYsIDEuMDAwMDYzLCAxLjAwMDA2MykiPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxwYXRoIGQ9Ik0wLDB2MjMzLjczOWgyMzMuNzM5VjBIMHogTTIwMC4zNDgsMjAwLjM0OEgzMy4zOTFWMzMuMzkxaDE2Ni45NTdWMjAwLjM0OHoiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cmVjdCB4PSI2Ni43ODMiIHk9IjY2Ljc4MyIgd2lkdGg9IjEwMC4xNzQiIGhlaWdodD0iMTAwLjE3NCIgc3R5bGU9InN0cm9rZS1vcGFjaXR5OiAwLjE1OyBmaWxsOiByZ2IoNzcsIDc3LCA3Nyk7IHN0cm9rZS13aWR0aDogNi44MjY2OHB4OyIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxwYXRoIGQ9Ik0yNzguMjYxLDB2MjMzLjczOUg1MTJWMEgyNzguMjYxeiBNNDc4LjYwOSwyMDAuMzQ4SDMxMS42NTJWMzMuMzkxaDE2Ni45NTdWMjAwLjM0OHoiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cmVjdCB4PSIzNDUuMDQzIiB5PSI2Ni43ODMiIHdpZHRoPSIxMDAuMTc0IiBoZWlnaHQ9IjEwMC4xNzQiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cGF0aCBkPSJNMCwyNzguMjYxVjUxMmgyMzMuNzM5VjI3OC4yNjFIMHogTTIwMC4zNDgsNDc4LjYwOUgzMy4zOTFWMzExLjY1MmgxNjYuOTU3VjQ3OC42MDl6IiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHJlY3QgeD0iNjYuNzgzIiB5PSIzNDUuMDQzIiB3aWR0aD0iMTAwLjE3NCIgaGVpZ2h0PSIxMDAuMTc0IiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIzNDUuMDQzLDMxMS42NTIgMzQ1LjA0MywyNzguMjYxIDI3OC4yNjEsMjc4LjI2MSAyNzguMjYxLDUxMiAzNDUuMDQzLDUxMiAzNDUuMDQzLDQ3OC42MDkgMzExLjY1Miw0NzguNjA5ICYjMTA7JiM5OyYjOTsmIzk7MzExLjY1Miw0MTEuODI2IDM0NS4wNDMsNDExLjgyNiAzNDUuMDQzLDM3OC40MzUgMzExLjY1MiwzNzguNDM1IDMxMS42NTIsMzExLjY1MiAmIzk7JiM5OyIgc3R5bGU9InN0cm9rZS1vcGFjaXR5OiAwLjE1OyBmaWxsOiByZ2IoNzcsIDc3LCA3Nyk7IHN0cm9rZS13aWR0aDogNi44MjY2OHB4OyIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxyZWN0IHg9IjQ3OC42MDkiIHk9IjI3OC4yNjEiIHdpZHRoPSIzMy4zOTEiIGhlaWdodD0iMzMuMzkxIiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSI0NzguNjA5LDM1Ni4xNzQgNDc4LjYwOSw0NzguNjA5IDQ0NS4yMTcsNDc4LjYwOSA0NDUuMjE3LDUxMiA1MTIsNTEyIDUxMiwzNTYuMTc0ICYjOTsmIzk7IiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHJlY3QgeD0iMzc4LjQzNSIgeT0iMjc4LjI2MSIgd2lkdGg9IjY2Ljc4MyIgaGVpZ2h0PSIzMy4zOTEiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cG9seWdvbiBwb2ludHM9IjQ0NS4yMTcsMzc4LjQzNSA0NDUuMjE3LDM0NS4wNDMgMzc4LjQzNSwzNDUuMDQzIDM3OC40MzUsNDQ1LjIxNyA0NDUuMjE3LDQ0NS4yMTcgNDQ1LjIxNyw0MTEuODI2ICYjMTA7JiM5OyYjOTsmIzk7NDExLjgyNiw0MTEuODI2IDQxMS44MjYsMzc4LjQzNSAmIzk7JiM5OyIgc3R5bGU9InN0cm9rZS1vcGFjaXR5OiAwLjE1OyBmaWxsOiByZ2IoNzcsIDc3LCA3Nyk7IHN0cm9rZS13aWR0aDogNi44MjY2OHB4OyIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxyZWN0IHg9IjM3OC40MzUiIHk9IjQ3OC42MDkiIHdpZHRoPSIzMy4zOTEiIGhlaWdodD0iMzMuMzkxIiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=';
 
-const Locales = ['ja', 'ja-Hira', 'en', 'zh-tw'];
+const Locales = ['ja', 'ja-Hira', 'en', 'zh-tw', 'zh-cn'];
 
 const Message = {
     qrCode : {
         'ja': 'QRコード',
         'ja-Hira': 'QRコード',
         'en': 'QR Code',
-        'zh-tw': '二維條碼'
+        'zh-tw': '二維條碼',
+        'zh-cn': '二维码'
     },
     qrStart : {
         'ja': '[INPUT]の読み取りを始める',
         'ja-Hira': '[INPUT]のよみとりをはじめる',
         'en': 'start scanning [INPUT]',
-        'zh-tw': '開始掃瞄[INPUT]'
+        'zh-tw': '開始掃瞄[INPUT]',
+        'zh-cn': '开始扫描[INPUT]'
     },
     qrCameraInput : {
         'ja': 'カメラ',
         'ja-Hira': 'カメラ',
         'en': 'camera',
-        'zh-tw': '相機'
+        'zh-tw': '相機',
+        'zh-cn': '摄像头'
     },
     qrStageInput : {
         'ja': 'ステージ',
         'ja-Hira': 'ステージ',
         'en': 'stage',
-        'zh-tw': '舞台'
+        'zh-tw': '舞台',
+        'zh-cn': '舞台'
     },
     qrStop : {
         'ja': '読み取りを止める',
         'ja-Hira': 'よみとりをとめる',
         'en': 'stop scanning',
-        'zh-tw': '停止掃瞄'
+        'zh-tw': '停止掃瞄',
+        'zh-cn': '停止扫描'
     },
     qrScanning : {
         'ja': '読み取り中',
         'ja-Hira': 'よみとりちゅう',
         'en': 'scanning?',
-        'zh-tw': '掃瞄中?'
+        'zh-tw': '掃瞄中?',
+        'zh-cn': '扫描中?'
     },
     qrSetInterval : {
         'ja': '読み取りの間隔を[INTERVAL]秒にする',
         'ja-Hira': 'よみとりのかんかくを[INTERVAL]びょうにする',
         'en': 'set scan interval [INTERVAL] sec',
-        'zh-tw': '設定掃瞄間隔[INTERVAL]秒'
+        'zh-tw': '設定掃瞄間隔[INTERVAL]秒',
+        'zh-cn': '设置扫描间隔[INTERVAL]秒'
     },
     qrData : {
         'ja': '読み取り結果',
         'ja-Hira': 'よみとりけっか',
         'en': 'data',
-        'zh-tw': '條碼內容'
+        'zh-tw': '條碼內容',
+        'zh-cn': '条码内容'
     },
     qrASCII : {
         'ja': '読み取り結果の[INDEX]番目の文字のASCIIコード',
         'ja-Hira': 'よみとりけっかの[INDEX]ばんめのもじのASCIIコード',
         'en': 'letter [INDEX] ASCII code of data',
-        'zh-tw': '文字[INDEX]的ASCII碼'
+        'zh-tw': '文字[INDEX]的ASCII碼',
+        'zh-cn': '文字[INDEX]的ASCII码'
     },
     qrCount : {
         'ja': '読み取ったコードの数',
         'ja-Hira': 'よみとったコードのかず',
         'en': 'number of codes',
-        'zh-tw': '條碼數量'
+        'zh-tw': '條碼數量',
+        'zh-cn': '条码数量'
     },
     qrDataAt : {
         'ja': '[INDEX]番目のコードの読み取り結果',
         'ja-Hira': '[INDEX]ばんめのコードのよみとりけっか',
         'en': 'data of code [INDEX]',
-        'zh-tw': '第[INDEX]個條碼內容'
+        'zh-tw': '第[INDEX]個條碼內容',
+        'zh-cn': '第[INDEX]个条码内容'
     },
     qrReset : {
         'ja': '読み取り結果を消す',
         'ja-Hira': 'よみとりけっかをけす',
         'en': 'reset data',
-        'zh-tw': '清除資料'
+        'zh-tw': '清除資料',
+        'zh-cn': '清除数据'
     },
     qrSetCameraTransparency : {
         'ja': 'カメラの透明度を[TRANSPARENCY]にする',
         'ja-Hira': 'カメラのとうめいどを[TRANSPARENCY]にする',
         'en': 'set camera transparency to [TRANSPARENCY]',
-        'zh-tw': '相機透明度設定為[TRANSPARENCY]'
+        'zh-tw': '相機透明度設定為[TRANSPARENCY]',
+        'zh-cn': '摄像头透明度设为[TRANSPARENCY]'
     },
     changeUsbWebcam:{
         'ja': 'カメラを切り替える',
         'ja-Hira': 'カメラをきりかえる',
         'en': 'use another camera',
-        'zh-tw': '切換鏡頭'
+        'zh-tw': '切換鏡頭',
+        'zh-cn': '切换镜头'
     },
     ue_cam:{
         'ja': '[WEBCAM]カメラを使う',
         'ja-Hira': '[WEBCAM]カメラをつかう',
         'en': 'use the [WEBCAM] camera',
         'zh-tw': '使用[WEBCAM]鏡頭',
+        'zh-cn': '使用[WEBCAM]镜头',
     },
     ue_Webcam:{
         'ja': ['背面', '前面'],
         'ja-Hira': ['うしろ', 'まえ'],
         'en': ['back','front'],
-        'zh-tw':['後','前']
+        'zh-tw': ['後','前'],
+        'zh-cn': ['后', '前']
     },
     // new/ 注入版（id qrScanner）的積木分類名稱，和原作者的「二維條碼」分開
     qrScanner : {
         'ja': 'QRコードスキャナー',
         'ja-Hira': 'QRコードスキャナー',
         'en': 'QR Code Scanner',
-        'zh-tw': 'QR Code 掃描'
+        'zh-tw': 'QR Code 掃描',
+        'zh-cn': '二维码扫描'
     }
 };
 
@@ -87950,6 +88180,9 @@ class voicetoTEXT {
         case 'zh-tw':
             nowLocale = 'zh-tw';
             break;
+        case 'zh-cn':
+            nowLocale = 'zh-cn';
+            break;
         default:
             nowLocale = 'en';
             break;
@@ -88413,119 +88646,143 @@ module.exports = {
 
 exports.name = {
     'en': "Speech to Text",
-    'zh-tw': "語音轉文字"
+    'zh-tw': "語音轉文字",
+    'zh-cn': '语音转文字'
 };
 
 // new/ 注入版（id speechToText）的積木分類名稱，和原作者的「語音轉文字」分開
 exports.nameNew = {
     'en': "Speech Recognition",
-    'zh-tw': "語音辨識"
+    'zh-tw': "語音辨識",
+    'zh-cn': '语音识别'
 };
 
 exports.voicetoTEXT = {
     'en': "transcribed text",
-    'zh-tw': "語音文字"
+    'zh-tw': "語音文字",
+    'zh-cn': '语音文字'
 };
 
 exports.pauseVoice = {
     'en': "pause speech to text",
-    'zh-tw': "暫停語音辨識"
+    'zh-tw': "暫停語音辨識",
+    'zh-cn': '暂停语音识别'
 };
 
 exports.nullTEXT = {
     'en': "clear transcribed text",
-    'zh-tw': "清除語音文字"
+    'zh-tw': "清除語音文字",
+    'zh-cn': '清除语音文字'
 };
 
 exports.beginVoice = {
     'en': "launch speech to text",
-    'zh-tw': "語音辨識開始"
+    'zh-tw': "語音辨識開始",
+    'zh-cn': '语音识别开始'
 };
 
 // 選單顯示的文字；存進專案的值固定用 stt-core.js 的 LANGS[].value（原作者中文介面的文字）
 exports.lang_List = {
     'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese'],
     'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語'],
+    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语'],
 };
 
 exports.setLang ={
     'en': "Lang set [LANG]",
-    'zh-tw': "語音設為[LANG]"
+    'zh-tw': "語音設為[LANG]",
+    'zh-cn': '语音设为[LANG]'
 };
 
 exports.listenAndWait = {
     'en': "listen and wait for a sentence",
-    'zh-tw': "語音辨識一句話並等待"
+    'zh-tw': "語音辨識一句話並等待",
+    'zh-cn': '语音识别一句话并等待'
 };
 
 exports.whenSentence = {
     'en': "when a sentence is recognized",
-    'zh-tw': "當辨識到一句話"
+    'zh-tw': "當辨識到一句話",
+    'zh-cn': '当识别到一句话'
 };
 
 exports.whenHeard = {
     'en': "when I hear [TEXT]",
-    'zh-tw': "當聽到 [TEXT]"
+    'zh-tw': "當聽到 [TEXT]",
+    'zh-cn': '当听到 [TEXT]'
 };
 
 exports.whenHeardDefault = {
     'en': "hello",
-    'zh-tw': "你好"
+    'zh-tw': "你好",
+    'zh-cn': '你好'
 };
 
 exports.interimText = {
     'en': "text being spoken",
-    'zh-tw': "還沒說完的文字"
+    'zh-tw': "還沒說完的文字",
+    'zh-cn': '还没说完的文字'
 };
 
 exports.allText = {
     'en': "all transcribed text",
-    'zh-tw': "全部語音文字"
+    'zh-tw': "全部語音文字",
+    'zh-cn': '全部语音文字'
 };
 
 exports.isListening = {
     'en': "listening?",
-    'zh-tw': "正在語音辨識？"
+    'zh-tw': "正在語音辨識？",
+    'zh-cn': '正在语音识别？'
 };
 
 exports.errorText = {
     'en': "speech recognition error",
-    'zh-tw': "語音辨識錯誤訊息"
+    'zh-tw': "語音辨識錯誤訊息",
+    'zh-cn': '语音识别错误信息'
 };
 
 // 錯誤代碼（SpeechRecognitionErrorEvent.error 與自訂的）→ 給學生看的訊息
 exports.errors = {
     'unsupported': {
         'en': "This browser does not support speech recognition. Please use Chrome or Edge.",
-        'zh-tw': "這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge"
+        'zh-tw': "這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge",
+        'zh-cn': '这个浏览器不支持语音识别，请改用 Chrome 或 Edge'
     },
     'not-allowed': {
         'en': "Microphone permission was denied.",
-        'zh-tw': "麥克風權限被拒絕，請在網址列左邊允許使用麥克風"
+        'zh-tw': "麥克風權限被拒絕，請在網址列左邊允許使用麥克風",
+        'zh-cn': '麦克风权限被拒绝，请在地址栏左侧允许使用麦克风'
     },
     'service-not-allowed': {
         'en': "The speech recognition service is not allowed in this browser.",
-        'zh-tw': "瀏覽器不允許使用語音辨識服務"
+        'zh-tw': "瀏覽器不允許使用語音辨識服務",
+        'zh-cn': '浏览器不允许使用语音识别服务'
     },
     'audio-capture': {
         'en': "No microphone was found.",
-        'zh-tw': "找不到麥克風"
+        'zh-tw': "找不到麥克風",
+        'zh-cn': '找不到麦克风'
     },
     'network': {
         'en': "Network error. Speech recognition needs an internet connection.",
-        'zh-tw': "網路錯誤，語音辨識需要連上網路"
+        'zh-tw': "網路錯誤，語音辨識需要連上網路",
+        'zh-cn': '网络错误，语音识别需要联网'
     },
     'language-not-supported': {
         'en': "This language is not supported.",
-        'zh-tw': "不支援這個語言"
+        'zh-tw': "不支援這個語言",
+        'zh-cn': '不支持这个语言'
     },
     'bad-lang': {
         'en': "Unknown language.",
-        'zh-tw': "看不懂這個語言設定"
+        'zh-tw': "看不懂這個語言設定",
+        'zh-cn': '看不懂这个语言设置'
     },
     'stopped': {
         'en': "Speech recognition stopped. Please start it again.",
-        'zh-tw': "語音辨識停止了，請重新開始"
+        'zh-tw': "語音辨識停止了，請重新開始",
+        'zh-cn': '语音识别停止了，请重新开始'
     }
 };
 
@@ -88570,7 +88827,8 @@ const IS_NEW = true;
 const STATE_KEY = 'osep.' + EXT_ID;
 
 const getLocale = function () {
-    return formatMessage.setup().locale === 'zh-tw' ? 'zh-tw' : 'en';
+    const locale = formatMessage.setup().locale;
+    return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
 };
 
 /**
@@ -89932,102 +90190,122 @@ module.exports = {
 // new/ 注入版（id textToSpeech）的積木分類名稱，和官方的「文字轉語音」分開
 exports.nameNew = {
     'en': 'Read Aloud',
-    'zh-tw': '語音朗讀'
+    'zh-tw': '語音朗讀',
+    'zh-cn': '语音朗读'
 };
 
 exports.speak = {
     'en': 'start speaking [WORDS]',
-    'zh-tw': '開始唸 [WORDS]'
+    'zh-tw': '開始唸 [WORDS]',
+    'zh-cn': '开始朗读 [WORDS]'
 };
 
 exports.setBrowserVoice = {
     'en': 'set browser voice to [NAME]',
-    'zh-tw': '瀏覽器聲音設為 [NAME]'
+    'zh-tw': '瀏覽器聲音設為 [NAME]',
+    'zh-cn': '浏览器声音设为 [NAME]'
 };
 
 exports.autoVoice = {
     'en': 'auto (by language)',
-    'zh-tw': '自動（依語言）'
+    'zh-tw': '自動（依語言）',
+    'zh-cn': '自动（按语言）'
 };
 
 exports.noVoice = {
     'en': '(no browser voices)',
-    'zh-tw': '（沒有瀏覽器聲音）'
+    'zh-tw': '（沒有瀏覽器聲音）',
+    'zh-cn': '（没有浏览器声音）'
 };
 
 exports.online = {
     'en': ' (online)',
-    'zh-tw': '（線上）'
+    'zh-tw': '（線上）',
+    'zh-cn': '（在线）'
 };
 
 exports.setRate = {
     'en': 'set speed to [RATE] %',
-    'zh-tw': '語速設為 [RATE] %'
+    'zh-tw': '語速設為 [RATE] %',
+    'zh-cn': '语速设为 [RATE] %'
 };
 
 exports.setPitch = {
     'en': 'set pitch to [PITCH] %',
-    'zh-tw': '音高設為 [PITCH] %'
+    'zh-tw': '音高設為 [PITCH] %',
+    'zh-cn': '音调设为 [PITCH] %'
 };
 
 exports.setVolume = {
     'en': 'set speech volume to [VOLUME] %',
-    'zh-tw': '朗讀音量設為 [VOLUME] %'
+    'zh-tw': '朗讀音量設為 [VOLUME] %',
+    'zh-cn': '朗读音量设为 [VOLUME] %'
 };
 
 exports.stopSpeaking = {
     'en': 'stop speaking',
-    'zh-tw': '停止唸'
+    'zh-tw': '停止唸',
+    'zh-cn': '停止朗读'
 };
 
 exports.isSpeaking = {
     'en': 'speaking?',
-    'zh-tw': '正在唸？'
+    'zh-tw': '正在唸？',
+    'zh-cn': '正在朗读？'
 };
 
 exports.currentVoice = {
     'en': 'current voice',
-    'zh-tw': '目前聲音'
+    'zh-tw': '目前聲音',
+    'zh-cn': '当前声音'
 };
 
 exports.voiceCount = {
     'en': 'number of browser voices',
-    'zh-tw': '瀏覽器聲音數量'
+    'zh-tw': '瀏覽器聲音數量',
+    'zh-cn': '浏览器声音数量'
 };
 
 exports.voiceNameAt = {
     'en': 'browser voice [N]',
-    'zh-tw': '第 [N] 個瀏覽器聲音'
+    'zh-tw': '第 [N] 個瀏覽器聲音',
+    'zh-cn': '第 [N] 个浏览器声音'
 };
 
 exports.errorText = {
     'en': 'speech error',
-    'zh-tw': '朗讀錯誤訊息'
+    'zh-tw': '朗讀錯誤訊息',
+    'zh-cn': '朗读错误信息'
 };
 
 exports.scratchVoice = {
     'en': 'Scratch voice: ',
-    'zh-tw': 'Scratch 語音：'
+    'zh-tw': 'Scratch 語音：',
+    'zh-cn': 'Scratch 语音：'
 };
 
 exports.errNoBrowser = {
     'en': 'This browser has no built-in voices; using the Scratch voice instead.',
-    'zh-tw': '這個瀏覽器沒有內建聲音，改用 Scratch 語音'
+    'zh-tw': '這個瀏覽器沒有內建聲音，改用 Scratch 語音',
+    'zh-cn': '这个浏览器没有内置声音，改用 Scratch 语音'
 };
 
 exports.errVoiceNotFound = {
     'en': 'Voice not found: ',
-    'zh-tw': '找不到聲音：'
+    'zh-tw': '找不到聲音：',
+    'zh-cn': '找不到声音：'
 };
 
 exports.errService = {
     'en': 'Could not reach the Scratch speech service',
-    'zh-tw': '連不上 Scratch 語音服務'
+    'zh-tw': '連不上 Scratch 語音服務',
+    'zh-cn': '连不上 Scratch 语音服务'
 };
 
 exports.errBrowser = {
     'en': 'The browser could not speak: ',
-    'zh-tw': '瀏覽器唸不出來：'
+    'zh-tw': '瀏覽器唸不出來：',
+    'zh-cn': '浏览器无法朗读：'
 };
 
 
@@ -95985,7 +96263,7 @@ class Scratch3KeywordRisk {
 
     _setLocale () {
         const locale = formatMessage.setup().locale;
-        return locale === 'zh-tw' ? 'zh-tw' : 'en';
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
     }
 
     /** 文字（{risk}、{safe} 換成目前的標記名稱） */
@@ -96242,7 +96520,7 @@ class Scratch3KeywordRisk {
     /* ---------- 特徵設定 ---------- */
 
     loadSample () {
-        const s = samples.scam();
+        const s = samples.scam(theLocale);
         this._features = s.features;
         this._data = s.data;
         this._riskLabel = s.riskLabel;
@@ -96973,14 +97251,56 @@ const MESSAGES = [
     ['銀行APP更新通知：新版介面上線，操作更方便，歡迎多加使用。', SAFE]
 ];
 
-/** 每次回傳新的複本（插件會修改） */
-const scam = () => ({
-    riskLabel: RISK,
-    safeLabel: SAFE,
-    threshold: 0.5,
-    features: FEATURES.map(f => Object.assign({}, f, {keywords: f.keywords.slice()})),
-    data: MESSAGES.map(m => ({text: m[0], label: m[1]}))
-});
+// 簡體中文版（介面切到「简体中文」時使用；內容同上，關鍵字與訊息一起轉換，命中結果相同）
+const RISK_CN = '诈骗';
+const SAFE_CN = '正常';
+
+const FEATURES_CN = [
+    {
+        id: 'F1', name: '链接/网址', keywords: ['链接', '网址', '点击'],
+        reminder: '不要点击不明的链接或网址，可以先向官方渠道确认。'
+    },
+    {
+        id: 'F2', name: '要求提供个人信息或钱财', keywords: ['密码', '账号', '身份证号', '汇款', '转账'],
+        reminder: '切勿提供密码、账号、身份证号，也不要按照消息汇款或转账。'
+    },
+    {
+        id: 'F3', name: '紧急/威胁语气', keywords: ['立即', '否则', '逾期', '尽快'],
+        reminder: '遇到催促或威胁的语气先冷静下来，不要急着照做。'
+    },
+    {
+        id: 'F4', name: '自称机构/权威身份', keywords: ['银行', '客服中心', '警察局', '法院'],
+        reminder: '自称银行、客服、警察或法院时，请自己拨打官方电话核实，或拨打当地反诈骗专线。'
+    }
+];
+
+const MESSAGES_CN = [
+    ['银行客服中心通知：您的账户异常，请立即点击链接并提供密码，否则账户将被冻结。', RISK_CN],
+    ['警察局来电通知您涉嫌刑事案件，要求立即汇款以撤销通缉，否则将依法逮捕。', RISK_CN],
+    ['法院通知您的罚单已逾期，请立即点击链接缴纳，否则将强制执行。', RISK_CN],
+    ['您的宽带账单已逾期，请尽快提供身份证号以核对身份。', RISK_CN],
+    ['提醒您，图书馆借阅的书籍已逾期，请尽快归还。', SAFE_CN],
+    ['妈，我今天晚上会晚点回家，先跟你说一声，晚饭不用等我。', SAFE_CN],
+    ['这是我最近发现的好东西链接，点击链接看看吧，你一定会喜欢！', RISK_CN],
+    ['同学会的活动相册链接在这里，点击链接就能看到大家的照片。', SAFE_CN],
+    ['老师说明天要交作业，记得先把作业写完再出门哦。', SAFE_CN],
+    ['银行APP更新通知：新版界面上线，操作更方便，欢迎多加使用。', SAFE_CN]
+];
+
+/**
+ * 每次回傳新的複本（插件會修改）
+ * @param {string} [locale] 'zh-cn' 用簡體版，其他用繁體版
+ */
+const scam = locale => {
+    const cn = locale === 'zh-cn';
+    return {
+        riskLabel: cn ? RISK_CN : RISK,
+        safeLabel: cn ? SAFE_CN : SAFE,
+        threshold: 0.5,
+        features: (cn ? FEATURES_CN : FEATURES).map(f => Object.assign({}, f, {keywords: f.keywords.slice()})),
+        data: (cn ? MESSAGES_CN : MESSAGES).map(m => ({text: m[0], label: m[1]}))
+    };
+};
 
 module.exports = {scam};
 
@@ -96994,125 +97314,137 @@ module.exports = {scam};
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 /* 中英文字（CommonJS，可直接在 Node 測試）；{risk}、{safe} 會換成目前的標記名稱 */
-const t = (en, zh) => ({'en': en, 'zh-tw': zh});
+const t = (en, zh, cn) => ({'en': en, 'zh-tw': zh, 'zh-cn': cn});
 
 module.exports = {
-    title: t('Keyword Risk Detector', '關鍵字風險偵測'),
+    title: t('Keyword Risk Detector', '關鍵字風險偵測', '关键词风险检测'),
 
     // 積木：特徵設定
-    loadSample: t('load sample: scam messages', '載入範例：防詐簡訊'),
-    clearFeatures: t('clear all features', '清除所有特徵'),
-    setFeature: t('set feature [FEAT] name [NAME] keywords [KEYWORDS]', '設定特徵 [FEAT] 名稱 [NAME] 關鍵字 [KEYWORDS]'),
-    setReminder: t('set reminder of feature [FEAT] to [TEXT]', '設定特徵 [FEAT] 的提醒 [TEXT]'),
-    setLabels: t('set labels: risky [RISK] normal [SAFE]', '標記名稱設為 有風險 [RISK] 正常 [SAFE]'),
-    setThreshold: t('set threshold to [T]', '判斷門檻設為 [T]'),
-    setMethod: t('set scoring method to [METHOD]', '計算方式設為 [METHOD]'),
+    loadSample: t('load sample: scam messages', '載入範例：防詐簡訊', '加载示例：防诈骗短信'),
+    clearFeatures: t('clear all features', '清除所有特徵', '清除所有特征'),
+    setFeature: t('set feature [FEAT] name [NAME] keywords [KEYWORDS]', '設定特徵 [FEAT] 名稱 [NAME] 關鍵字 [KEYWORDS]',
+        '设置特征 [FEAT] 名称 [NAME] 关键词 [KEYWORDS]'),
+    setReminder: t('set reminder of feature [FEAT] to [TEXT]', '設定特徵 [FEAT] 的提醒 [TEXT]', '设置特征 [FEAT] 的提醒 [TEXT]'),
+    setLabels: t('set labels: risky [RISK] normal [SAFE]', '標記名稱設為 有風險 [RISK] 正常 [SAFE]',
+        '标签名称设为 有风险 [RISK] 正常 [SAFE]'),
+    setThreshold: t('set threshold to [T]', '判斷門檻設為 [T]', '判断阈值设为 [T]'),
+    setMethod: t('set scoring method to [METHOD]', '計算方式設為 [METHOD]', '计算方式设为 [METHOD]'),
 
     // 積木：訓練資料
-    clearData: t('clear training data', '清除訓練資料'),
-    addMessage: t('add training message [TEXT] label [LABEL]', '加入訓練訊息 [TEXT] 標記 [LABEL]'),
+    clearData: t('clear training data', '清除訓練資料', '清除训练数据'),
+    addMessage: t('add training message [TEXT] label [LABEL]', '加入訓練訊息 [TEXT] 標記 [LABEL]', '加入训练消息 [TEXT] 标签 [LABEL]'),
     loadFromLists: t('load training data from list [TEXTS] with labels in list [LABELS]',
-        '從清單 [TEXTS] 和標記清單 [LABELS] 讀入訓練資料'),
+        '從清單 [TEXTS] 和標記清單 [LABELS] 讀入訓練資料',
+        '从列表 [TEXTS] 和标签列表 [LABELS] 读入训练数据'),
     loadFromSheet: t('load training data from Google data [DATA] message column [TEXTCOL] label column [LABELCOL]',
-        '從 Google 資料 [DATA] 讀入訓練資料，訊息欄 [TEXTCOL] 標記欄 [LABELCOL]'),
-    train: t('calculate risk values', '計算風險值'),
-    dataCount: t('number of training messages', '訓練訊息數量'),
-    dataProp: t('training message [N] [PROP]', '第 [N] 則訓練訊息的 [PROP]'),
-    riskValue: t('risk value of feature [FEAT]', '特徵 [FEAT] 的風險值'),
-    featureInfo: t('feature [FEAT] [INFO]', '特徵 [FEAT] 的 [INFO]'),
+        '從 Google 資料 [DATA] 讀入訓練資料，訊息欄 [TEXTCOL] 標記欄 [LABELCOL]',
+        '从 Google 数据 [DATA] 读入训练数据，消息列 [TEXTCOL] 标签列 [LABELCOL]'),
+    train: t('calculate risk values', '計算風險值', '计算风险值'),
+    dataCount: t('number of training messages', '訓練訊息數量', '训练消息数量'),
+    dataProp: t('training message [N] [PROP]', '第 [N] 則訓練訊息的 [PROP]', '第 [N] 条训练消息的 [PROP]'),
+    riskValue: t('risk value of feature [FEAT]', '特徵 [FEAT] 的風險值', '特征 [FEAT] 的风险值'),
+    featureInfo: t('feature [FEAT] [INFO]', '特徵 [FEAT] 的 [INFO]', '特征 [FEAT] 的 [INFO]'),
 
     // 積木：判斷新訊息
-    featureOf: t('[TEXT] feature [FEAT]', '[TEXT] 的特徵 [FEAT]'),
-    matchedFeatures: t('features matched by [TEXT]', '[TEXT] 符合的特徵'),
-    riskScore: t('risk score of [TEXT]', '[TEXT] 的風險分數'),
-    verdict: t('result of [TEXT]', '[TEXT] 的判斷結果'),
-    isRisky: t('[TEXT] is likely {risk}?', '[TEXT] 疑似{risk}？'),
-    reminders: t('reminders for [TEXT]', '[TEXT] 的提醒'),
+    featureOf: t('[TEXT] feature [FEAT]', '[TEXT] 的特徵 [FEAT]', '[TEXT] 的特征 [FEAT]'),
+    matchedFeatures: t('features matched by [TEXT]', '[TEXT] 符合的特徵', '[TEXT] 符合的特征'),
+    riskScore: t('risk score of [TEXT]', '[TEXT] 的風險分數', '[TEXT] 的风险分数'),
+    verdict: t('result of [TEXT]', '[TEXT] 的判斷結果', '[TEXT] 的判断结果'),
+    isRisky: t('[TEXT] is likely {risk}?', '[TEXT] 疑似{risk}？', '[TEXT] 疑似{risk}？'),
+    reminders: t('reminders for [TEXT]', '[TEXT] 的提醒', '[TEXT] 的提醒'),
 
     // 積木：工具
-    containsAny: t('[TEXT] contains any of [KEYWORDS]?', '[TEXT] 包含 [KEYWORDS] 其中一個？'),
-    keywordsFound: t('keywords found in [TEXT] for feature [FEAT]', '[TEXT] 中特徵 [FEAT] 找到的關鍵字'),
-    showTable: t('show risk table', '顯示風險值表'),
-    closeTable: t('close risk table', '關閉風險值表'),
-    status: t('detector status', '偵測狀態'),
+    containsAny: t('[TEXT] contains any of [KEYWORDS]?', '[TEXT] 包含 [KEYWORDS] 其中一個？', '[TEXT] 包含 [KEYWORDS] 其中一个？'),
+    keywordsFound: t('keywords found in [TEXT] for feature [FEAT]', '[TEXT] 中特徵 [FEAT] 找到的關鍵字',
+        '[TEXT] 中特征 [FEAT] 找到的关键词'),
+    showTable: t('show risk table', '顯示風險值表', '显示风险值表'),
+    closeTable: t('close risk table', '關閉風險值表', '关闭风险值表'),
+    status: t('detector status', '偵測狀態', '检测状态'),
 
     // 預設值
-    defText: t('Click the link now', '請立即點擊連結'),
-    defName: t('links / URLs', '連結／網址'),
-    defKeywords: t('連結、網址、點擊', '連結、網址、點擊'),
-    defReminder: t('Do not click unknown links.', '不要點擊不明的連結或網址。'),
-    defRisk: t('scam', '詐騙'),
-    defSafe: t('normal', '正常'),
-    textsList: t('messages', '訊息'),
-    labelsList: t('labels', '標記'),
-    colText: t('message', '訊息'),
-    colLabel: t('label', '標記'),
+    defText: t('Click the link now', '請立即點擊連結', '请立即点击链接'),
+    defName: t('links / URLs', '連結／網址', '链接/网址'),
+    defKeywords: t('連結、網址、點擊', '連結、網址、點擊', '链接、网址、点击'),
+    defReminder: t('Do not click unknown links.', '不要點擊不明的連結或網址。', '不要点击不明的链接或网址。'),
+    defRisk: t('scam', '詐騙', '诈骗'),
+    defSafe: t('normal', '正常', '正常'),
+    textsList: t('messages', '訊息', '消息'),
+    labelsList: t('labels', '標記', '标签'),
+    colText: t('message', '訊息', '消息'),
+    colLabel: t('label', '標記', '标签'),
 
     // 選單
-    prop_text: t('text', '內容'),
-    prop_label: t('label', '標記'),
-    info_name: t('name', '名稱'),
-    info_keywords: t('keywords', '關鍵字'),
-    info_reminder: t('reminder', '提醒'),
-    info_hit: t('number of matching messages', '符合則數'),
-    info_risky: t('number of matching {risk} messages', '符合且{risk}的則數'),
-    noList: t('(no list)', '（沒有清單）'),
-    method_average: t('average', '平均'),
-    method_noisyOr: t('add up (noisy-OR)', '累加'),
-    method_bayes: t('naive Bayes', '單純貝氏'),
+    prop_text: t('text', '內容', '内容'),
+    prop_label: t('label', '標記', '标签'),
+    info_name: t('name', '名稱', '名称'),
+    info_keywords: t('keywords', '關鍵字', '关键词'),
+    info_reminder: t('reminder', '提醒', '提醒'),
+    info_hit: t('number of matching messages', '符合則數', '符合条数'),
+    info_risky: t('number of matching {risk} messages', '符合且{risk}的則數', '符合且{risk}的条数'),
+    noList: t('(no list)', '（沒有清單）', '（没有列表）'),
+    method_average: t('average', '平均', '平均'),
+    method_noisyOr: t('add up (noisy-OR)', '累加', '累加'),
+    method_bayes: t('naive Bayes', '單純貝氏', '朴素贝叶斯'),
 
     // 結果
-    verdictRisk: t('likely {risk}', '疑似{risk}'),
+    verdictRisk: t('likely {risk}', '疑似{risk}', '疑似{risk}'),
 
     // 狀態
-    st_ready: t('ready', '準備好了'),
-    st_sample: t('sample loaded: {f} features, {n} messages', '已載入範例：{f} 個特徵、{n} 則訊息'),
-    st_trained: t('risk values calculated from {n} messages', '已用 {n} 則訊息計算風險值'),
-    st_noFeature: t('no features yet: set a feature first', '還沒有特徵：請先設定特徵'),
-    st_noData: t('no training data yet', '還沒有訓練資料'),
-    st_loaded: t('loaded {n} training messages from lists', '從清單讀入 {n} 則訓練訊息'),
-    st_sheet: t('loaded {n} training messages from Google data', '從 Google 資料讀入 {n} 則訓練訊息'),
+    st_ready: t('ready', '準備好了', '准备好了'),
+    st_sample: t('sample loaded: {f} features, {n} messages', '已載入範例：{f} 個特徵、{n} 則訊息', '已加载示例：{f} 个特征、{n} 条消息'),
+    st_trained: t('risk values calculated from {n} messages', '已用 {n} 則訊息計算風險值', '已用 {n} 条消息计算风险值'),
+    st_noFeature: t('no features yet: set a feature first', '還沒有特徵：請先設定特徵', '还没有特征：请先设置特征'),
+    st_noData: t('no training data yet', '還沒有訓練資料', '还没有训练数据'),
+    st_loaded: t('loaded {n} training messages from lists', '從清單讀入 {n} 則訓練訊息', '从列表读入 {n} 条训练消息'),
+    st_sheet: t('loaded {n} training messages from Google data', '從 Google 資料讀入 {n} 則訓練訊息', '从 Google 数据读入 {n} 条训练消息'),
     st_badData: t('Google data is not readable: put the "Google data" block of the Google Sheets extension here',
-        'Google 資料格式不對：請放「讀寫 Google 試算表」的「讀取的 Google 資料」積木'),
-    st_noColumn: t('Google data has no column "{name}" (columns: {cols})', 'Google 資料裡沒有「{name}」欄（有：{cols}）'),
-    st_noList: t('cannot find list "{name}"', '找不到清單「{name}」'),
-    st_judged: t('{verdict} (risk score {score})', '{verdict}（風險分數 {score}）'),
-    st_method: t('scoring method: {name}, threshold set to {t}', '計算方式：{name}，判斷門檻改為 {t}'),
-    st_badMethod: t('unknown scoring method "{name}"', '沒有「{name}」這種計算方式'),
-    st_popup: t('pop-up blocked: showing the table on this page', '彈出視窗被擋住，改在本頁顯示'),
+        'Google 資料格式不對：請放「讀寫 Google 試算表」的「讀取的 Google 資料」積木',
+        'Google 数据格式不对：请放“读写 Google 表格”的“读取的 Google 数据”积木'),
+    st_noColumn: t('Google data has no column "{name}" (columns: {cols})', 'Google 資料裡沒有「{name}」欄（有：{cols}）',
+        'Google 数据里没有“{name}”列（有：{cols}）'),
+    st_noList: t('cannot find list "{name}"', '找不到清單「{name}」', '找不到列表“{name}”'),
+    st_judged: t('{verdict} (risk score {score})', '{verdict}（風險分數 {score}）', '{verdict}（风险分数 {score}）'),
+    st_method: t('scoring method: {name}, threshold set to {t}', '計算方式：{name}，判斷門檻改為 {t}', '计算方式：{name}，判断阈值改为 {t}'),
+    st_badMethod: t('unknown scoring method "{name}"', '沒有「{name}」這種計算方式', '没有“{name}”这种计算方式'),
+    st_popup: t('pop-up blocked: showing the table on this page', '彈出視窗被擋住，改在本頁顯示', '弹出窗口被拦截，改在本页显示'),
 
     // 風險值表視窗
-    tbl_title: t('Risk table', '風險值表'),
-    tbl_features: t('Features and risk values', '特徵與風險值'),
+    tbl_title: t('Risk table', '風險值表', '风险值表'),
+    tbl_features: t('Features and risk values', '特徵與風險值', '特征与风险值'),
     tbl_formula: t('risk value = matching {risk} messages ÷ matching messages',
-        '風險值 ＝ 符合且{risk}的則數 ÷ 符合的總則數'),
-    tbl_feature: t('Feature', '特徵'),
-    tbl_name: t('Name', '名稱'),
-    tbl_keywords: t('Keywords', '關鍵字'),
-    tbl_hit: t('Matching', '符合則數'),
-    tbl_risky: t('{risk}', '{risk}則數'),
-    tbl_value: t('Risk value', '風險值'),
-    tbl_data: t('Training messages', '訓練訊息'),
-    tbl_no: t('No.', '編號'),
-    tbl_text: t('Message', '簡訊內容'),
-    tbl_label: t('Label', '標記'),
-    tbl_last: t('Last judged message', '最後判斷的訊息'),
-    tbl_score: t('Risk score', '風險分數'),
-    tbl_result: t('Result', '判斷結果'),
-    tbl_method: t('Scoring method: {name}', '計算方式：{name}'),
+        '風險值 ＝ 符合且{risk}的則數 ÷ 符合的總則數',
+        '风险值 ＝ 符合且{risk}的条数 ÷ 符合的总条数'),
+    tbl_feature: t('Feature', '特徵', '特征'),
+    tbl_name: t('Name', '名稱', '名称'),
+    tbl_keywords: t('Keywords', '關鍵字', '关键词'),
+    tbl_hit: t('Matching', '符合則數', '符合条数'),
+    tbl_risky: t('{risk}', '{risk}則數', '{risk}条数'),
+    tbl_value: t('Risk value', '風險值', '风险值'),
+    tbl_data: t('Training messages', '訓練訊息', '训练消息'),
+    tbl_no: t('No.', '編號', '编号'),
+    tbl_text: t('Message', '簡訊內容', '短信内容'),
+    tbl_label: t('Label', '標記', '标签'),
+    tbl_last: t('Last judged message', '最後判斷的訊息', '最后判断的消息'),
+    tbl_score: t('Risk score', '風險分數', '风险分数'),
+    tbl_result: t('Result', '判斷結果', '判断结果'),
+    tbl_method: t('Scoring method: {name}', '計算方式：{name}', '计算方式：{name}'),
     tbl_m_average: t('risk score = average of the risk values of matched features',
-        '風險分數 ＝ 符合的特徵風險值的平均'),
+        '風險分數 ＝ 符合的特徵風險值的平均',
+        '风险分数 ＝ 符合的特征风险值的平均'),
     tbl_m_noisyOr: t('risk score = 1 − (1 − risk value) × (1 − risk value) × … for matched features (more matches, more risk)',
-        '風險分數 ＝ 1 −（1 − 風險值）×（1 − 風險值）× …（只算符合的特徵；符合越多越可疑）'),
+        '風險分數 ＝ 1 −（1 − 風險值）×（1 − 風險值）× …（只算符合的特徵；符合越多越可疑）',
+        '风险分数 ＝ 1 −（1 − 风险值）×（1 − 风险值）× …（只算符合的特征；符合越多越可疑）'),
     tbl_m_bayes: t('risk score = probability of {risk}, from the share of {risk} messages and whether each feature appears or not (naive Bayes, +1 smoothing)',
-        '風險分數 ＝ {risk}的機率：用訓練資料中{risk}的比例，加上每個特徵「有出現／沒出現」的機率計算（單純貝氏，分子加 1、分母加 2 平滑）'),
-    tbl_pRisk: t('Appears in {risk}', '在{risk}訊息出現的機率'),
-    tbl_pSafe: t('Appears in {safe}', '在{safe}訊息出現的機率'),
-    tbl_bayesDetail: t('naive Bayes (all features count)', '單純貝氏（所有特徵都算）'),
-    tbl_threshold: t('Threshold: risk score ≥ {t} → {risk}', '判斷門檻：風險分數 ≥ {t} → 疑似{risk}'),
-    tbl_none: t('(none)', '（沒有）'),
-    tbl_noMatch: t('no feature matched: risk score 0', '沒有符合任何特徵：風險分數 0'),
-    close: t('Close', '關閉')
+        '風險分數 ＝ {risk}的機率：用訓練資料中{risk}的比例，加上每個特徵「有出現／沒出現」的機率計算（單純貝氏，分子加 1、分母加 2 平滑）',
+        '风险分数 ＝ {risk}的概率：用训练数据中{risk}的比例，加上每个特征“出现/没出现”的概率计算（朴素贝叶斯，分子加 1、分母加 2 平滑）'),
+    tbl_pRisk: t('Appears in {risk}', '在{risk}訊息出現的機率', '在{risk}消息中出现的概率'),
+    tbl_pSafe: t('Appears in {safe}', '在{safe}訊息出現的機率', '在{safe}消息中出现的概率'),
+    tbl_bayesDetail: t('naive Bayes (all features count)', '單純貝氏（所有特徵都算）', '朴素贝叶斯（所有特征都算）'),
+    tbl_threshold: t('Threshold: risk score ≥ {t} → {risk}', '判斷門檻：風險分數 ≥ {t} → 疑似{risk}',
+        '判断阈值：风险分数 ≥ {t} → 疑似{risk}'),
+    tbl_none: t('(none)', '（沒有）', '（没有）'),
+    tbl_noMatch: t('no feature matched: risk score 0', '沒有符合任何特徵：風險分數 0', '没有符合任何特征：风险分数 0'),
+    close: t('Close', '關閉', '关闭')
 };
 
 
@@ -97139,6 +97471,20 @@ const LASS_URI = AIRBOX_RELAY_URL + '?device_id=';
 const AIRBOX_FINDER_URL = 'https://andrewyang92.github.io/osep_web_serial/airbox/';
 const AQI_URI = 'https://data.moenv.gov.tw/api/v2/aqx_p_432?api_key=0ef90d4c-45c1-4b11-b8cc-b9a28b142096';
 const WERTHER_URL = 'https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?format=JSON&Authorization=';
+
+/** 選單的值是顯示文字：英文、繁中、簡中都認得（不同語言介面存的專案也能用） */
+const isText = function (value, entry) {
+    const v = String(value);
+    return Object.keys(entry).some(lang => entry[lang] === v);
+};
+/** [[文字條目, 值], …] → {任一語言的文字: 值} */
+const byText = function (pairs) {
+    const map = {};
+    pairs.forEach(([entry, value]) => Object.keys(entry).forEach(lang => {
+        map[entry[lang]] = value;
+    }));
+    return map;
+};
 
 let theLocale = null;
 
@@ -97217,6 +97563,9 @@ class gasoLASS {
         switch (formatMessage.setup().locale) {
             case 'zh-tw':
                 nowLocale = 'zh-tw';
+                break;
+            case 'zh-cn':
+                nowLocale = 'zh-cn';
                 break;
             default:
                 nowLocale = 'en';
@@ -97484,11 +97833,11 @@ class gasoLASS {
         if (this.fetched) {
             if (attr == "PM2.5")
                 return this.LASSData["s_d0"];
-            if (attr == msg.tempc[theLocale])
+            if (isText(attr, msg.tempc))
                 return this.LASSData["s_t0"];
-            if (attr == msg.humidity[theLocale])
+            if (isText(attr, msg.humidity))
                 return this.LASSData["s_h0"];
-            if (attr == msg.time[theLocale]) {
+            if (isText(attr, msg.time)) {
                 var date = this.LASSData["timestamp"].substring(0, 10);
                 var dateTime = date + " " + this.LASSData["time"];
                 return dateTime;
@@ -97568,30 +97917,30 @@ class gasoLASS {
         var forecastTime = args.forecastTime;
         var weatherAttrs = args.weatherAttrs;
 
-        var locationMap = {
-            [msg.taipeiCity[theLocale]]: 5,
-            [msg.newTaipeiCity[theLocale]]: 1,
-            [msg.taoyuanCity[theLocale]]: 13,
-            [msg.taichungCity[theLocale]]: 11,
-            [msg.tainanCity[theLocale]]: 6,
-            [msg.kaohsiungCity[theLocale]]: 15,
-            [msg.keelungCity[theLocale]]: 18,
-            [msg.hsinchuCounty[theLocale]]: 3,
-            [msg.hsinchuCity[theLocale]]: 4,
-            [msg.miaoliCounty[theLocale]]: 8,
-            [msg.changhuaCounty[theLocale]]: 20,
-            [msg.nantouCounty[theLocale]]: 14,
-            [msg.yunlinCounty[theLocale]]: 9,
-            [msg.chiayiCounty[theLocale]]: 0,
-            [msg.chiayiCity[theLocale]]: 2,
-            [msg.pingtungCounty[theLocale]]: 17,
-            [msg.yilanCounty[theLocale]]: 7,
-            [msg.hualienCounty[theLocale]]: 10,
-            [msg.taitungCounty[theLocale]]: 12,
-            [msg.penghuCounty[theLocale]]: 19,
-            [msg.kinmenCounty[theLocale]]: 16,
-            [msg.lienchiangCounty[theLocale]]: 21
-        };
+        var locationMap = byText([
+            [msg.taipeiCity, 5],
+            [msg.newTaipeiCity, 1],
+            [msg.taoyuanCity, 13],
+            [msg.taichungCity, 11],
+            [msg.tainanCity, 6],
+            [msg.kaohsiungCity, 15],
+            [msg.keelungCity, 18],
+            [msg.hsinchuCounty, 3],
+            [msg.hsinchuCity, 4],
+            [msg.miaoliCounty, 8],
+            [msg.changhuaCounty, 20],
+            [msg.nantouCounty, 14],
+            [msg.yunlinCounty, 9],
+            [msg.chiayiCounty, 0],
+            [msg.chiayiCity, 2],
+            [msg.pingtungCounty, 17],
+            [msg.yilanCounty, 7],
+            [msg.hualienCounty, 10],
+            [msg.taitungCounty, 12],
+            [msg.penghuCounty, 19],
+            [msg.kinmenCounty, 16],
+            [msg.lienchiangCounty, 21]
+        ]);
 
         locationName = locationMap[locationName];
 
@@ -97603,13 +97952,13 @@ class gasoLASS {
 
         forecastTime = forecastTimeMap[forecastTime];
 
-        var weatherAttrsMap = {
-            [msg.Wx[theLocale]]: 0,
-            [msg.MaxT[theLocale]]: 4,
-            [msg.MinT[theLocale]]: 2,
-            [msg.CI[theLocale]]: 3,
-            [msg.PoP[theLocale]]: 1
-        };
+        var weatherAttrsMap = byText([
+            [msg.Wx, 0],
+            [msg.MaxT, 4],
+            [msg.MinT, 2],
+            [msg.CI, 3],
+            [msg.PoP, 1]
+        ]);
 
         weatherAttrs = weatherAttrsMap[weatherAttrs];
 
@@ -97633,224 +97982,268 @@ module.exports = gasoLASS;
 
 exports.openEdiGreen = {
     'en': 'Open the EdiGreen AirBox website',
-    'zh-tw': '開啟 EdiGreen 空氣盒子網站'
+    'zh-tw': '開啟 EdiGreen 空氣盒子網站',
+    'zh-cn': '打开 EdiGreen 空气盒子网站'
 };
 
 exports.openAirBoxDeviceData = {
     'en': 'Open the AirBox device data',
-    'zh-tw': '開啟空氣盒子設備資料'
+    'zh-tw': '開啟空氣盒子設備資料',
+    'zh-cn': '打开空气盒子设备数据'
 };
 
 exports.fetchLASS = {
     'en': 'LASS Device [id]',
-    'zh-tw': 'LASS 設備編號 [id]'
+    'zh-tw': 'LASS 設備編號 [id]',
+    'zh-cn': 'LASS 设备编号 [id]'
 };
 
 exports.onLASSReceived = {
     'en': 'When data is received from LASS',
-    'zh-tw': '當收到 LASS 資料時'
+    'zh-tw': '當收到 LASS 資料時',
+    'zh-cn': '当收到 LASS 数据时'
 };
 
 exports.parseAttrFromLASS = {
     'en': 'LASS read [attr]',
-    'zh-tw': 'LASS 讀取 [attr]'
+    'zh-tw': 'LASS 讀取 [attr]',
+    'zh-cn': 'LASS 读取 [attr]'
 };
 
 exports.EPAStation = {
     'en': 'EPA Station',
-    'zh-tw': '環保署測站'
+    'zh-tw': '環保署測站',
+    'zh-cn': '环保署测站'
 };
 
 exports.readFromLASSErr = {
     'en': 'Error： Data does not exist',
     'zh-tw': '錯誤： 資料不存在',
+    'zh-cn': '错误：数据不存在',
 };
 
 exports.tempc = {
     'en': 'Temperature (°C)',
-    'zh-tw': '溫度 °C'
+    'zh-tw': '溫度 °C',
+    'zh-cn': '温度 °C'
 };
 
 exports.humidity = {
     'en': 'Humidity (%)',
-    'zh-tw': '濕度 %'
+    'zh-tw': '濕度 %',
+    'zh-cn': '湿度 %'
 };
 
 
 exports.publishTime = {
     'en': 'Publish Time',
-    'zh-tw': '發佈時間'
+    'zh-tw': '發佈時間',
+    'zh-cn': '发布时间'
 };
 
 exports.getEPAData = {
     'en': 'LASS AQI city [siteName] read [attr]',
-    'zh-tw': '環保署測站 [siteName] 讀取 [attr]'
+    'zh-tw': '環保署測站 [siteName] 讀取 [attr]',
+    'zh-cn': '环保署测站 [siteName] 读取 [attr]'
 };
 
 exports.time = {
     'en': 'Date and Time',
-    'zh-tw': '日期與時間'
+    'zh-tw': '日期與時間',
+    'zh-cn': '日期与时间'
 }
 
 exports.authorization = {
     'en': 'Open weather data platform authorization key[apiKey]',
-    'zh-tw': '氣象開放資料平臺的授權碼[apiKey]'
+    'zh-tw': '氣象開放資料平臺的授權碼[apiKey]',
+    'zh-cn': '气象开放数据平台的授权码[apiKey]'
 }
 
 exports.getWeatherData = {
     'en': 'Query the weather forecast for [locationName] in the next [forecastTime] hours with [weatherAttrs]',
-    'zh-tw': '查詢[locationName] 未來 [forecastTime] 小時 [weatherAttrs] 的天氣預報'
+    'zh-tw': '查詢[locationName] 未來 [forecastTime] 小時 [weatherAttrs] 的天氣預報',
+    'zh-cn': '查询[locationName] 未来 [forecastTime] 小时 [weatherAttrs] 的天气预报'
 }
 
 exports.taipeiCity = {
     'en': 'Taipei City',
-    'zh-tw': '臺北市'
+    'zh-tw': '臺北市',
+    'zh-cn': '台北市'
 };
 
 exports.kaohsiungCity = {
     'en': 'Kaohsiung City',
-    'zh-tw': '高雄市'
+    'zh-tw': '高雄市',
+    'zh-cn': '高雄市'
 };
 
 exports.newTaipeiCity = {
     'en': 'New Taipei City',
-    'zh-tw': '新北市'
+    'zh-tw': '新北市',
+    'zh-cn': '新北市'
 };
 
 exports.taichungCity = {
     'en': 'Taichung City',
-    'zh-tw': '臺中市'
+    'zh-tw': '臺中市',
+    'zh-cn': '台中市'
 };
 
 exports.tainanCity = {
     'en': 'Tainan City',
-    'zh-tw': '臺南市'
+    'zh-tw': '臺南市',
+    'zh-cn': '台南市'
 };
 
 exports.taoyuanCity = {
     'en': 'Taoyuan City',
-    'zh-tw': '桃園市'
+    'zh-tw': '桃園市',
+    'zh-cn': '桃园市'
 };
 
 exports.keelungCity = {
     'en': 'Keelung City',
-    'zh-tw': '基隆市'
+    'zh-tw': '基隆市',
+    'zh-cn': '基隆市'
 };
 
 exports.hsinchuCity = {
     'en': 'Hsinchu City',
-    'zh-tw': '新竹市'
+    'zh-tw': '新竹市',
+    'zh-cn': '新竹市'
 };
 
 exports.chiayiCity = {
     'en': 'Chiayi City',
-    'zh-tw': '嘉義市'
+    'zh-tw': '嘉義市',
+    'zh-cn': '嘉义市'
 };
 
 exports.yilanCounty = {
     'en': 'Yilan County',
-    'zh-tw': '宜蘭縣'
+    'zh-tw': '宜蘭縣',
+    'zh-cn': '宜兰县'
 };
 
 exports.hsinchuCounty = {
     'en': 'Hsinchu County',
-    'zh-tw': '新竹縣'
+    'zh-tw': '新竹縣',
+    'zh-cn': '新竹县'
 };
 
 exports.miaoliCounty = {
     'en': 'Miaoli County',
-    'zh-tw': '苗栗縣'
+    'zh-tw': '苗栗縣',
+    'zh-cn': '苗栗县'
 };
 
 exports.changhuaCounty = {
     'en': 'Changhua County',
-    'zh-tw': '彰化縣'
+    'zh-tw': '彰化縣',
+    'zh-cn': '彰化县'
 };
 
 exports.nantouCounty = {
     'en': 'Nantou County',
-    'zh-tw': '南投縣'
+    'zh-tw': '南投縣',
+    'zh-cn': '南投县'
 };
 
 exports.yunlinCounty = {
     'en': 'Yunlin County',
-    'zh-tw': '雲林縣'
+    'zh-tw': '雲林縣',
+    'zh-cn': '云林县'
 };
 
 exports.chiayiCounty = {
     'en': 'Chiayi County',
-    'zh-tw': '嘉義縣'
+    'zh-tw': '嘉義縣',
+    'zh-cn': '嘉义县'
 };
 
 exports.pingtungCounty = {
     'en': 'Pingtung County',
-    'zh-tw': '屏東縣'
+    'zh-tw': '屏東縣',
+    'zh-cn': '屏东县'
 };
 
 exports.taitungCounty = {
     'en': 'Taitung County',
-    'zh-tw': '臺東縣'
+    'zh-tw': '臺東縣',
+    'zh-cn': '台东县'
 };
 
 exports.hualienCounty = {
     'en': 'Hualien County',
-    'zh-tw': '花蓮縣'
+    'zh-tw': '花蓮縣',
+    'zh-cn': '花莲县'
 };
 
 exports.penghuCounty = {
     'en': 'Penghu County',
-    'zh-tw': '澎湖縣'
+    'zh-tw': '澎湖縣',
+    'zh-cn': '澎湖县'
 };
 
 exports.kinmenCounty = {
     'en': 'Kinmen County',
-    'zh-tw': '金門縣'
+    'zh-tw': '金門縣',
+    'zh-cn': '金门县'
 };
 
 exports.lienchiangCounty = {
     'en': 'Lienchiang County',
-    'zh-tw': '連江縣'
+    'zh-tw': '連江縣',
+    'zh-cn': '连江县'
 };
 
 exports.Wx = {
     'en': 'Weather Phenomenon',
-    'zh-tw': '天氣現象'
+    'zh-tw': '天氣現象',
+    'zh-cn': '天气现象'
 }
 
 exports.MaxT = {
     'en': '	Maximum Temperature',
-    'zh-tw': '最高溫度'
+    'zh-tw': '最高溫度',
+    'zh-cn': '最高温度'
 }
 
 exports.MinT = {
     'en': 'Minimum Temperature',
-    'zh-tw': '最低溫度'
+    'zh-tw': '最低溫度',
+    'zh-cn': '最低温度'
 }
 
 exports.CI = {
     'en': 'Comfort',
-    'zh-tw': '舒適度'
+    'zh-tw': '舒適度',
+    'zh-cn': '舒适度'
 }
 
 exports.PoP = {
     'en': 'Rainfall Probability',
-    'zh-tw': '降雨機率'
+    'zh-tw': '降雨機率',
+    'zh-cn': '降水概率'
 }
 // 2026-11-27 Andrew Yang：用地點名稱查空氣盒子的設備編號（MAC）
 exports.searchDeviceMAC = {
     'en': 'device ID of AirBox at [name]',
-    'zh-tw': '地點 [name] 空氣盒子的設備編號'
+    'zh-tw': '地點 [name] 空氣盒子的設備編號',
+    'zh-cn': '地点 [name] 空气盒子的设备编号'
 };
 
 exports.deviceNotFound = {
     'en': 'not found',
-    'zh-tw': '找不到'
+    'zh-tw': '找不到',
+    'zh-cn': '找不到'
 };
 
 // 2026-11-28 Andrew Yang：打開空氣盒子設備編號查詢網站
 exports.openAirboxFinder = {
     'en': 'Look up AirBox device IDs',
-    'zh-tw': '空氣盒子設備編號查詢'
+    'zh-tw': '空氣盒子設備編號查詢',
+    'zh-cn': '空气盒子设备编号查询'
 };
 
 
@@ -108729,111 +109122,128 @@ const blockIconURI = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNv
 
 const menuIconURI = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyB2ZXJzaW9uPSIxLjEiIGlkPSJMYXllcl8xIiB4PSIwcHgiIHk9IjBweCIgdmlld0JveD0iMCAwIDIwIDIwIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCA1MTIgNTEyOyIgd2lkdGg9IjIwcHgiIGhlaWdodD0iMjBweCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8Zz4KICAgIDxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgc3R5bGU9InN0cm9rZS13aWR0aDogMHB4OyBmaWxsOiByZ2IoMjU1LCAyNTUsIDI1NSk7Ii8+CiAgICA8ZyB0cmFuc2Zvcm09Im1hdHJpeCgwLjAzNTE1NiwgMCwgMCwgMC4wMzUxNTYsIDEuMDAwMDYzLCAxLjAwMDA2MykiPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxwYXRoIGQ9Ik0wLDB2MjMzLjczOWgyMzMuNzM5VjBIMHogTTIwMC4zNDgsMjAwLjM0OEgzMy4zOTFWMzMuMzkxaDE2Ni45NTdWMjAwLjM0OHoiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cmVjdCB4PSI2Ni43ODMiIHk9IjY2Ljc4MyIgd2lkdGg9IjEwMC4xNzQiIGhlaWdodD0iMTAwLjE3NCIgc3R5bGU9InN0cm9rZS1vcGFjaXR5OiAwLjE1OyBmaWxsOiByZ2IoNzcsIDc3LCA3Nyk7IHN0cm9rZS13aWR0aDogNi44MjY2OHB4OyIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxwYXRoIGQ9Ik0yNzguMjYxLDB2MjMzLjczOUg1MTJWMEgyNzguMjYxeiBNNDc4LjYwOSwyMDAuMzQ4SDMxMS42NTJWMzMuMzkxaDE2Ni45NTdWMjAwLjM0OHoiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cmVjdCB4PSIzNDUuMDQzIiB5PSI2Ni43ODMiIHdpZHRoPSIxMDAuMTc0IiBoZWlnaHQ9IjEwMC4xNzQiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cGF0aCBkPSJNMCwyNzguMjYxVjUxMmgyMzMuNzM5VjI3OC4yNjFIMHogTTIwMC4zNDgsNDc4LjYwOUgzMy4zOTFWMzExLjY1MmgxNjYuOTU3VjQ3OC42MDl6IiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHJlY3QgeD0iNjYuNzgzIiB5PSIzNDUuMDQzIiB3aWR0aD0iMTAwLjE3NCIgaGVpZ2h0PSIxMDAuMTc0IiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIzNDUuMDQzLDMxMS42NTIgMzQ1LjA0MywyNzguMjYxIDI3OC4yNjEsMjc4LjI2MSAyNzguMjYxLDUxMiAzNDUuMDQzLDUxMiAzNDUuMDQzLDQ3OC42MDkgMzExLjY1Miw0NzguNjA5ICYjMTA7JiM5OyYjOTsmIzk7MzExLjY1Miw0MTEuODI2IDM0NS4wNDMsNDExLjgyNiAzNDUuMDQzLDM3OC40MzUgMzExLjY1MiwzNzguNDM1IDMxMS42NTIsMzExLjY1MiAmIzk7JiM5OyIgc3R5bGU9InN0cm9rZS1vcGFjaXR5OiAwLjE1OyBmaWxsOiByZ2IoNzcsIDc3LCA3Nyk7IHN0cm9rZS13aWR0aDogNi44MjY2OHB4OyIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxyZWN0IHg9IjQ3OC42MDkiIHk9IjI3OC4yNjEiIHdpZHRoPSIzMy4zOTEiIGhlaWdodD0iMzMuMzkxIiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSI0NzguNjA5LDM1Ni4xNzQgNDc4LjYwOSw0NzguNjA5IDQ0NS4yMTcsNDc4LjYwOSA0NDUuMjE3LDUxMiA1MTIsNTEyIDUxMiwzNTYuMTc0ICYjOTsmIzk7IiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnPgogICAgICAgIDxnPgogICAgICAgICAgPHJlY3QgeD0iMzc4LjQzNSIgeT0iMjc4LjI2MSIgd2lkdGg9IjY2Ljc4MyIgaGVpZ2h0PSIzMy4zOTEiIHN0eWxlPSJzdHJva2Utb3BhY2l0eTogMC4xNTsgZmlsbDogcmdiKDc3LCA3NywgNzcpOyBzdHJva2Utd2lkdGg6IDYuODI2NjhweDsiLz4KICAgICAgICA8L2c+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cG9seWdvbiBwb2ludHM9IjQ0NS4yMTcsMzc4LjQzNSA0NDUuMjE3LDM0NS4wNDMgMzc4LjQzNSwzNDUuMDQzIDM3OC40MzUsNDQ1LjIxNyA0NDUuMjE3LDQ0NS4yMTcgNDQ1LjIxNyw0MTEuODI2ICYjMTA7JiM5OyYjOTsmIzk7NDExLjgyNiw0MTEuODI2IDQxMS44MjYsMzc4LjQzNSAmIzk7JiM5OyIgc3R5bGU9InN0cm9rZS1vcGFjaXR5OiAwLjE1OyBmaWxsOiByZ2IoNzcsIDc3LCA3Nyk7IHN0cm9rZS13aWR0aDogNi44MjY2OHB4OyIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgICA8Zz4KICAgICAgICA8Zz4KICAgICAgICAgIDxyZWN0IHg9IjM3OC40MzUiIHk9IjQ3OC42MDkiIHdpZHRoPSIzMy4zOTEiIGhlaWdodD0iMzMuMzkxIiBzdHlsZT0ic3Ryb2tlLW9wYWNpdHk6IDAuMTU7IGZpbGw6IHJnYig3NywgNzcsIDc3KTsgc3Ryb2tlLXdpZHRoOiA2LjgyNjY4cHg7Ii8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICAgIDxnLz4KICAgICAgPGcvPgogICAgICA8Zy8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=';
 
-const Locales = ['ja', 'ja-Hira', 'en', 'zh-tw'];
+const Locales = ['ja', 'ja-Hira', 'en', 'zh-tw', 'zh-cn'];
 
 const Message = {
     qrCode : {
         'ja': 'QRコード',
         'ja-Hira': 'QRコード',
         'en': 'QR Code',
-        'zh-tw': '二維條碼'
+        'zh-tw': '二維條碼',
+        'zh-cn': '二维码'
     },
     qrStart : {
         'ja': '[INPUT]の読み取りを始める',
         'ja-Hira': '[INPUT]のよみとりをはじめる',
         'en': 'start scanning [INPUT]',
-        'zh-tw': '開始掃瞄[INPUT]'
+        'zh-tw': '開始掃瞄[INPUT]',
+        'zh-cn': '开始扫描[INPUT]'
     },
     qrCameraInput : {
         'ja': 'カメラ',
         'ja-Hira': 'カメラ',
         'en': 'camera',
-        'zh-tw': '相機'
+        'zh-tw': '相機',
+        'zh-cn': '摄像头'
     },
     qrStageInput : {
         'ja': 'ステージ',
         'ja-Hira': 'ステージ',
         'en': 'stage',
-        'zh-tw': '舞台'
+        'zh-tw': '舞台',
+        'zh-cn': '舞台'
     },
     qrStop : {
         'ja': '読み取りを止める',
         'ja-Hira': 'よみとりをとめる',
         'en': 'stop scanning',
-        'zh-tw': '停止掃瞄'
+        'zh-tw': '停止掃瞄',
+        'zh-cn': '停止扫描'
     },
     qrScanning : {
         'ja': '読み取り中',
         'ja-Hira': 'よみとりちゅう',
         'en': 'scanning?',
-        'zh-tw': '掃瞄中?'
+        'zh-tw': '掃瞄中?',
+        'zh-cn': '扫描中?'
     },
     qrSetInterval : {
         'ja': '読み取りの間隔を[INTERVAL]秒にする',
         'ja-Hira': 'よみとりのかんかくを[INTERVAL]びょうにする',
         'en': 'set scan interval [INTERVAL] sec',
-        'zh-tw': '設定掃瞄間隔[INTERVAL]秒'
+        'zh-tw': '設定掃瞄間隔[INTERVAL]秒',
+        'zh-cn': '设置扫描间隔[INTERVAL]秒'
     },
     qrData : {
         'ja': '読み取り結果',
         'ja-Hira': 'よみとりけっか',
         'en': 'data',
-        'zh-tw': '條碼內容'
+        'zh-tw': '條碼內容',
+        'zh-cn': '条码内容'
     },
     qrASCII : {
         'ja': '読み取り結果の[INDEX]番目の文字のASCIIコード',
         'ja-Hira': 'よみとりけっかの[INDEX]ばんめのもじのASCIIコード',
         'en': 'letter [INDEX] ASCII code of data',
-        'zh-tw': '文字[INDEX]的ASCII碼'
+        'zh-tw': '文字[INDEX]的ASCII碼',
+        'zh-cn': '文字[INDEX]的ASCII码'
     },
     qrCount : {
         'ja': '読み取ったコードの数',
         'ja-Hira': 'よみとったコードのかず',
         'en': 'number of codes',
-        'zh-tw': '條碼數量'
+        'zh-tw': '條碼數量',
+        'zh-cn': '条码数量'
     },
     qrDataAt : {
         'ja': '[INDEX]番目のコードの読み取り結果',
         'ja-Hira': '[INDEX]ばんめのコードのよみとりけっか',
         'en': 'data of code [INDEX]',
-        'zh-tw': '第[INDEX]個條碼內容'
+        'zh-tw': '第[INDEX]個條碼內容',
+        'zh-cn': '第[INDEX]个条码内容'
     },
     qrReset : {
         'ja': '読み取り結果を消す',
         'ja-Hira': 'よみとりけっかをけす',
         'en': 'reset data',
-        'zh-tw': '清除資料'
+        'zh-tw': '清除資料',
+        'zh-cn': '清除数据'
     },
     qrSetCameraTransparency : {
         'ja': 'カメラの透明度を[TRANSPARENCY]にする',
         'ja-Hira': 'カメラのとうめいどを[TRANSPARENCY]にする',
         'en': 'set camera transparency to [TRANSPARENCY]',
-        'zh-tw': '相機透明度設定為[TRANSPARENCY]'
+        'zh-tw': '相機透明度設定為[TRANSPARENCY]',
+        'zh-cn': '摄像头透明度设为[TRANSPARENCY]'
     },
     changeUsbWebcam:{
         'ja': 'カメラを切り替える',
         'ja-Hira': 'カメラをきりかえる',
         'en': 'use another camera',
-        'zh-tw': '切換鏡頭'
+        'zh-tw': '切換鏡頭',
+        'zh-cn': '切换镜头'
     },
     ue_cam:{
         'ja': '[WEBCAM]カメラを使う',
         'ja-Hira': '[WEBCAM]カメラをつかう',
         'en': 'use the [WEBCAM] camera',
         'zh-tw': '使用[WEBCAM]鏡頭',
+        'zh-cn': '使用[WEBCAM]镜头',
     },
     ue_Webcam:{
         'ja': ['背面', '前面'],
         'ja-Hira': ['うしろ', 'まえ'],
         'en': ['back','front'],
-        'zh-tw':['後','前']
+        'zh-tw': ['後','前'],
+        'zh-cn': ['后', '前']
     },
     // new/ 注入版（id qrScanner）的積木分類名稱，和原作者的「二維條碼」分開
     qrScanner : {
         'ja': 'QRコードスキャナー',
         'ja-Hira': 'QRコードスキャナー',
         'en': 'QR Code Scanner',
-        'zh-tw': 'QR Code 掃描'
+        'zh-tw': 'QR Code 掃描',
+        'zh-cn': '二维码扫描'
     }
 };
 
@@ -114671,7 +115081,8 @@ const IS_NEW = false;
 const STATE_KEY = 'osep.' + EXT_ID;
 
 const getLocale = function () {
-    return formatMessage.setup().locale === 'zh-tw' ? 'zh-tw' : 'en';
+    const locale = formatMessage.setup().locale;
+    return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
 };
 
 /**
@@ -115816,102 +116227,122 @@ module.exports = Scratch3Text2SpeechBlocks;
 // new/ 注入版（id textToSpeech）的積木分類名稱，和官方的「文字轉語音」分開
 exports.nameNew = {
     'en': 'Read Aloud',
-    'zh-tw': '語音朗讀'
+    'zh-tw': '語音朗讀',
+    'zh-cn': '语音朗读'
 };
 
 exports.speak = {
     'en': 'start speaking [WORDS]',
-    'zh-tw': '開始唸 [WORDS]'
+    'zh-tw': '開始唸 [WORDS]',
+    'zh-cn': '开始朗读 [WORDS]'
 };
 
 exports.setBrowserVoice = {
     'en': 'set browser voice to [NAME]',
-    'zh-tw': '瀏覽器聲音設為 [NAME]'
+    'zh-tw': '瀏覽器聲音設為 [NAME]',
+    'zh-cn': '浏览器声音设为 [NAME]'
 };
 
 exports.autoVoice = {
     'en': 'auto (by language)',
-    'zh-tw': '自動（依語言）'
+    'zh-tw': '自動（依語言）',
+    'zh-cn': '自动（按语言）'
 };
 
 exports.noVoice = {
     'en': '(no browser voices)',
-    'zh-tw': '（沒有瀏覽器聲音）'
+    'zh-tw': '（沒有瀏覽器聲音）',
+    'zh-cn': '（没有浏览器声音）'
 };
 
 exports.online = {
     'en': ' (online)',
-    'zh-tw': '（線上）'
+    'zh-tw': '（線上）',
+    'zh-cn': '（在线）'
 };
 
 exports.setRate = {
     'en': 'set speed to [RATE] %',
-    'zh-tw': '語速設為 [RATE] %'
+    'zh-tw': '語速設為 [RATE] %',
+    'zh-cn': '语速设为 [RATE] %'
 };
 
 exports.setPitch = {
     'en': 'set pitch to [PITCH] %',
-    'zh-tw': '音高設為 [PITCH] %'
+    'zh-tw': '音高設為 [PITCH] %',
+    'zh-cn': '音调设为 [PITCH] %'
 };
 
 exports.setVolume = {
     'en': 'set speech volume to [VOLUME] %',
-    'zh-tw': '朗讀音量設為 [VOLUME] %'
+    'zh-tw': '朗讀音量設為 [VOLUME] %',
+    'zh-cn': '朗读音量设为 [VOLUME] %'
 };
 
 exports.stopSpeaking = {
     'en': 'stop speaking',
-    'zh-tw': '停止唸'
+    'zh-tw': '停止唸',
+    'zh-cn': '停止朗读'
 };
 
 exports.isSpeaking = {
     'en': 'speaking?',
-    'zh-tw': '正在唸？'
+    'zh-tw': '正在唸？',
+    'zh-cn': '正在朗读？'
 };
 
 exports.currentVoice = {
     'en': 'current voice',
-    'zh-tw': '目前聲音'
+    'zh-tw': '目前聲音',
+    'zh-cn': '当前声音'
 };
 
 exports.voiceCount = {
     'en': 'number of browser voices',
-    'zh-tw': '瀏覽器聲音數量'
+    'zh-tw': '瀏覽器聲音數量',
+    'zh-cn': '浏览器声音数量'
 };
 
 exports.voiceNameAt = {
     'en': 'browser voice [N]',
-    'zh-tw': '第 [N] 個瀏覽器聲音'
+    'zh-tw': '第 [N] 個瀏覽器聲音',
+    'zh-cn': '第 [N] 个浏览器声音'
 };
 
 exports.errorText = {
     'en': 'speech error',
-    'zh-tw': '朗讀錯誤訊息'
+    'zh-tw': '朗讀錯誤訊息',
+    'zh-cn': '朗读错误信息'
 };
 
 exports.scratchVoice = {
     'en': 'Scratch voice: ',
-    'zh-tw': 'Scratch 語音：'
+    'zh-tw': 'Scratch 語音：',
+    'zh-cn': 'Scratch 语音：'
 };
 
 exports.errNoBrowser = {
     'en': 'This browser has no built-in voices; using the Scratch voice instead.',
-    'zh-tw': '這個瀏覽器沒有內建聲音，改用 Scratch 語音'
+    'zh-tw': '這個瀏覽器沒有內建聲音，改用 Scratch 語音',
+    'zh-cn': '这个浏览器没有内置声音，改用 Scratch 语音'
 };
 
 exports.errVoiceNotFound = {
     'en': 'Voice not found: ',
-    'zh-tw': '找不到聲音：'
+    'zh-tw': '找不到聲音：',
+    'zh-cn': '找不到声音：'
 };
 
 exports.errService = {
     'en': 'Could not reach the Scratch speech service',
-    'zh-tw': '連不上 Scratch 語音服務'
+    'zh-tw': '連不上 Scratch 語音服務',
+    'zh-cn': '连不上 Scratch 语音服务'
 };
 
 exports.errBrowser = {
     'en': 'The browser could not speak: ',
-    'zh-tw': '瀏覽器唸不出來：'
+    'zh-tw': '瀏覽器唸不出來：',
+    'zh-cn': '浏览器无法朗读：'
 };
 
 
@@ -116170,6 +116601,9 @@ class textSentiment {
         switch (formatMessage.setup().locale) {
         case 'zh-tw':
             nowLocale = 'zh-tw';
+            break;
+        case 'zh-cn':
+            nowLocale = 'zh-cn';
             break;
         default:
             nowLocale = 'en';
@@ -116612,107 +117046,128 @@ module.exports = {toSimplified};
 // SPDX-License-Identifier: BSD-3-Clause
 exports.title = {
     'en': 'Text Sentiment',
-    'zh-tw': '文字情緒辨識'
+    'zh-tw': '文字情緒辨識',
+    'zh-cn': '文本情感识别'
 };
 
 exports.inputText = {
     'en': 'Enter text sentiment[defaultText]',
-    'zh-tw': '輸入文字情緒[defaultText]'
+    'zh-tw': '輸入文字情緒[defaultText]',
+    'zh-cn': '输入文本情感[defaultText]'
 };
 
 exports.defaultText = {
     'en': 'Please enter text',
-    'zh-tw': '請輸入文字'
+    'zh-tw': '請輸入文字',
+    'zh-cn': '请输入文本'
 };
 
 exports.startTextSentiment = {
     'en': 'Start Text Emotion Recognition',
-    'zh-tw': '開始文字情緒辨識'
+    'zh-tw': '開始文字情緒辨識',
+    'zh-cn': '开始文本情感识别'
 };
 
 exports.confidence = {
     'en': 'Text Emotion Confidence',
-    'zh-tw': '文字情緒置信度'
+    'zh-tw': '文字情緒置信度',
+    'zh-cn': '文本情感置信度'
 };
 
 exports.sentiment = {
     'en': 'Sentiment result',
-    'zh-tw': '情緒結果'
+    'zh-tw': '情緒結果',
+    'zh-cn': '情感结果'
 };
 
 exports.language = {
     'en': 'Detected language',
-    'zh-tw': '偵測到的語言'
+    'zh-tw': '偵測到的語言',
+    'zh-cn': '检测到的语言'
 };
 
 exports.preloadModel = {
     'en': 'Preload [LANG] model',
-    'zh-tw': '預先載入[LANG]模型'
+    'zh-tw': '預先載入[LANG]模型',
+    'zh-cn': '预先加载[LANG]模型'
 };
 
 exports.modelReady = {
     'en': '[LANG] model ready?',
-    'zh-tw': '[LANG]模型已就緒？'
+    'zh-tw': '[LANG]模型已就緒？',
+    'zh-cn': '[LANG]模型已就绪？'
 };
 
 exports.modelStatus = {
     'en': 'Model status',
-    'zh-tw': '模型狀態'
+    'zh-tw': '模型狀態',
+    'zh-cn': '模型状态'
 };
 
 exports.menuAll = {
     'en': 'all',
-    'zh-tw': '全部'
+    'zh-tw': '全部',
+    'zh-cn': '全部'
 };
 
 exports.langZh = {
     'en': 'Chinese',
-    'zh-tw': '中文'
+    'zh-tw': '中文',
+    'zh-cn': '中文'
 };
 
 exports.langEn = {
     'en': 'English',
-    'zh-tw': '英文'
+    'zh-tw': '英文',
+    'zh-cn': '英文'
 };
 
 exports.positive = {
     'en': 'positive',
-    'zh-tw': '正面'
+    'zh-tw': '正面',
+    'zh-cn': '正面'
 };
 
 exports.negative = {
     'en': 'negative',
-    'zh-tw': '負面'
+    'zh-tw': '負面',
+    'zh-cn': '负面'
 };
 
 exports.neutral = {
     'en': 'neutral',
-    'zh-tw': '中性'
+    'zh-tw': '中性',
+    'zh-cn': '中性'
 };
 
 exports.statusIdle = {
     'en': 'not loaded',
-    'zh-tw': '未載入'
+    'zh-tw': '未載入',
+    'zh-cn': '未加载'
 };
 
 exports.statusLoading = {
     'en': 'loading',
-    'zh-tw': '載入中'
+    'zh-tw': '載入中',
+    'zh-cn': '加载中'
 };
 
 exports.statusInitializing = {
     'en': 'initializing',
-    'zh-tw': '初始化中'
+    'zh-tw': '初始化中',
+    'zh-cn': '初始化中'
 };
 
 exports.statusReady = {
     'en': 'ready',
-    'zh-tw': '就緒'
+    'zh-tw': '就緒',
+    'zh-cn': '就绪'
 };
 
 exports.statusError = {
     'en': 'failed',
-    'zh-tw': '載入失敗'
+    'zh-tw': '載入失敗',
+    'zh-cn': '加载失败'
 };
 
 
@@ -116758,6 +117213,9 @@ class gasoThingSpeak {
         switch (formatMessage.setup().locale) {
         case 'zh-tw':
             nowLocale = 'zh-tw';
+            break;
+        case 'zh-cn':
+            nowLocale = 'zh-cn';
             break;
         default:
             nowLocale = 'en';
@@ -116978,67 +117436,80 @@ module.exports = gasoThingSpeak;
 
 exports.name = {
     'en': 'ThingSpeak',
-    'zh-tw': 'ThingSpeak'
+    'zh-tw': 'ThingSpeak',
+    'zh-cn': 'ThingSpeak'
 };
 
 exports.TS_Writekey = {
     'en': 'obtain ThingSpeak write api key [KEY]',
-    'zh-tw': '取得 ThingSpeak 寫入 api key [KEY]'
+    'zh-tw': '取得 ThingSpeak 寫入 api key [KEY]',
+    'zh-cn': '获取 ThingSpeak 写入 API key [KEY]'
 };
 
 exports.TS_col = {
     'en': 'column name[COLUMN] value [VALUE]',
-    'zh-tw': '欄位名稱[COLUMN] 值[VALUE]'
+    'zh-tw': '欄位名稱[COLUMN] 值[VALUE]',
+    'zh-cn': '字段名称[COLUMN] 值[VALUE]'
 };
 
 exports.TS_Read = {
     'en': 'obtain ThingSpeak read data api key [KEY] channel ID [CHANNEL]',
-    'zh-tw': '取得 ThingSpeak 讀取 api key [KEY] 頻道 ID [CHANNEL]'
+    'zh-tw': '取得 ThingSpeak 讀取 api key [KEY] 頻道 ID [CHANNEL]',
+    'zh-cn': '获取 ThingSpeak 读取 API key [KEY] 频道 ID [CHANNEL]'
 };
 
 exports.Write_TS = {
     'en': 'send ThingSpeak data',
-    'zh-tw': '送出 ThingSpeak 的資料'
+    'zh-tw': '送出 ThingSpeak 的資料',
+    'zh-cn': '发送 ThingSpeak 的数据'
 };
 
 exports.TS_writeResult = {
     'en': 'ThingSpeak entries written',
-    'zh-tw': 'ThingSpeak 寫入筆數'
+    'zh-tw': 'ThingSpeak 寫入筆數',
+    'zh-cn': 'ThingSpeak 写入条数'
 };
 
 exports.TS_lastValue = {
     'en': 'latest [COLUMN] value',
-    'zh-tw': '最新一筆的 [COLUMN]'
+    'zh-tw': '最新一筆的 [COLUMN]',
+    'zh-cn': '最新一条的 [COLUMN]'
 };
 
 exports.TS_valueAt = {
     'en': '[COLUMN] of entry [N]',
-    'zh-tw': '第 [N] 筆的 [COLUMN]'
+    'zh-tw': '第 [N] 筆的 [COLUMN]',
+    'zh-cn': '第 [N] 条的 [COLUMN]'
 };
 
 exports.TS_count = {
     'en': 'number of ThingSpeak entries',
-    'zh-tw': 'ThingSpeak 資料筆數'
+    'zh-tw': 'ThingSpeak 資料筆數',
+    'zh-cn': 'ThingSpeak 数据条数'
 };
 
 exports.field = {
     'en': ['field1', 'field2', 'field3', 'field4', 'field5', 'field6', 'field7', 'field8'],
-    'zh-tw': ['欄位1', '欄位2', '欄位3', '欄位4', '欄位5', '欄位6', '欄位7', '欄位8']
+    'zh-tw': ['欄位1', '欄位2', '欄位3', '欄位4', '欄位5', '欄位6', '欄位7', '欄位8'],
+    'zh-cn': ['字段1', '字段2', '字段3', '字段4', '字段5', '字段6', '字段7', '字段8']
 };
 
 exports.timeField = {
     'en': 'time',
-    'zh-tw': '時間'
+    'zh-tw': '時間',
+    'zh-cn': '时间'
 };
 
 exports.readJSON = {
     'en': 'ThingSpeak data',
-    'zh-tw': '讀取的 ThingSpeak 資料'
+    'zh-tw': '讀取的 ThingSpeak 資料',
+    'zh-cn': '读取的 ThingSpeak 数据'
 };
 
 exports.readJSONErr = {
     'en': 'Error: ThingSpeak data does not exist',
-    'zh-tw': '錯誤：ThingSpeak 資料不存在'
+    'zh-tw': '錯誤：ThingSpeak 資料不存在',
+    'zh-cn': '错误：ThingSpeak 数据不存在'
 };
 
 
@@ -117060,17 +117531,17 @@ const EXTRA_PARAMS = ['lat', 'long', 'elevation', 'status', 'created_at'];
 
 /**
  * 把使用者給的欄位名稱轉成 ThingSpeak 的名稱。
- * 接受「欄位1」「field1」「Field 1」「1」；時間 → created_at、編號 → entry_id。
+ * 接受「欄位1」「字段1」「field1」「Field 1」「1」；時間／时间 → created_at、編號／编号 → entry_id。
  * @param {*} column 欄位
  * @returns {string|null} 名稱；不認得時回傳 null
  */
 const fieldName = function (column) {
     const s = String(column === undefined || column === null ? '' : column).trim();
     if (!s) return null;
-    let m = s.match(/^(?:欄位|field)?\s*([1-8])$/i);
+    let m = s.match(/^(?:欄位|字段|field)?\s*([1-8])$/i);
     if (m) return 'field' + m[1];
-    if (s === '時間' || /^time$/i.test(s)) return 'created_at';
-    if (s === '編號' || /^entry[ _]?id$/i.test(s)) return 'entry_id';
+    if (s === '時間' || s === '时间' || /^time$/i.test(s)) return 'created_at';
+    if (s === '編號' || s === '编号' || /^entry[ _]?id$/i.test(s)) return 'entry_id';
     const lower = s.toLowerCase();
     if (EXTRA_PARAMS.indexOf(lower) >= 0) return lower;
     return null;
@@ -117185,20 +117656,21 @@ const cleanLabel = function (s) {
  * 只放頻道有啟用的欄位（沒有頻道資訊時，放資料裡出現過的欄位）。值一律是文字，空的欄位是 ""。
  * @param {Array} feeds 資料
  * @param {object} channel feeds.json 的 channel（可以沒有）
- * @param {string} lang 'zh-tw' 或 'en'
+ * @param {string} lang 'zh-tw'、'zh-cn' 或 'en'
  * @returns {Array} 每筆一個物件
  */
 const chartRows = function (feeds, channel, lang) {
     if (!Array.isArray(feeds)) return [];
-    const zh = lang === 'zh-tw';
-    const timeKey = zh ? '時間' : 'time';
+    const cn = lang === 'zh-cn';
+    const zh = lang === 'zh-tw' || cn;
+    const timeKey = cn ? '时间' : (zh ? '時間' : 'time');
     let fields = FIELDS.filter(f => channel && channel[f]);
     if (fields.length === 0) {
         fields = FIELDS.filter(f => feeds.some(row => row[f] !== undefined && row[f] !== null));
     }
     const used = [timeKey];
     const labels = fields.map((f, i) => {
-        const fallback = (zh ? '欄位' : 'field') + f.slice(5);
+        const fallback = (cn ? '字段' : (zh ? '欄位' : 'field')) + f.slice(5);
         let label = cleanLabel((channel && channel[f]) || '') || fallback;
         // 數字名稱會被 JavaScript 排到物件最前面，加上欄位編號
         if (/^\d+$/.test(label)) label = fallback + ' ' + label;
@@ -120598,6 +121070,9 @@ class voicetoTEXT {
         case 'zh-tw':
             nowLocale = 'zh-tw';
             break;
+        case 'zh-cn':
+            nowLocale = 'zh-cn';
+            break;
         default:
             nowLocale = 'en';
             break;
@@ -121061,119 +121536,143 @@ module.exports = {
 
 exports.name = {
     'en': "Speech to Text",
-    'zh-tw': "語音轉文字"
+    'zh-tw': "語音轉文字",
+    'zh-cn': '语音转文字'
 };
 
 // new/ 注入版（id speechToText）的積木分類名稱，和原作者的「語音轉文字」分開
 exports.nameNew = {
     'en': "Speech Recognition",
-    'zh-tw': "語音辨識"
+    'zh-tw': "語音辨識",
+    'zh-cn': '语音识别'
 };
 
 exports.voicetoTEXT = {
     'en': "transcribed text",
-    'zh-tw': "語音文字"
+    'zh-tw': "語音文字",
+    'zh-cn': '语音文字'
 };
 
 exports.pauseVoice = {
     'en': "pause speech to text",
-    'zh-tw': "暫停語音辨識"
+    'zh-tw': "暫停語音辨識",
+    'zh-cn': '暂停语音识别'
 };
 
 exports.nullTEXT = {
     'en': "clear transcribed text",
-    'zh-tw': "清除語音文字"
+    'zh-tw': "清除語音文字",
+    'zh-cn': '清除语音文字'
 };
 
 exports.beginVoice = {
     'en': "launch speech to text",
-    'zh-tw': "語音辨識開始"
+    'zh-tw': "語音辨識開始",
+    'zh-cn': '语音识别开始'
 };
 
 // 選單顯示的文字；存進專案的值固定用 stt-core.js 的 LANGS[].value（原作者中文介面的文字）
 exports.lang_List = {
     'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese'],
     'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語'],
+    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语'],
 };
 
 exports.setLang ={
     'en': "Lang set [LANG]",
-    'zh-tw': "語音設為[LANG]"
+    'zh-tw': "語音設為[LANG]",
+    'zh-cn': '语音设为[LANG]'
 };
 
 exports.listenAndWait = {
     'en': "listen and wait for a sentence",
-    'zh-tw': "語音辨識一句話並等待"
+    'zh-tw': "語音辨識一句話並等待",
+    'zh-cn': '语音识别一句话并等待'
 };
 
 exports.whenSentence = {
     'en': "when a sentence is recognized",
-    'zh-tw': "當辨識到一句話"
+    'zh-tw': "當辨識到一句話",
+    'zh-cn': '当识别到一句话'
 };
 
 exports.whenHeard = {
     'en': "when I hear [TEXT]",
-    'zh-tw': "當聽到 [TEXT]"
+    'zh-tw': "當聽到 [TEXT]",
+    'zh-cn': '当听到 [TEXT]'
 };
 
 exports.whenHeardDefault = {
     'en': "hello",
-    'zh-tw': "你好"
+    'zh-tw': "你好",
+    'zh-cn': '你好'
 };
 
 exports.interimText = {
     'en': "text being spoken",
-    'zh-tw': "還沒說完的文字"
+    'zh-tw': "還沒說完的文字",
+    'zh-cn': '还没说完的文字'
 };
 
 exports.allText = {
     'en': "all transcribed text",
-    'zh-tw': "全部語音文字"
+    'zh-tw': "全部語音文字",
+    'zh-cn': '全部语音文字'
 };
 
 exports.isListening = {
     'en': "listening?",
-    'zh-tw': "正在語音辨識？"
+    'zh-tw': "正在語音辨識？",
+    'zh-cn': '正在语音识别？'
 };
 
 exports.errorText = {
     'en': "speech recognition error",
-    'zh-tw': "語音辨識錯誤訊息"
+    'zh-tw': "語音辨識錯誤訊息",
+    'zh-cn': '语音识别错误信息'
 };
 
 // 錯誤代碼（SpeechRecognitionErrorEvent.error 與自訂的）→ 給學生看的訊息
 exports.errors = {
     'unsupported': {
         'en': "This browser does not support speech recognition. Please use Chrome or Edge.",
-        'zh-tw': "這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge"
+        'zh-tw': "這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge",
+        'zh-cn': '这个浏览器不支持语音识别，请改用 Chrome 或 Edge'
     },
     'not-allowed': {
         'en': "Microphone permission was denied.",
-        'zh-tw': "麥克風權限被拒絕，請在網址列左邊允許使用麥克風"
+        'zh-tw': "麥克風權限被拒絕，請在網址列左邊允許使用麥克風",
+        'zh-cn': '麦克风权限被拒绝，请在地址栏左侧允许使用麦克风'
     },
     'service-not-allowed': {
         'en': "The speech recognition service is not allowed in this browser.",
-        'zh-tw': "瀏覽器不允許使用語音辨識服務"
+        'zh-tw': "瀏覽器不允許使用語音辨識服務",
+        'zh-cn': '浏览器不允许使用语音识别服务'
     },
     'audio-capture': {
         'en': "No microphone was found.",
-        'zh-tw': "找不到麥克風"
+        'zh-tw': "找不到麥克風",
+        'zh-cn': '找不到麦克风'
     },
     'network': {
         'en': "Network error. Speech recognition needs an internet connection.",
-        'zh-tw': "網路錯誤，語音辨識需要連上網路"
+        'zh-tw': "網路錯誤，語音辨識需要連上網路",
+        'zh-cn': '网络错误，语音识别需要联网'
     },
     'language-not-supported': {
         'en': "This language is not supported.",
-        'zh-tw': "不支援這個語言"
+        'zh-tw': "不支援這個語言",
+        'zh-cn': '不支持这个语言'
     },
     'bad-lang': {
         'en': "Unknown language.",
-        'zh-tw': "看不懂這個語言設定"
+        'zh-tw': "看不懂這個語言設定",
+        'zh-cn': '看不懂这个语言设置'
     },
     'stopped': {
         'en': "Speech recognition stopped. Please start it again.",
-        'zh-tw': "語音辨識停止了，請重新開始"
+        'zh-tw': "語音辨識停止了，請重新開始",
+        'zh-cn': '语音识别停止了，请重新开始'
     }
 };
 
@@ -131573,7 +132072,7 @@ class Scratch3YoloDetection {
 
     _setLocale () {
         const locale = formatMessage.setup().locale;
-        return locale === 'zh-tw' ? 'zh-tw' : 'en';
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
     }
 
     _t (key) {
@@ -131585,7 +132084,9 @@ class Scratch3YoloDetection {
     _className (classId) {
         const en = core.CLASSES[classId];
         if (en === undefined) return '';
-        return theLocale === 'zh-tw' ? msg.CLASS_ZH[en] : en;
+        if (theLocale === 'zh-tw') return msg.CLASS_ZH[en];
+        if (theLocale === 'zh-cn') return msg.CLASS_CN[en];
+        return en;
     }
 
     getInfo () {
@@ -132130,7 +132631,8 @@ class Scratch3YoloDetection {
     }
 
     _classIdOf (value) {
-        return core.classIdOf(value, msg.CLASS_ZH);
+        const id = core.classIdOf(value, msg.CLASS_ZH);
+        return id >= 0 ? id : core.classIdOf(value, msg.CLASS_CN);
     }
 
     _ofClass (value) {
@@ -132184,7 +132686,7 @@ class Scratch3YoloDetection {
             const name = this._className(o.classId);
             if (seen.indexOf(name) < 0) seen.push(name);
         }
-        return seen.join(theLocale === 'zh-tw' ? '、' : ', ');
+        return seen.join(theLocale === 'en' ? ', ' : '、');
     }
 
     getStatus () {
@@ -132213,7 +132715,7 @@ module.exports = Scratch3YoloDetection;
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 /* 中英文字（CommonJS，可直接在 Node 測試） */
-const t = (en, zh) => ({'en': en, 'zh-tw': zh});
+const t = (en, zh, cn) => ({'en': en, 'zh-tw': zh, 'zh-cn': cn});
 
 // COCO 80 類的中文名稱（key 與 yolo-core.js 的 CLASSES 相同）
 const CLASS_ZH = {
@@ -132236,73 +132738,97 @@ const CLASS_ZH = {
     'hair drier': '吹風機', 'toothbrush': '牙刷'
 };
 
+// 簡體中文名稱（中國大陸用語）
+const CLASS_CN = {
+    'person': '人', 'bicycle': '自行车', 'car': '汽车', 'motorcycle': '摩托车', 'airplane': '飞机',
+    'bus': '公交车', 'train': '火车', 'truck': '卡车', 'boat': '船', 'traffic light': '红绿灯',
+    'fire hydrant': '消防栓', 'stop sign': '停车标志', 'parking meter': '停车计时器', 'bench': '长椅',
+    'bird': '鸟', 'cat': '猫', 'dog': '狗', 'horse': '马', 'sheep': '羊', 'cow': '牛',
+    'elephant': '大象', 'bear': '熊', 'zebra': '斑马', 'giraffe': '长颈鹿', 'backpack': '背包',
+    'umbrella': '雨伞', 'handbag': '手提包', 'tie': '领带', 'suitcase': '行李箱', 'frisbee': '飞盘',
+    'skis': '滑雪板', 'snowboard': '单板滑雪板', 'sports ball': '球', 'kite': '风筝',
+    'baseball bat': '棒球棒', 'baseball glove': '棒球手套', 'skateboard': '滑板', 'surfboard': '冲浪板',
+    'tennis racket': '网球拍', 'bottle': '瓶子', 'wine glass': '高脚杯', 'cup': '杯子', 'fork': '叉子',
+    'knife': '刀', 'spoon': '勺子', 'bowl': '碗', 'banana': '香蕉', 'apple': '苹果',
+    'sandwich': '三明治', 'orange': '橙子', 'broccoli': '西兰花', 'carrot': '胡萝卜', 'hot dog': '热狗',
+    'pizza': '披萨', 'donut': '甜甜圈', 'cake': '蛋糕', 'chair': '椅子', 'couch': '沙发',
+    'potted plant': '盆栽', 'bed': '床', 'dining table': '餐桌', 'toilet': '马桶', 'tv': '电视',
+    'laptop': '笔记本电脑', 'mouse': '鼠标', 'remote': '遥控器', 'keyboard': '键盘', 'cell phone': '手机',
+    'microwave': '微波炉', 'oven': '烤箱', 'toaster': '烤面包机', 'sink': '水槽', 'refrigerator': '冰箱',
+    'book': '书', 'clock': '时钟', 'vase': '花瓶', 'scissors': '剪刀', 'teddy bear': '泰迪熊',
+    'hair drier': '吹风机', 'toothbrush': '牙刷'
+};
+
 module.exports = {
     CLASS_ZH,
+    CLASS_CN,
 
-    title: t('YOLO Object Detection', 'YOLO 物件辨識'),
+    title: t('YOLO Object Detection', 'YOLO 物件辨識', 'YOLO 物体识别'),
 
     // 積木：準備
-    loadModel: t('load YOLO model [MODEL]', '載入 YOLO 模型 [MODEL]'),
-    videoToggle: t('set video to [VIDEO_STATE]', '視訊設為 [VIDEO_STATE]'),
-    startVideo: t('start video object detection', '開始視訊物件辨識'),
-    stopVideo: t('stop video object detection', '停止視訊物件辨識'),
-    detectStage: t('detect objects on stage', '辨識舞台畫面'),
-    detectUrl: t('detect objects in image URL [URL]', '辨識圖片網址 [URL]'),
-    detectFile: t('choose an image file to detect', '選擇圖片檔來辨識'),
-    showBoxes: t('[STATE] detection boxes', '[STATE] 辨識框'),
-    setThreshold: t('set confidence threshold to [VALUE] %', '信心門檻設為 [VALUE] %'),
-    clearResults: t('clear detection results', '清除辨識結果'),
-    status: t('detection status', '辨識狀態'),
+    loadModel: t('load YOLO model [MODEL]', '載入 YOLO 模型 [MODEL]', '加载 YOLO 模型 [MODEL]'),
+    videoToggle: t('set video to [VIDEO_STATE]', '視訊設為 [VIDEO_STATE]', '视频设为 [VIDEO_STATE]'),
+    startVideo: t('start video object detection', '開始視訊物件辨識', '开始视频物体识别'),
+    stopVideo: t('stop video object detection', '停止視訊物件辨識', '停止视频物体识别'),
+    detectStage: t('detect objects on stage', '辨識舞台畫面', '识别舞台画面'),
+    detectUrl: t('detect objects in image URL [URL]', '辨識圖片網址 [URL]', '识别图片网址 [URL]'),
+    detectFile: t('choose an image file to detect', '選擇圖片檔來辨識', '选择图片文件来识别'),
+    showBoxes: t('[STATE] detection boxes', '[STATE] 辨識框', '[STATE] 识别框'),
+    setThreshold: t('set confidence threshold to [VALUE] %', '信心門檻設為 [VALUE] %', '置信度阈值设为 [VALUE] %'),
+    clearResults: t('clear detection results', '清除辨識結果', '清除识别结果'),
+    status: t('detection status', '辨識狀態', '识别状态'),
 
     // 積木：結果
-    whenDetected: t('when [CLASS] is detected', '當偵測到 [CLASS]'),
-    isDetected: t('[CLASS] detected?', '偵測到 [CLASS]?'),
-    count: t('number of objects', '物件數量'),
-    classCount: t('number of [CLASS]', '[CLASS] 的數量'),
-    objectProp: t('object [INDEX] [PROP]', '第 [INDEX] 個物件的 [PROP]'),
-    classProp: t('[CLASS] [PROP]', '[CLASS] 的 [PROP]'),
-    allLabels: t('all detected objects', '所有偵測到的物件'),
+    whenDetected: t('when [CLASS] is detected', '當偵測到 [CLASS]', '当检测到 [CLASS]'),
+    isDetected: t('[CLASS] detected?', '偵測到 [CLASS]?', '检测到 [CLASS]?'),
+    count: t('number of objects', '物件數量', '物体数量'),
+    classCount: t('number of [CLASS]', '[CLASS] 的數量', '[CLASS] 的数量'),
+    objectProp: t('object [INDEX] [PROP]', '第 [INDEX] 個物件的 [PROP]', '第 [INDEX] 个物体的 [PROP]'),
+    classProp: t('[CLASS] [PROP]', '[CLASS] 的 [PROP]', '[CLASS] 的 [PROP]'),
+    allLabels: t('all detected objects', '所有偵測到的物件', '检测到的所有物体'),
 
     // 選單
-    model_fast: t('fast (Nano)', '快速 (Nano)'),
-    model_accurate: t('accurate (Tiny)', '準確 (Tiny)'),
-    off: t('off', '關閉'),
-    on: t('on', '開啟'),
-    onFlipped: t('on flipped', '左右翻轉'),
-    show: t('show', '顯示'),
-    hide: t('hide', '隱藏'),
-    prop_name: t('name', '名稱'),
-    prop_confidence: t('confidence', '信心度'),
-    prop_x: t('x', 'x'),
-    prop_y: t('y', 'y'),
-    prop_width: t('width', '寬'),
-    prop_height: t('height', '高'),
+    model_fast: t('fast (Nano)', '快速 (Nano)', '快速 (Nano)'),
+    model_accurate: t('accurate (Tiny)', '準確 (Tiny)', '精确 (Tiny)'),
+    off: t('off', '關閉', '关闭'),
+    on: t('on', '開啟', '开启'),
+    onFlipped: t('on flipped', '左右翻轉', '左右镜像'),
+    show: t('show', '顯示', '显示'),
+    hide: t('hide', '隱藏', '隐藏'),
+    prop_name: t('name', '名稱', '名称'),
+    prop_confidence: t('confidence', '信心度', '置信度'),
+    prop_x: t('x', 'x', 'x'),
+    prop_y: t('y', 'y', 'y'),
+    prop_width: t('width', '寬', '宽'),
+    prop_height: t('height', '高', '高'),
 
     // 狀態
-    status_idle: t('Not started', '尚未開始'),
-    status_loading: t('Loading YOLO model…', 'YOLO 模型載入中…'),
-    status_ready: t('Ready', '已就緒'),
-    status_camera: t('Opening camera…', '開啟攝影機中…'),
-    status_running: t('Detecting video', '視訊辨識中'),
-    status_detecting: t('Detecting image…', '圖片辨識中…'),
-    status_done: t('Done', '辨識完成'),
-    status_choosing: t('Choosing an image…', '選擇圖片中…'),
-    status_cancelled: t('No image chosen', '沒有選擇圖片'),
-    status_stopped: t('Stopped', '已停止'),
-    status_videoOff: t('Video is off', '視訊已關閉'),
-    status_errCamera: t('Error: cannot open the camera', '錯誤：無法開啟攝影機'),
+    status_idle: t('Not started', '尚未開始', '尚未开始'),
+    status_loading: t('Loading YOLO model…', 'YOLO 模型載入中…', 'YOLO 模型加载中…'),
+    status_ready: t('Ready', '已就緒', '已就绪'),
+    status_camera: t('Opening camera…', '開啟攝影機中…', '正在打开摄像头…'),
+    status_running: t('Detecting video', '視訊辨識中', '视频识别中'),
+    status_detecting: t('Detecting image…', '圖片辨識中…', '图片识别中…'),
+    status_done: t('Done', '辨識完成', '识别完成'),
+    status_choosing: t('Choosing an image…', '選擇圖片中…', '选择图片中…'),
+    status_cancelled: t('No image chosen', '沒有選擇圖片', '没有选择图片'),
+    status_stopped: t('Stopped', '已停止', '已停止'),
+    status_videoOff: t('Video is off', '視訊已關閉', '视频已关闭'),
+    status_errCamera: t('Error: cannot open the camera', '錯誤：無法開啟攝影機', '错误：无法打开摄像头'),
     status_errLibrary: t('Error: cannot load onnxruntime (check the network)',
-        '錯誤：無法載入 onnxruntime（請檢查網路）'),
-    status_errDownload: t('Error: cannot download the model', '錯誤：無法下載模型'),
-    status_errModel: t('Error: cannot start the model', '錯誤：模型無法啟動'),
+        '錯誤：無法載入 onnxruntime（請檢查網路）',
+        '错误：无法加载 onnxruntime（请检查网络）'),
+    status_errDownload: t('Error: cannot download the model', '錯誤：無法下載模型', '错误：无法下载模型'),
+    status_errModel: t('Error: cannot start the model', '錯誤：模型無法啟動', '错误：模型无法启动'),
     status_errImage: t('Error: cannot read the image (wrong URL, or the site does not allow it)',
-        '錯誤：無法讀取圖片（網址錯誤，或該網站不允許讀取）'),
-    status_errOther: t('Error', '錯誤'),
+        '錯誤：無法讀取圖片（網址錯誤，或該網站不允許讀取）',
+        '错误：无法读取图片（网址错误，或该网站不允许读取）'),
+    status_errOther: t('Error', '錯誤', '错误'),
 
     // 選擇圖片的對話框（瀏覽器不允許直接開檔案視窗時才出現）
-    pickTitle: t('Choose an image to detect', '選擇要辨識的圖片'),
-    pickButton: t('Choose image…', '選擇圖片…'),
-    pickCancel: t('Cancel', '取消')
+    pickTitle: t('Choose an image to detect', '選擇要辨識的圖片', '选择要识别的图片'),
+    pickButton: t('Choose image…', '選擇圖片…', '选择图片…'),
+    pickCancel: t('Cancel', '取消', '取消')
 };
 
 
@@ -466791,6 +467317,27 @@ __webpack_require__.r(__webpack_exports__);
     "paint.colorPicker.swap": "Поміняти"
   },
   "zh-cn": {
+    //osep add (claude/textSentiment/faceExpressionMediapipe)
+    "gui.extension.claude.description":"使用 Claude 的人工智能模型进行自然语言处理任务",
+    "gui.extension.textSentiment.title":"文本情感识别",
+    "gui.extension.textSentiment.description":"使用文本情感模型，识别文本是正面还是负面情感",
+    "gui.extension.faceExpressionMediapipe.title":"人脸表情识别 (MediaPipe)",
+    "gui.extension.faceExpressionMediapipe.description":"使用 MediaPipe 识别人脸表情、面部动作与头部角度",
+    "gui.extension.decisionTree.title":"决策树",
+    "gui.extension.decisionTree.description":"用 Google 表格的数据训练决策树，画出树状图并进行预测",
+    "gui.extension.yoloDetection.title":"YOLO 物体识别",
+    "gui.extension.yoloDetection.description":"用 YOLO 识别图片、舞台或摄像头画面中的人、动物和物品",
+    "gui.extension.keywordRisk.title":"关键词风险检测",
+    "gui.extension.keywordRisk.description":"用关键词特征和已标注的消息算出风险分数，判断消息是否疑似诈骗",
+    "gui.extension.gasolass.description":"LASS 环境监测",
+    "gui.extension.gasothingspeak.description":"ThingSpeak 物联网平台",
+    "gui.extension.voicetotext.description":"语音转文字（仅限 Chrome 浏览器）",
+    "gui.extension.qrcodeblocks.name":"二维码",
+    "gui.extension.qrcodeblocks.description":"扫描二维码",
+    "gui.extension.faceExpressionRecogintion.title":"人脸表情识别",
+    "gui.extension.faceExpressionRecogintion.description":"使用摄像头捕捉人脸表情，识别开心、平静、生气等情绪",
+    "gui.extension.arduinoUno.title":"Arduino Uno 烧录",
+    "gui.extension.arduinoUno.description":"用积木编程，转成 Arduino 代码并烧录到 Uno 独立运行",
     "gui.alerts.lostPeripheralConnection": "Scratch与{extensionName}的连接已断开。",
     "gui.alerts.tryAgain": "重试",
     "gui.alerts.download": "下载",

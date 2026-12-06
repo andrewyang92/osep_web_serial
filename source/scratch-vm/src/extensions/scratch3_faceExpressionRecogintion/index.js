@@ -107,6 +107,9 @@ class faceExpressionRecogintion{
             case 'zh-tw':
                 nowLocale = 'zh-tw';
                 break;
+            case 'zh-cn':
+                nowLocale = 'zh-cn';
+                break;
             default:
                 nowLocale = 'en';
                 break;

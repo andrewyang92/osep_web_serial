@@ -109,7 +109,7 @@ class Scratch3DecisionTree {
 
     _setLocale () {
         const locale = formatMessage.setup().locale;
-        return locale === 'zh-tw' ? 'zh-tw' : 'en';
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
     }
 
     _t (key) {
@@ -652,7 +652,7 @@ class Scratch3DecisionTree {
             const bar = doc.createElement('div');
             bar.style.cssText = 'display:flex;justify-content:flex-end;padding:4px 8px;background:#2E1A78;';
             const btn = doc.createElement('button');
-            btn.textContent = `✕ ${theLocale === 'zh-tw' ? '關閉' : 'Close'}`;
+            btn.textContent = `✕ ${(view.TEXTS[theLocale] || view.TEXTS.en).close}`;
             btn.style.cssText = 'border:0;border-radius:14px;padding:4px 12px;cursor:pointer;' +
                 'background:rgba(255,255,255,.2);color:#fff;font-size:13px;';
             btn.onclick = () => this._removeOverlay();
@@ -825,7 +825,7 @@ class Scratch3DecisionTree {
         if (!conds) return '';
         const r = core.probability(this._data.rows, conds, target, ans);
         const cond = conds.map(c => `${c.col}${c.op}${c.value}`)
-            .join(theLocale === 'zh-tw' ? '、' : ', ');
+            .join(theLocale === 'en' ? ', ' : '、');
         if (!r.n) {
             this._setStatus('st_probNone', {cond});
             return '';

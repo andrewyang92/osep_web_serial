@@ -41,6 +41,7 @@ class Scratch3Claude {
         try {
             const l = String(formatMessage.setup().locale || '').toLowerCase();
             if (l === 'zh-tw' || l === 'zh-hant' || l === 'zh-hk') locale = 'zh-tw';
+            else if (l === 'zh-cn' || l === 'zh-hans' || l === 'zh') locale = 'zh-cn';
         } catch (e) {
             locale = 'en';
         }
@@ -235,7 +236,7 @@ class Scratch3Claude {
 
     setMemory (args) {
         const v = String(args.ONOFF).trim().toLowerCase();
-        const on = v === 'on' || v === 'true' || v === '1' || v === msg.onoff['zh-tw'][0];
+        const on = v === 'on' || v === 'true' || v === '1' || v === msg.onoff['zh-tw'][0] || v === msg.onoff['zh-cn'][0];
         this.client.setMemory(on);
     }
 
