@@ -1,0 +1,13 @@
+名稱,id,類別,原作者,內容與修改,說明網站,最新提交,更新日期,待辦
+Claude AI,claude,新增,Andrew Yang,Claude AI 對話；只用使用者自己輸入的 API 金鑰，隱藏「使用密碼」「中繼網址」積木,有,1a9aa69b,2026-11-21,
+文字情緒辨識,textSentiment,新增（改寫原作者的同名擴充）,Andrew Yang（原版 TYiC）,中英文情緒辨識，改用 transformers.js 模型；new/ 另有 textSentimentTF 給舊專案用,有,21751be4,2026-11-21,
+臉部表情辨識 (MediaPipe),faceExpressionMediapipe,新增,Andrew Yang,MediaPipe 臉部表情、臉部動作、頭部角度,有,21751be4,2026-11-21,情緒規則未用真人校正
+決策樹,decisionTree,新增,Andrew Yang,用 Google 試算表資料建決策樹、畫圖、預測、問機率；訓練設定暫時關閉，隱藏 4 塊積木,有,c0901cc1,2026-11-29,恢復訓練時要更新說明網站
+YOLO 物件辨識,yoloDetection,新增,Andrew Yang,YOLOX 物件辨識（圖片、舞台、攝影機），在舞台上畫框；模型網址依序嘗試 static/ 與 ../static/,有,44d34411,2026-12-02,
+關鍵字風險偵測,keywordRisk,新增,Andrew Yang,防詐簡訊題目：關鍵字特徵、風險值、風險分數；可從 Google 資料讀入訓練資料，特徵選單 F1～F8,沒有,407ed2e1,2026-12-01,說明網站頁面；舊版 app/ 未重新打包
+LASS,gasoLASS,修改,gasolin / estea8968,空氣盒子改讀 GAS 中繼（原 LASS 網址停止更新）；加空氣盒子設備編號查詢網站與積木；new/ 另有 lassAirbox 給舊專案用,有,00137540,2026-11-28,舊版 app/ 未重新打包
+ThingSpeak,gasoThingSpeak,修改,gasolin,修好寫入、讀取積木；加最新一筆、第 N 筆、筆數、寫入結果等積木；new/ 另有 thingSpeakIoT 給舊專案用,有,f7eee919,2026-11-28,舊版 app/ 未重新打包（舊版仍是壞的）
+二維條碼,qrcode,修改,Sugiura Lab（切換鏡頭 estea chen）,改用 zxing-wasm（可讀電子發票）；修正切換鏡頭與舞台模式；加條碼數量、第 N 個條碼積木；new/ 另有 qrScanner 給舊專案用,有,02c0def0,2026-11-29,多鏡頭切換未用真攝影機測；說明網站的卡片對照表已過時；舊版 app/ 未重新打包
+語音轉文字,voicetoTEXT,修改,estea chen,改寫辨識流程（自動重開、不支援的瀏覽器不會整個出錯）；加「一句話並等待」「當辨識到一句話」等積木；new/ 另有 speechToText 給舊專案用,沒有,4b4f8e21,2026-11-29,麥克風未實測；說明網站頁面；舊版 app/ 未重新打包
+文字轉語音,text2speech,修改,Scratch 官方（Amazon Web Services）,可用瀏覽器內建聲音（台灣國語），可調語速、音高、音量；瀏覽器失敗改用 MIT 服務；new/ 另有 textToSpeech 給舊專案用,沒有,757374cb,2026-11-30,沒實際聽過聲音；說明網站頁面；舊版 app/ 未重新打包
+臉部表情辨識（face-api）,faceExpressionRecogintion,修改,estea8968,修正部分問題，卡片不變,沒有,19a521ef,2026-11-20,
