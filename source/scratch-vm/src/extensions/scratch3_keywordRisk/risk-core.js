@@ -9,6 +9,10 @@
  * - 特徵風險值 ＝ 符合且有風險的則數 ÷ 符合的總則數（沒有任何訊息符合時算 0）
  * - 風險分數 ＝ 新訊息符合的特徵風險值的平均（一個都沒符合時算 0）
  * - 風險分數 ≥ 門檻（預設 0.5）→ 有風險
+ * - 計算方式（2026-12-06）：
+ *   average 平均（講義）＝ 符合的特徵風險值的平均
+ *   noisyOr 累加 ＝ 1 − (1 − 風險值₁) × (1 − 風險值₂) × …（符合越多越可疑；建議門檻 0.9）
+ *   bayes 單純貝氏 ＝ 有風險的機率：整體比例 × 每個特徵「有／沒有出現」的機率（拉普拉斯平滑；建議門檻 0.5）
  */
 'use strict';
 
@@ -73,19 +77,75 @@ const train = (features, data, riskLabel) => {
     return stats;
 };
 
+const METHODS = ['average', 'noisyOr', 'bayes'];
+/** 各計算方式建議的門檻（用 kr-compare-algorithms.js 比較範例資料得出） */
+const SUGGESTED_THRESHOLD = {average: 0.5, noisyOr: 0.9, bayes: 0.5};
+
+const toMethod = m => {
+    const k = String(m === undefined || m === null ? '' : m).trim();
+    return METHODS.indexOf(k) >= 0 ? k : 'average';
+};
+
+/** 訓練資料總數與有風險的則數 */
+const totals = (data, riskLabel) => {
+    let risky = 0;
+    data.forEach(d => {
+        if (sameLabel(d.label, riskLabel)) risky++;
+    });
+    return {n: data.length, risky};
+};
+
+/**
+ * 單純貝氏用：每個特徵出現的機率（拉普拉斯平滑）
+ * pRisk = 有風險的訊息中出現的機率、pSafe = 正常訊息中出現的機率
+ */
+const bayesTable = (features, stats, tot) => {
+    const P = tot.risky;
+    const N = tot.n - tot.risky;
+    const out = {};
+    features.forEach(f => {
+        const s = stats[f.id] || {hit: 0, risky: 0};
+        out[f.id] = {pRisk: (s.risky + 1) / (P + 2), pSafe: (s.hit - s.risky + 1) / (N + 2)};
+    });
+    return out;
+};
+
+const valueOf = (stats, id) => (stats[id] ? stats[id].value : 0);
+
+/** 風險分數（依計算方式） */
+const scoreOf = (vector, matched, features, stats, method, tot) => {
+    if (method === 'bayes') {
+        if (!tot || !tot.n) return 0;
+        const P = tot.risky;
+        const N = tot.n - tot.risky;
+        const b = bayesTable(features, stats, tot);
+        let lo = Math.log((P + 1) / (N + 1));
+        features.forEach(f => {
+            const x = b[f.id];
+            lo += vector[f.id] ? Math.log(x.pRisk / x.pSafe) : Math.log((1 - x.pRisk) / (1 - x.pSafe));
+        });
+        return 1 / (1 + Math.exp(-lo));
+    }
+    if (!matched.length) return 0;
+    if (method === 'noisyOr') {
+        return 1 - matched.reduce((p, id) => p * (1 - valueOf(stats, id)), 1);
+    }
+    return matched.reduce((sum, id) => sum + valueOf(stats, id), 0) / matched.length;
+};
+
 /**
  * 判斷一則訊息
- * @returns {{vector, matched: [id], score, risky: boolean}}
+ * @param {string} method average（預設）、noisyOr、bayes
+ * @param {{n, risky}} tot 訓練資料總數（bayes 用）
+ * @returns {{vector, matched: [id], score, risky: boolean, method}}
  */
-const judge = (text, features, stats, threshold) => {
+const judge = (text, features, stats, threshold, method, tot) => {
     const vector = featureVector(text, features);
     const matched = features.filter(f => vector[f.id]).map(f => f.id);
-    let score = 0;
-    if (matched.length) {
-        score = matched.reduce((sum, id) => sum + (stats[id] ? stats[id].value : 0), 0) / matched.length;
-    }
+    const m = toMethod(method);
+    const score = scoreOf(vector, matched, features, stats, m, tot);
     // 1e-9：避免 (0.3 + 0.7) / 2 這類小數誤差剛好落在門檻下面
-    return {vector, matched, score, risky: score + 1e-9 >= threshold};
+    return {vector, matched, score, risky: score + 1e-9 >= threshold, method: m};
 };
 
 /**
@@ -144,4 +204,7 @@ const parseSheetData = (raw, textCol, labelCol) => {
 /** 顯示用：最多 4 位小數（0.75、1、0.8、0.7667） */
 const round4 = x => Math.round(x * 10000) / 10000;
 
-module.exports = {norm, parseKeywords, foundKeywords, containsAny, featureVector, sameLabel, train, judge, parseSheetData, round4};
+module.exports = {
+    norm, parseKeywords, foundKeywords, containsAny, featureVector, sameLabel, train, judge, parseSheetData, round4,
+    METHODS, SUGGESTED_THRESHOLD, toMethod, totals, bayesTable
+};

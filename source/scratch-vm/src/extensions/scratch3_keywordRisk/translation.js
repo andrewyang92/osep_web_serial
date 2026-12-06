@@ -13,6 +13,7 @@ module.exports = {
     setReminder: t('set reminder of feature [FEAT] to [TEXT]', '設定特徵 [FEAT] 的提醒 [TEXT]'),
     setLabels: t('set labels: risky [RISK] normal [SAFE]', '標記名稱設為 有風險 [RISK] 正常 [SAFE]'),
     setThreshold: t('set threshold to [T]', '判斷門檻設為 [T]'),
+    setMethod: t('set scoring method to [METHOD]', '計算方式設為 [METHOD]'),
 
     // 積木：訓練資料
     clearData: t('clear training data', '清除訓練資料'),
@@ -63,6 +64,9 @@ module.exports = {
     info_hit: t('number of matching messages', '符合則數'),
     info_risky: t('number of matching {risk} messages', '符合且{risk}的則數'),
     noList: t('(no list)', '（沒有清單）'),
+    method_average: t('average', '平均'),
+    method_noisyOr: t('add up (noisy-OR)', '累加'),
+    method_bayes: t('naive Bayes', '單純貝氏'),
 
     // 結果
     verdictRisk: t('likely {risk}', '疑似{risk}'),
@@ -80,6 +84,8 @@ module.exports = {
     st_noColumn: t('Google data has no column "{name}" (columns: {cols})', 'Google 資料裡沒有「{name}」欄（有：{cols}）'),
     st_noList: t('cannot find list "{name}"', '找不到清單「{name}」'),
     st_judged: t('{verdict} (risk score {score})', '{verdict}（風險分數 {score}）'),
+    st_method: t('scoring method: {name}, threshold set to {t}', '計算方式：{name}，判斷門檻改為 {t}'),
+    st_badMethod: t('unknown scoring method "{name}"', '沒有「{name}」這種計算方式'),
     st_popup: t('pop-up blocked: showing the table on this page', '彈出視窗被擋住，改在本頁顯示'),
 
     // 風險值表視窗
@@ -100,6 +106,16 @@ module.exports = {
     tbl_last: t('Last judged message', '最後判斷的訊息'),
     tbl_score: t('Risk score', '風險分數'),
     tbl_result: t('Result', '判斷結果'),
+    tbl_method: t('Scoring method: {name}', '計算方式：{name}'),
+    tbl_m_average: t('risk score = average of the risk values of matched features',
+        '風險分數 ＝ 符合的特徵風險值的平均'),
+    tbl_m_noisyOr: t('risk score = 1 − (1 − risk value) × (1 − risk value) × … for matched features (more matches, more risk)',
+        '風險分數 ＝ 1 −（1 − 風險值）×（1 − 風險值）× …（只算符合的特徵；符合越多越可疑）'),
+    tbl_m_bayes: t('risk score = probability of {risk}, from the share of {risk} messages and whether each feature appears or not (naive Bayes, +1 smoothing)',
+        '風險分數 ＝ {risk}的機率：用訓練資料中{risk}的比例，加上每個特徵「有出現／沒出現」的機率計算（單純貝氏，分子加 1、分母加 2 平滑）'),
+    tbl_pRisk: t('Appears in {risk}', '在{risk}訊息出現的機率'),
+    tbl_pSafe: t('Appears in {safe}', '在{safe}訊息出現的機率'),
+    tbl_bayesDetail: t('naive Bayes (all features count)', '單純貝氏（所有特徵都算）'),
     tbl_threshold: t('Threshold: risk score ≥ {t} → {risk}', '判斷門檻：風險分數 ≥ {t} → 疑似{risk}'),
     tbl_none: t('(none)', '（沒有）'),
     tbl_noMatch: t('no feature matched: risk score 0', '沒有符合任何特徵：風險分數 0'),

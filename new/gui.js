@@ -93413,6 +93413,7 @@ class Scratch3KeywordRisk {
         this._riskLabel = this._t('defRisk');
         this._safeLabel = this._t('defSafe');
         this._threshold = 0.5;
+        this._method = 'average'; // 計算方式：average、noisyOr、bayes（core.METHODS）
         this._stats = null; // 風險值快取；null = 要重算
         this._last = null; // 最後判斷的訊息
         this._win = null;
@@ -93490,6 +93491,10 @@ class Scratch3KeywordRisk {
             {
                 opcode: 'setThreshold', blockType: BlockType.COMMAND, text: s('setThreshold'),
                 arguments: {T: {type: ArgumentType.NUMBER, defaultValue: 0.5}}
+            },
+            {
+                opcode: 'setMethod', blockType: BlockType.COMMAND, text: s('setMethod'),
+                arguments: {METHOD: {type: ArgumentType.STRING, menu: 'methods', defaultValue: 'average'}}
             }
         ];
         const data = [
@@ -93576,6 +93581,10 @@ class Scratch3KeywordRisk {
                 labels: {acceptReporters: true, items: 'labelMenu'},
                 lists: {acceptReporters: true, items: 'listMenu'},
                 dataProps: {acceptReporters: true, items: 'dataPropMenu'},
+                methods: {
+                    acceptReporters: true,
+                    items: core.METHODS.map(v => ({text: s(`method_${v}`), value: v}))
+                },
                 infos: {
                     acceptReporters: false,
                     items: ['name', 'keywords', 'reminder', 'hit', 'risky']
@@ -93652,7 +93661,8 @@ class Scratch3KeywordRisk {
 
     _judge (text) {
         const t = String(text === undefined || text === null ? '' : text);
-        const r = core.judge(t, this._features, this._getStats(), this._threshold);
+        const r = core.judge(t, this._features, this._getStats(), this._threshold, this._method,
+            core.totals(this._data, this._riskLabel));
         r.text = t;
         r.verdict = r.risky ? this._t('verdictRisk') : String(this._safeLabel);
         const same = this._last && this._last.text === t;
@@ -93674,7 +93684,8 @@ class Scratch3KeywordRisk {
         this._data = s.data;
         this._riskLabel = s.riskLabel;
         this._safeLabel = s.safeLabel;
-        this._threshold = s.threshold;
+        // 範例的門檻是講義的 0.5；換了計算方式時用該方式建議的門檻
+        this._threshold = this._method === 'average' ? s.threshold : core.SUGGESTED_THRESHOLD[this._method];
         this._changed();
         this._setStatus('st_sample', {f: this._features.length, n: this._data.length});
         this._refreshToolbox();
@@ -93726,6 +93737,22 @@ class Scratch3KeywordRisk {
         this._threshold = Math.max(0, Math.min(1, t));
         this._last = null;
         this._render();
+    }
+
+    /** 計算方式；同時把門檻改成該方式建議的值（之後可再用「判斷門檻設為」改） */
+    setMethod (args) {
+        const key = String(args.METHOD === undefined ? '' : args.METHOD).trim();
+        // 也接受選單上的文字（例：放「累加」文字進來）
+        const m = core.METHODS.filter(v => v === key || this._t(`method_${v}`) === key)[0];
+        if (!m) {
+            this._setStatus('st_badMethod', {name: key});
+            return;
+        }
+        this._method = m;
+        this._threshold = core.SUGGESTED_THRESHOLD[m];
+        this._last = null;
+        this._render();
+        this._setStatus('st_method', {name: this._t(`method_${m}`), t: this._threshold});
     }
 
     /* ---------- 訓練資料 ---------- */
@@ -93907,6 +93934,9 @@ class Scratch3KeywordRisk {
             stats,
             rows,
             threshold: this._threshold,
+            method: this._method,
+            bayes: this._method === 'bayes' ?
+                core.bayesTable(this._features, stats, core.totals(this._data, this._riskLabel)) : null,
             riskLabel: this._riskLabel,
             last: this._last
         });
@@ -94023,6 +94053,10 @@ module.exports = Scratch3KeywordRisk;
  * - 特徵風險值 ＝ 符合且有風險的則數 ÷ 符合的總則數（沒有任何訊息符合時算 0）
  * - 風險分數 ＝ 新訊息符合的特徵風險值的平均（一個都沒符合時算 0）
  * - 風險分數 ≥ 門檻（預設 0.5）→ 有風險
+ * - 計算方式（2026-12-06）：
+ *   average 平均（講義）＝ 符合的特徵風險值的平均
+ *   noisyOr 累加 ＝ 1 − (1 − 風險值₁) × (1 − 風險值₂) × …（符合越多越可疑；建議門檻 0.9）
+ *   bayes 單純貝氏 ＝ 有風險的機率：整體比例 × 每個特徵「有／沒有出現」的機率（拉普拉斯平滑；建議門檻 0.5）
  */
 'use strict';
 
@@ -94087,19 +94121,75 @@ const train = (features, data, riskLabel) => {
     return stats;
 };
 
+const METHODS = ['average', 'noisyOr', 'bayes'];
+/** 各計算方式建議的門檻（用 kr-compare-algorithms.js 比較範例資料得出） */
+const SUGGESTED_THRESHOLD = {average: 0.5, noisyOr: 0.9, bayes: 0.5};
+
+const toMethod = m => {
+    const k = String(m === undefined || m === null ? '' : m).trim();
+    return METHODS.indexOf(k) >= 0 ? k : 'average';
+};
+
+/** 訓練資料總數與有風險的則數 */
+const totals = (data, riskLabel) => {
+    let risky = 0;
+    data.forEach(d => {
+        if (sameLabel(d.label, riskLabel)) risky++;
+    });
+    return {n: data.length, risky};
+};
+
+/**
+ * 單純貝氏用：每個特徵出現的機率（拉普拉斯平滑）
+ * pRisk = 有風險的訊息中出現的機率、pSafe = 正常訊息中出現的機率
+ */
+const bayesTable = (features, stats, tot) => {
+    const P = tot.risky;
+    const N = tot.n - tot.risky;
+    const out = {};
+    features.forEach(f => {
+        const s = stats[f.id] || {hit: 0, risky: 0};
+        out[f.id] = {pRisk: (s.risky + 1) / (P + 2), pSafe: (s.hit - s.risky + 1) / (N + 2)};
+    });
+    return out;
+};
+
+const valueOf = (stats, id) => (stats[id] ? stats[id].value : 0);
+
+/** 風險分數（依計算方式） */
+const scoreOf = (vector, matched, features, stats, method, tot) => {
+    if (method === 'bayes') {
+        if (!tot || !tot.n) return 0;
+        const P = tot.risky;
+        const N = tot.n - tot.risky;
+        const b = bayesTable(features, stats, tot);
+        let lo = Math.log((P + 1) / (N + 1));
+        features.forEach(f => {
+            const x = b[f.id];
+            lo += vector[f.id] ? Math.log(x.pRisk / x.pSafe) : Math.log((1 - x.pRisk) / (1 - x.pSafe));
+        });
+        return 1 / (1 + Math.exp(-lo));
+    }
+    if (!matched.length) return 0;
+    if (method === 'noisyOr') {
+        return 1 - matched.reduce((p, id) => p * (1 - valueOf(stats, id)), 1);
+    }
+    return matched.reduce((sum, id) => sum + valueOf(stats, id), 0) / matched.length;
+};
+
 /**
  * 判斷一則訊息
- * @returns {{vector, matched: [id], score, risky: boolean}}
+ * @param {string} method average（預設）、noisyOr、bayes
+ * @param {{n, risky}} tot 訓練資料總數（bayes 用）
+ * @returns {{vector, matched: [id], score, risky: boolean, method}}
  */
-const judge = (text, features, stats, threshold) => {
+const judge = (text, features, stats, threshold, method, tot) => {
     const vector = featureVector(text, features);
     const matched = features.filter(f => vector[f.id]).map(f => f.id);
-    let score = 0;
-    if (matched.length) {
-        score = matched.reduce((sum, id) => sum + (stats[id] ? stats[id].value : 0), 0) / matched.length;
-    }
+    const m = toMethod(method);
+    const score = scoreOf(vector, matched, features, stats, m, tot);
     // 1e-9：避免 (0.3 + 0.7) / 2 這類小數誤差剛好落在門檻下面
-    return {vector, matched, score, risky: score + 1e-9 >= threshold};
+    return {vector, matched, score, risky: score + 1e-9 >= threshold, method: m};
 };
 
 /**
@@ -94158,7 +94248,10 @@ const parseSheetData = (raw, textCol, labelCol) => {
 /** 顯示用：最多 4 位小數（0.75、1、0.8、0.7667） */
 const round4 = x => Math.round(x * 10000) / 10000;
 
-module.exports = {norm, parseKeywords, foundKeywords, containsAny, featureVector, sameLabel, train, judge, parseSheetData, round4};
+module.exports = {
+    norm, parseKeywords, foundKeywords, containsAny, featureVector, sameLabel, train, judge, parseSheetData, round4,
+    METHODS, SUGGESTED_THRESHOLD, toMethod, totals, bayesTable
+};
 
 
 /***/ },
@@ -94171,7 +94264,7 @@ module.exports = {norm, parseKeywords, foundKeywords, containsAny, featureVector
 // SPDX-License-Identifier: BSD-3-Clause
 /**
  * 風險值表：產生一頁 HTML（在新視窗或本頁浮動視窗顯示）
- * m = {t(key), features, stats, rows: [{text, label, vector, risky}], threshold, riskLabel, last}
+ * m = {t(key), features, stats, rows: [{text, label, vector, risky}], threshold, method, bayes, riskLabel, last}
  */
 'use strict';
 
@@ -94202,6 +94295,9 @@ const html = m => {
     const t = m.t;
     const ids = m.features.map(f => f.id);
     const r4 = core.round4;
+    const method = core.toMethod(m.method);
+    const bayes = method === 'bayes' && m.bayes ? m.bayes : null;
+    const cols = bayes ? 8 : 6;
     const out = [];
     out.push(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t('tbl_title'))}</title>`,
         `<style>${CSS}</style></head><body><header>${esc(t('tbl_title'))}</header><main>`);
@@ -94210,24 +94306,37 @@ const html = m => {
     out.push(`<h2>${esc(t('tbl_features'))}</h2><p class="note">${esc(t('tbl_formula'))}</p>`,
         `<table><tr><th>${esc(t('tbl_feature'))}</th><th>${esc(t('tbl_name'))}</th>`,
         `<th>${esc(t('tbl_keywords'))}</th><th>${esc(t('tbl_hit'))}</th><th>${esc(t('tbl_risky'))}</th>`,
-        `<th>${esc(t('tbl_value'))}</th></tr>`);
+        `<th>${esc(t('tbl_value'))}</th>`,
+        bayes ? `<th>${esc(t('tbl_pRisk'))}</th><th>${esc(t('tbl_pSafe'))}</th>` : '', '</tr>');
     m.features.forEach(f => {
         const s = m.stats[f.id] || {hit: 0, risky: 0, value: 0};
         out.push(`<tr><td class="n">${esc(f.id)}</td><td>${esc(f.name)}</td><td>${esc(f.keywords.join('、'))}</td>`,
             `<td class="n">${s.hit}</td><td class="n">${s.risky}</td>`,
-            `<td class="n">${s.risky} ÷ ${s.hit} = <b>${r4(s.value)}</b></td></tr>`);
+            `<td class="n">${s.risky} ÷ ${s.hit} = <b>${r4(s.value)}</b></td>`,
+            bayes ? `<td class="n">${r4(bayes[f.id].pRisk)}</td><td class="n">${r4(bayes[f.id].pSafe)}</td>` : '',
+            '</tr>');
     });
-    if (!m.features.length) out.push(`<tr><td colspan="6">${esc(t('tbl_none'))}</td></tr>`);
+    if (!m.features.length) out.push(`<tr><td colspan="${cols}">${esc(t('tbl_none'))}</td></tr>`);
     out.push('</table>');
+    out.push(`<p class="note"><b>${esc(t('tbl_method').split('{name}').join(t(`method_${method}`)))}</b>：`,
+        `${esc(t(`tbl_m_${method}`))}</p>`);
     out.push(`<p class="note">${esc(t('tbl_threshold'))}</p>`);
 
     // 最後判斷的訊息
     if (m.last) {
         const L = m.last;
         const cls = L.risky ? 'risk' : 'safe';
-        const detail = L.matched.length ?
-            `(${L.matched.map(id => r4(m.stats[id] ? m.stats[id].value : 0)).join(' + ')}) ÷ ${L.matched.length}` :
-            esc(t('tbl_noMatch'));
+        const vals = L.matched.map(id => r4(m.stats[id] ? m.stats[id].value : 0));
+        let detail;
+        if (method === 'bayes') {
+            detail = esc(t('tbl_bayesDetail'));
+        } else if (!L.matched.length) {
+            detail = esc(t('tbl_noMatch'));
+        } else if (method === 'noisyOr') {
+            detail = `1 − ${vals.map(v => `(1 − ${v})`).join(' × ')}`;
+        } else {
+            detail = `(${vals.join(' + ')}) ÷ ${L.matched.length}`;
+        }
         out.push(`<h2>${esc(t('tbl_last'))}</h2><table><tr><th>${esc(t('tbl_text'))}</th>`,
             ids.map(id => `<th>${esc(id)}</th>`).join(''),
             `<th>${esc(t('tbl_score'))}</th><th>${esc(t('tbl_result'))}</th></tr><tr><td>${esc(L.text)}</td>`,
@@ -94334,6 +94443,7 @@ module.exports = {
     setReminder: t('set reminder of feature [FEAT] to [TEXT]', '設定特徵 [FEAT] 的提醒 [TEXT]'),
     setLabels: t('set labels: risky [RISK] normal [SAFE]', '標記名稱設為 有風險 [RISK] 正常 [SAFE]'),
     setThreshold: t('set threshold to [T]', '判斷門檻設為 [T]'),
+    setMethod: t('set scoring method to [METHOD]', '計算方式設為 [METHOD]'),
 
     // 積木：訓練資料
     clearData: t('clear training data', '清除訓練資料'),
@@ -94384,6 +94494,9 @@ module.exports = {
     info_hit: t('number of matching messages', '符合則數'),
     info_risky: t('number of matching {risk} messages', '符合且{risk}的則數'),
     noList: t('(no list)', '（沒有清單）'),
+    method_average: t('average', '平均'),
+    method_noisyOr: t('add up (noisy-OR)', '累加'),
+    method_bayes: t('naive Bayes', '單純貝氏'),
 
     // 結果
     verdictRisk: t('likely {risk}', '疑似{risk}'),
@@ -94401,6 +94514,8 @@ module.exports = {
     st_noColumn: t('Google data has no column "{name}" (columns: {cols})', 'Google 資料裡沒有「{name}」欄（有：{cols}）'),
     st_noList: t('cannot find list "{name}"', '找不到清單「{name}」'),
     st_judged: t('{verdict} (risk score {score})', '{verdict}（風險分數 {score}）'),
+    st_method: t('scoring method: {name}, threshold set to {t}', '計算方式：{name}，判斷門檻改為 {t}'),
+    st_badMethod: t('unknown scoring method "{name}"', '沒有「{name}」這種計算方式'),
     st_popup: t('pop-up blocked: showing the table on this page', '彈出視窗被擋住，改在本頁顯示'),
 
     // 風險值表視窗
@@ -94421,6 +94536,16 @@ module.exports = {
     tbl_last: t('Last judged message', '最後判斷的訊息'),
     tbl_score: t('Risk score', '風險分數'),
     tbl_result: t('Result', '判斷結果'),
+    tbl_method: t('Scoring method: {name}', '計算方式：{name}'),
+    tbl_m_average: t('risk score = average of the risk values of matched features',
+        '風險分數 ＝ 符合的特徵風險值的平均'),
+    tbl_m_noisyOr: t('risk score = 1 − (1 − risk value) × (1 − risk value) × … for matched features (more matches, more risk)',
+        '風險分數 ＝ 1 −（1 − 風險值）×（1 − 風險值）× …（只算符合的特徵；符合越多越可疑）'),
+    tbl_m_bayes: t('risk score = probability of {risk}, from the share of {risk} messages and whether each feature appears or not (naive Bayes, +1 smoothing)',
+        '風險分數 ＝ {risk}的機率：用訓練資料中{risk}的比例，加上每個特徵「有出現／沒出現」的機率計算（單純貝氏，分子加 1、分母加 2 平滑）'),
+    tbl_pRisk: t('Appears in {risk}', '在{risk}訊息出現的機率'),
+    tbl_pSafe: t('Appears in {safe}', '在{safe}訊息出現的機率'),
+    tbl_bayesDetail: t('naive Bayes (all features count)', '單純貝氏（所有特徵都算）'),
     tbl_threshold: t('Threshold: risk score ≥ {t} → {risk}', '判斷門檻：風險分數 ≥ {t} → 疑似{risk}'),
     tbl_none: t('(none)', '（沒有）'),
     tbl_noMatch: t('no feature matched: risk score 0', '沒有符合任何特徵：風險分數 0'),

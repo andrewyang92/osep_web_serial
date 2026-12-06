@@ -57,6 +57,7 @@ class Scratch3KeywordRisk {
         this._riskLabel = this._t('defRisk');
         this._safeLabel = this._t('defSafe');
         this._threshold = 0.5;
+        this._method = 'average'; // 計算方式：average、noisyOr、bayes（core.METHODS）
         this._stats = null; // 風險值快取；null = 要重算
         this._last = null; // 最後判斷的訊息
         this._win = null;
@@ -134,6 +135,10 @@ class Scratch3KeywordRisk {
             {
                 opcode: 'setThreshold', blockType: BlockType.COMMAND, text: s('setThreshold'),
                 arguments: {T: {type: ArgumentType.NUMBER, defaultValue: 0.5}}
+            },
+            {
+                opcode: 'setMethod', blockType: BlockType.COMMAND, text: s('setMethod'),
+                arguments: {METHOD: {type: ArgumentType.STRING, menu: 'methods', defaultValue: 'average'}}
             }
         ];
         const data = [
@@ -220,6 +225,10 @@ class Scratch3KeywordRisk {
                 labels: {acceptReporters: true, items: 'labelMenu'},
                 lists: {acceptReporters: true, items: 'listMenu'},
                 dataProps: {acceptReporters: true, items: 'dataPropMenu'},
+                methods: {
+                    acceptReporters: true,
+                    items: core.METHODS.map(v => ({text: s(`method_${v}`), value: v}))
+                },
                 infos: {
                     acceptReporters: false,
                     items: ['name', 'keywords', 'reminder', 'hit', 'risky']
@@ -296,7 +305,8 @@ class Scratch3KeywordRisk {
 
     _judge (text) {
         const t = String(text === undefined || text === null ? '' : text);
-        const r = core.judge(t, this._features, this._getStats(), this._threshold);
+        const r = core.judge(t, this._features, this._getStats(), this._threshold, this._method,
+            core.totals(this._data, this._riskLabel));
         r.text = t;
         r.verdict = r.risky ? this._t('verdictRisk') : String(this._safeLabel);
         const same = this._last && this._last.text === t;
@@ -318,7 +328,8 @@ class Scratch3KeywordRisk {
         this._data = s.data;
         this._riskLabel = s.riskLabel;
         this._safeLabel = s.safeLabel;
-        this._threshold = s.threshold;
+        // 範例的門檻是講義的 0.5；換了計算方式時用該方式建議的門檻
+        this._threshold = this._method === 'average' ? s.threshold : core.SUGGESTED_THRESHOLD[this._method];
         this._changed();
         this._setStatus('st_sample', {f: this._features.length, n: this._data.length});
         this._refreshToolbox();
@@ -370,6 +381,22 @@ class Scratch3KeywordRisk {
         this._threshold = Math.max(0, Math.min(1, t));
         this._last = null;
         this._render();
+    }
+
+    /** 計算方式；同時把門檻改成該方式建議的值（之後可再用「判斷門檻設為」改） */
+    setMethod (args) {
+        const key = String(args.METHOD === undefined ? '' : args.METHOD).trim();
+        // 也接受選單上的文字（例：放「累加」文字進來）
+        const m = core.METHODS.filter(v => v === key || this._t(`method_${v}`) === key)[0];
+        if (!m) {
+            this._setStatus('st_badMethod', {name: key});
+            return;
+        }
+        this._method = m;
+        this._threshold = core.SUGGESTED_THRESHOLD[m];
+        this._last = null;
+        this._render();
+        this._setStatus('st_method', {name: this._t(`method_${m}`), t: this._threshold});
     }
 
     /* ---------- 訓練資料 ---------- */
@@ -551,6 +578,9 @@ class Scratch3KeywordRisk {
             stats,
             rows,
             threshold: this._threshold,
+            method: this._method,
+            bayes: this._method === 'bayes' ?
+                core.bayesTable(this._features, stats, core.totals(this._data, this._riskLabel)) : null,
             riskLabel: this._riskLabel,
             last: this._last
         });
