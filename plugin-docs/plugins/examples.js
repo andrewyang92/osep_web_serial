@@ -195,5 +195,19 @@ window.OSEP_EXAMPLE_FILES = {
       "examples/tmpose2scratch/en-1.sb3",
       "examples/tmpose2scratch/en-2.sb3"
     ]
+  },
+  "keywordRisk": {
+    "zh": [
+      "examples/keywordRisk/zh-1.sb3",
+      "examples/keywordRisk/zh-2.sb3",
+      "examples/keywordRisk/zh-3.sb3",
+      "examples/keywordRisk/zh-4.sb3"
+    ],
+    "en": [
+      "examples/keywordRisk/en-1.sb3",
+      "examples/keywordRisk/en-2.sb3",
+      "examples/keywordRisk/en-3.sb3",
+      "examples/keywordRisk/en-4.sb3"
+    ]
   }
 };
