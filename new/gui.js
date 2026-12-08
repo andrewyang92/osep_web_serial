@@ -87591,6 +87591,9 @@ const EXT_ID = 'arduinoUno';
 
 let theLocale = 'en';
 
+/** 腳位選單：2～13、A0～A5 */
+const DIGITAL_PINS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
+
 /** 音符的頻率（Hz），名稱在 translation.js 的 noteNames */
 const NOTE_HZ = [196, 220, 247, 262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
 
@@ -87731,7 +87734,7 @@ class Scratch3ArduinoUno {
                 {opcode: 'whenStart', blockType: BlockType.HAT, isEdgeActivated: false, text: t('whenStart')},
                 '---',
                 {opcode: 'digitalWrite', blockType: BlockType.COMMAND, text: t('digitalWrite'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 13},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '13'},
                     LEVEL: {type: ArgumentType.STRING, menu: 'levels', defaultValue: 'HIGH'}
                 }},
                 {opcode: 'pwmWrite', blockType: BlockType.COMMAND, text: t('pwmWrite'), arguments: {
@@ -87752,43 +87755,43 @@ class Scratch3ArduinoUno {
                 }},
                 '---',
                 {opcode: 'buttonPressed', blockType: BlockType.BOOLEAN, text: t('buttonPressed'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 2},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '2'},
                     MODE: {type: ArgumentType.STRING, menu: 'buttonModes', defaultValue: 'pullup'}
                 }},
                 {opcode: 'digitalRead', blockType: BlockType.REPORTER, text: t('digitalRead'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 2}
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '2'}
                 }},
                 {opcode: 'analogRead', blockType: BlockType.REPORTER, text: t('analogRead'), arguments: {
                     PIN: {type: ArgumentType.STRING, menu: 'analogPins', defaultValue: 'A0'}
                 }},
                 '---',
                 {opcode: 'servoWrite', blockType: BlockType.COMMAND, text: t('servoWrite'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 9},
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '9'},
                     ANGLE: {type: ArgumentType.ANGLE, defaultValue: 90}
                 }},
                 {opcode: 'ultrasonic', blockType: BlockType.REPORTER, text: t('ultrasonic'), arguments: {
-                    TRIG: {type: ArgumentType.NUMBER, defaultValue: 12},
-                    ECHO: {type: ArgumentType.NUMBER, defaultValue: 11}
+                    TRIG: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '12'},
+                    ECHO: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '11'}
                 }},
                 '---',
                 {opcode: 'buzzerPlay', blockType: BlockType.COMMAND, text: t('buzzerPlay'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '8'},
                     FREQ: {type: ArgumentType.NUMBER, defaultValue: 262},
                     MS: {type: ArgumentType.NUMBER, defaultValue: 500}
                 }},
                 {opcode: 'buzzerStart', blockType: BlockType.COMMAND, text: t('buzzerStart'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '8'},
                     FREQ: {type: ArgumentType.NUMBER, defaultValue: 440}
                 }},
                 {opcode: 'buzzerStop', blockType: BlockType.COMMAND, text: t('buzzerStop'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8}
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '8'}
                 }},
                 {opcode: 'note', blockType: BlockType.REPORTER, text: t('note'), arguments: {
                     NOTE: {type: ArgumentType.STRING, menu: 'notes', defaultValue: '262'}
                 }},
                 '---',
                 {opcode: 'neoSetup', blockType: BlockType.COMMAND, text: t('neoSetup'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 7},
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '7'},
                     COUNT: {type: ArgumentType.NUMBER, defaultValue: 8}
                 }},
                 {opcode: 'neoPixel', blockType: BlockType.COMMAND, text: t('neoPixel'), arguments: {
@@ -87808,10 +87811,10 @@ class Scratch3ArduinoUno {
                 }},
                 '---',
                 {opcode: 'dhtTemp', blockType: BlockType.REPORTER, text: t('dhtTemp'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '4'}
                 }},
                 {opcode: 'dhtHum', blockType: BlockType.REPORTER, text: t('dhtHum'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '4'}
                 }},
                 '---',
                 {opcode: 'lcdSetup', blockType: BlockType.COMMAND, text: t('lcdSetup'), arguments: {
@@ -87839,6 +87842,10 @@ class Scratch3ArduinoUno {
                 levels: {acceptReporters: true, items: [
                     {text: t('high'), value: 'HIGH'}, {text: t('low'), value: 'LOW'}]},
                 pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
+                // 數位腳位：2～13、A0～A5（= 14～19）；可以放變數
+                pins: {acceptReporters: true, items: DIGITAL_PINS},
+                // 伺服馬達、燈條、DHT11 的腳位要固定（程式一開始就要知道），所以不能放變數
+                fixedPins: {acceptReporters: false, items: DIGITAL_PINS},
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
                 rgbTypes: {acceptReporters: false, items: [
                     {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},
@@ -88205,6 +88212,9 @@ const buildIR = targets => {
 
     const LEVELS = {HIGH: 1, LOW: 0, ON: 1, OFF: 0};
     const ANALOG = {A0: 0, A1: 1, A2: 2, A3: 3, A4: 4, A5: 5};
+    // 數位腳位選單的 A0～A5 = 14～19
+    const PINS = {A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19};
+    const pin = (block, name) => menuNum(block, name, PINS);
 
     const expr = id => {
         const b = blocks[id];
@@ -88233,17 +88243,17 @@ const buildIR = targets => {
             return {t: 'math', k, name, a: num(b, 'NUM')};
         }
         case 'data_variable': return {t: 'var', v: varRef(b.fields.VARIABLE, id)};
-        case EXT + '_digitalRead': return {t: 'dread', pin: num(b, 'PIN')};
+        case EXT + '_digitalRead': return {t: 'dread', pin: pin(b, 'PIN')};
         case EXT + '_analogRead': return {t: 'aread', ch: menuNum(b, 'PIN', ANALOG)};
         case EXT + '_buttonPressed': {
             const m = inputOf(b, 'MODE');
             const mode = (m && 'lit' in m && String(m.lit) === 'module') ? 1 : 0;
-            return {t: 'button', pin: num(b, 'PIN'), mode};
+            return {t: 'button', pin: pin(b, 'PIN'), mode};
         }
-        case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: num(b, 'TRIG'), echo: num(b, 'ECHO')};
+        case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: pin(b, 'TRIG'), echo: pin(b, 'ECHO')};
         case EXT + '_dhtTemp':
         case EXT + '_dhtHum': {
-            const pin = num(b, 'PIN');
+            const pin = menuNum(b, 'PIN', PINS);
             if (pin.t !== 'num') return err('errDhtPin', id);
             const p = Math.round(pin.v);
             if (p < 2 || p > 19) return err('errPin', id, String(p));
@@ -88326,7 +88336,7 @@ const buildIR = targets => {
             return {t: 'set', v, e: {t: 'bin', op: '+', a: {t: 'var', v}, b: num(b, 'VALUE')}, change: true, id};
         }
         case EXT + '_digitalWrite':
-            return {t: 'dwrite', pin: num(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
+            return {t: 'dwrite', pin: pin(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
         case EXT + '_pwmWrite': return {t: 'pwm', pin: menuNum(b, 'PIN'), val: num(b, 'VALUE'), id};
         case EXT + '_rgbLed': {
             // 共陽極（V 接 5V）：輸出低才亮，所以送 255 減去亮度
@@ -88337,7 +88347,7 @@ const buildIR = targets => {
         }
         case EXT + '_waitMs': return {t: 'delay', ms: num(b, 'MS'), id};
         case EXT + '_servoWrite': {
-            const pin = num(b, 'PIN');
+            const pin = menuNum(b, 'PIN', PINS);
             if (pin.t !== 'num') return err('errServoPin', id) && null;
             const p = Math.round(pin.v);
             if (p < 2 || p > 19) return err('errPin', id, String(p)) && null;
@@ -88345,12 +88355,12 @@ const buildIR = targets => {
             return {t: 'servo', pin: {t: 'num', v: p}, angle: num(b, 'ANGLE'), id};
         }
         case EXT + '_serialPrint': uses.print = true; return {t: 'print', parts: printParts(b, 'TEXT', []), id};
-        case EXT + '_buzzerPlay': return {t: 'tone', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), ms: num(b, 'MS'), id};
-        case EXT + '_buzzerStart': return {t: 'toneOn', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), id};
-        case EXT + '_buzzerStop': return {t: 'toneOff', pin: num(b, 'PIN'), id};
+        case EXT + '_buzzerPlay': return {t: 'tone', pin: pin(b, 'PIN'), hz: num(b, 'FREQ'), ms: num(b, 'MS'), id};
+        case EXT + '_buzzerStart': return {t: 'toneOn', pin: pin(b, 'PIN'), hz: num(b, 'FREQ'), id};
+        case EXT + '_buzzerStop': return {t: 'toneOff', pin: pin(b, 'PIN'), id};
         case EXT + '_neoSetup': {
             // 燈條是「設定」：程式一開始就準備好（和 Arduino 的全域物件一樣），積木本身不產生動作
-            const pin = num(b, 'PIN');
+            const pin = menuNum(b, 'PIN', PINS);
             const count = num(b, 'COUNT');
             if (pin.t !== 'num' || count.t !== 'num') return err('errNeoPin', id) && null;
             const p = Math.round(pin.v);
@@ -90598,10 +90608,10 @@ module.exports = {
         'RGB 燈 腳位 紅 [RPIN] 綠 [GPIN] 藍 [BPIN] 顏色 紅 [R] 綠 [G] 藍 [B]（0～255） [TYPE]',
         'RGB 灯 引脚 红 [RPIN] 绿 [GPIN] 蓝 [BPIN] 颜色 红 [R] 绿 [G] 蓝 [B]（0～255） [TYPE]'),
     waitMs: t('wait [MS] milliseconds', '等待 [MS] 毫秒', '等待 [MS] 毫秒'),
-    buttonPressed: t('button on pin [PIN] pressed? wiring [MODE]', '按鈕 [PIN] 被按下？ 接法 [MODE]',
-        '按钮 [PIN] 被按下？ 接法 [MODE]'),
-    digitalRead: t('digital pin [PIN] value', '數位腳位 [PIN] 的值', '数字引脚 [PIN] 的值'),
-    analogRead: t('analog pin [PIN] value', '類比腳位 [PIN] 的值', '模拟引脚 [PIN] 的值'),
+    buttonPressed: t('button on pin [PIN] pressed? [MODE]', '按鈕 [PIN] 被按下？ [MODE]',
+        '按钮 [PIN] 被按下？ [MODE]'),
+    digitalRead: t('read digital pin [PIN] value', '讀取數位腳位 [PIN] 的值', '读取数字引脚 [PIN] 的值'),
+    analogRead: t('read analog pin [PIN] value', '讀取類比腳位 [PIN] 的值', '读取模拟引脚 [PIN] 的值'),
     servoWrite: t('servo on pin [PIN] turn to [ANGLE] degrees', '伺服馬達 腳位 [PIN] 轉到 [ANGLE] 度',
         '舵机 引脚 [PIN] 转到 [ANGLE] 度'),
     ultrasonic: t('ultrasonic Trig [TRIG] Echo [ECHO] distance (cm)', '超音波 Trig [TRIG] Echo [ECHO] 的距離（公分）',
@@ -90645,8 +90655,9 @@ module.exports = {
     noteNames: t('G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5,D5,E5,F5,G5,A5,B5',
         '低音 Sol,低音 La,低音 Si,Do,Re,Mi,Fa,Sol,La,Si,高音 Do,高音 Re,高音 Mi,高音 Fa,高音 Sol,高音 La,高音 Si',
         '低音 Sol,低音 La,低音 Si,Do,Re,Mi,Fa,Sol,La,Si,高音 Do,高音 Re,高音 Mi,高音 Fa,高音 Sol,高音 La,高音 Si'),
-    pullup: t('to GND (built-in pull-up)', '接 GND（內建上拉）', '接 GND（内置上拉）'),
-    module: t('button module (pressed = high)', '按鈕模組（按下是高）', '按钮模块（按下是高）'),
+    // 按下是低電位：開內建上拉（按鈕一腳接腳位、一腳接 GND 也用這個）
+    pullup: t('pressed = low', '按下是低電位', '按下是低电平'),
+    module: t('pressed = high', '按下是高電位', '按下是高电平'),
 
     // 狀態
     st_ready: t('not uploaded yet', '還沒燒錄', '还没烧录'),

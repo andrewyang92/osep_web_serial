@@ -48,6 +48,9 @@ const EXT_ID = 'arduinoUno';
 
 let theLocale = 'en';
 
+/** 腳位選單：2～13、A0～A5 */
+const DIGITAL_PINS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
+
 /** 音符的頻率（Hz），名稱在 translation.js 的 noteNames */
 const NOTE_HZ = [196, 220, 247, 262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
 
@@ -188,7 +191,7 @@ class Scratch3ArduinoUno {
                 {opcode: 'whenStart', blockType: BlockType.HAT, isEdgeActivated: false, text: t('whenStart')},
                 '---',
                 {opcode: 'digitalWrite', blockType: BlockType.COMMAND, text: t('digitalWrite'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 13},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '13'},
                     LEVEL: {type: ArgumentType.STRING, menu: 'levels', defaultValue: 'HIGH'}
                 }},
                 {opcode: 'pwmWrite', blockType: BlockType.COMMAND, text: t('pwmWrite'), arguments: {
@@ -209,43 +212,43 @@ class Scratch3ArduinoUno {
                 }},
                 '---',
                 {opcode: 'buttonPressed', blockType: BlockType.BOOLEAN, text: t('buttonPressed'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 2},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '2'},
                     MODE: {type: ArgumentType.STRING, menu: 'buttonModes', defaultValue: 'pullup'}
                 }},
                 {opcode: 'digitalRead', blockType: BlockType.REPORTER, text: t('digitalRead'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 2}
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '2'}
                 }},
                 {opcode: 'analogRead', blockType: BlockType.REPORTER, text: t('analogRead'), arguments: {
                     PIN: {type: ArgumentType.STRING, menu: 'analogPins', defaultValue: 'A0'}
                 }},
                 '---',
                 {opcode: 'servoWrite', blockType: BlockType.COMMAND, text: t('servoWrite'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 9},
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '9'},
                     ANGLE: {type: ArgumentType.ANGLE, defaultValue: 90}
                 }},
                 {opcode: 'ultrasonic', blockType: BlockType.REPORTER, text: t('ultrasonic'), arguments: {
-                    TRIG: {type: ArgumentType.NUMBER, defaultValue: 12},
-                    ECHO: {type: ArgumentType.NUMBER, defaultValue: 11}
+                    TRIG: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '12'},
+                    ECHO: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '11'}
                 }},
                 '---',
                 {opcode: 'buzzerPlay', blockType: BlockType.COMMAND, text: t('buzzerPlay'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '8'},
                     FREQ: {type: ArgumentType.NUMBER, defaultValue: 262},
                     MS: {type: ArgumentType.NUMBER, defaultValue: 500}
                 }},
                 {opcode: 'buzzerStart', blockType: BlockType.COMMAND, text: t('buzzerStart'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8},
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '8'},
                     FREQ: {type: ArgumentType.NUMBER, defaultValue: 440}
                 }},
                 {opcode: 'buzzerStop', blockType: BlockType.COMMAND, text: t('buzzerStop'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 8}
+                    PIN: {type: ArgumentType.STRING, menu: 'pins', defaultValue: '8'}
                 }},
                 {opcode: 'note', blockType: BlockType.REPORTER, text: t('note'), arguments: {
                     NOTE: {type: ArgumentType.STRING, menu: 'notes', defaultValue: '262'}
                 }},
                 '---',
                 {opcode: 'neoSetup', blockType: BlockType.COMMAND, text: t('neoSetup'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 7},
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '7'},
                     COUNT: {type: ArgumentType.NUMBER, defaultValue: 8}
                 }},
                 {opcode: 'neoPixel', blockType: BlockType.COMMAND, text: t('neoPixel'), arguments: {
@@ -265,10 +268,10 @@ class Scratch3ArduinoUno {
                 }},
                 '---',
                 {opcode: 'dhtTemp', blockType: BlockType.REPORTER, text: t('dhtTemp'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '4'}
                 }},
                 {opcode: 'dhtHum', blockType: BlockType.REPORTER, text: t('dhtHum'), arguments: {
-                    PIN: {type: ArgumentType.NUMBER, defaultValue: 4}
+                    PIN: {type: ArgumentType.STRING, menu: 'fixedPins', defaultValue: '4'}
                 }},
                 '---',
                 {opcode: 'lcdSetup', blockType: BlockType.COMMAND, text: t('lcdSetup'), arguments: {
@@ -296,6 +299,10 @@ class Scratch3ArduinoUno {
                 levels: {acceptReporters: true, items: [
                     {text: t('high'), value: 'HIGH'}, {text: t('low'), value: 'LOW'}]},
                 pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
+                // 數位腳位：2～13、A0～A5（= 14～19）；可以放變數
+                pins: {acceptReporters: true, items: DIGITAL_PINS},
+                // 伺服馬達、燈條、DHT11 的腳位要固定（程式一開始就要知道），所以不能放變數
+                fixedPins: {acceptReporters: false, items: DIGITAL_PINS},
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
                 rgbTypes: {acceptReporters: false, items: [
                     {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},

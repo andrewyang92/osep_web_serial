@@ -15,10 +15,10 @@ module.exports = {
         'RGB 燈 腳位 紅 [RPIN] 綠 [GPIN] 藍 [BPIN] 顏色 紅 [R] 綠 [G] 藍 [B]（0～255） [TYPE]',
         'RGB 灯 引脚 红 [RPIN] 绿 [GPIN] 蓝 [BPIN] 颜色 红 [R] 绿 [G] 蓝 [B]（0～255） [TYPE]'),
     waitMs: t('wait [MS] milliseconds', '等待 [MS] 毫秒', '等待 [MS] 毫秒'),
-    buttonPressed: t('button on pin [PIN] pressed? wiring [MODE]', '按鈕 [PIN] 被按下？ 接法 [MODE]',
-        '按钮 [PIN] 被按下？ 接法 [MODE]'),
-    digitalRead: t('digital pin [PIN] value', '數位腳位 [PIN] 的值', '数字引脚 [PIN] 的值'),
-    analogRead: t('analog pin [PIN] value', '類比腳位 [PIN] 的值', '模拟引脚 [PIN] 的值'),
+    buttonPressed: t('button on pin [PIN] pressed? [MODE]', '按鈕 [PIN] 被按下？ [MODE]',
+        '按钮 [PIN] 被按下？ [MODE]'),
+    digitalRead: t('read digital pin [PIN] value', '讀取數位腳位 [PIN] 的值', '读取数字引脚 [PIN] 的值'),
+    analogRead: t('read analog pin [PIN] value', '讀取類比腳位 [PIN] 的值', '读取模拟引脚 [PIN] 的值'),
     servoWrite: t('servo on pin [PIN] turn to [ANGLE] degrees', '伺服馬達 腳位 [PIN] 轉到 [ANGLE] 度',
         '舵机 引脚 [PIN] 转到 [ANGLE] 度'),
     ultrasonic: t('ultrasonic Trig [TRIG] Echo [ECHO] distance (cm)', '超音波 Trig [TRIG] Echo [ECHO] 的距離（公分）',
@@ -62,8 +62,9 @@ module.exports = {
     noteNames: t('G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5,D5,E5,F5,G5,A5,B5',
         '低音 Sol,低音 La,低音 Si,Do,Re,Mi,Fa,Sol,La,Si,高音 Do,高音 Re,高音 Mi,高音 Fa,高音 Sol,高音 La,高音 Si',
         '低音 Sol,低音 La,低音 Si,Do,Re,Mi,Fa,Sol,La,Si,高音 Do,高音 Re,高音 Mi,高音 Fa,高音 Sol,高音 La,高音 Si'),
-    pullup: t('to GND (built-in pull-up)', '接 GND（內建上拉）', '接 GND（内置上拉）'),
-    module: t('button module (pressed = high)', '按鈕模組（按下是高）', '按钮模块（按下是高）'),
+    // 按下是低電位：開內建上拉（按鈕一腳接腳位、一腳接 GND 也用這個）
+    pullup: t('pressed = low', '按下是低電位', '按下是低电平'),
+    module: t('pressed = high', '按下是高電位', '按下是高电平'),
 
     // 狀態
     st_ready: t('not uploaded yet', '還沒燒錄', '还没烧录'),

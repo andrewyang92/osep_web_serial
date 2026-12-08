@@ -133,6 +133,9 @@ const buildIR = targets => {
 
     const LEVELS = {HIGH: 1, LOW: 0, ON: 1, OFF: 0};
     const ANALOG = {A0: 0, A1: 1, A2: 2, A3: 3, A4: 4, A5: 5};
+    // 數位腳位選單的 A0～A5 = 14～19
+    const PINS = {A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19};
+    const pin = (block, name) => menuNum(block, name, PINS);
 
     const expr = id => {
         const b = blocks[id];
@@ -161,17 +164,17 @@ const buildIR = targets => {
             return {t: 'math', k, name, a: num(b, 'NUM')};
         }
         case 'data_variable': return {t: 'var', v: varRef(b.fields.VARIABLE, id)};
-        case EXT + '_digitalRead': return {t: 'dread', pin: num(b, 'PIN')};
+        case EXT + '_digitalRead': return {t: 'dread', pin: pin(b, 'PIN')};
         case EXT + '_analogRead': return {t: 'aread', ch: menuNum(b, 'PIN', ANALOG)};
         case EXT + '_buttonPressed': {
             const m = inputOf(b, 'MODE');
             const mode = (m && 'lit' in m && String(m.lit) === 'module') ? 1 : 0;
-            return {t: 'button', pin: num(b, 'PIN'), mode};
+            return {t: 'button', pin: pin(b, 'PIN'), mode};
         }
-        case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: num(b, 'TRIG'), echo: num(b, 'ECHO')};
+        case EXT + '_ultrasonic': uses.ultra = true; return {t: 'ultra', trig: pin(b, 'TRIG'), echo: pin(b, 'ECHO')};
         case EXT + '_dhtTemp':
         case EXT + '_dhtHum': {
-            const pin = num(b, 'PIN');
+            const pin = menuNum(b, 'PIN', PINS);
             if (pin.t !== 'num') return err('errDhtPin', id);
             const p = Math.round(pin.v);
             if (p < 2 || p > 19) return err('errPin', id, String(p));
@@ -254,7 +257,7 @@ const buildIR = targets => {
             return {t: 'set', v, e: {t: 'bin', op: '+', a: {t: 'var', v}, b: num(b, 'VALUE')}, change: true, id};
         }
         case EXT + '_digitalWrite':
-            return {t: 'dwrite', pin: num(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
+            return {t: 'dwrite', pin: pin(b, 'PIN'), val: menuNum(b, 'LEVEL', LEVELS), id};
         case EXT + '_pwmWrite': return {t: 'pwm', pin: menuNum(b, 'PIN'), val: num(b, 'VALUE'), id};
         case EXT + '_rgbLed': {
             // 共陽極（V 接 5V）：輸出低才亮，所以送 255 減去亮度
@@ -265,7 +268,7 @@ const buildIR = targets => {
         }
         case EXT + '_waitMs': return {t: 'delay', ms: num(b, 'MS'), id};
         case EXT + '_servoWrite': {
-            const pin = num(b, 'PIN');
+            const pin = menuNum(b, 'PIN', PINS);
             if (pin.t !== 'num') return err('errServoPin', id) && null;
             const p = Math.round(pin.v);
             if (p < 2 || p > 19) return err('errPin', id, String(p)) && null;
@@ -273,12 +276,12 @@ const buildIR = targets => {
             return {t: 'servo', pin: {t: 'num', v: p}, angle: num(b, 'ANGLE'), id};
         }
         case EXT + '_serialPrint': uses.print = true; return {t: 'print', parts: printParts(b, 'TEXT', []), id};
-        case EXT + '_buzzerPlay': return {t: 'tone', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), ms: num(b, 'MS'), id};
-        case EXT + '_buzzerStart': return {t: 'toneOn', pin: num(b, 'PIN'), hz: num(b, 'FREQ'), id};
-        case EXT + '_buzzerStop': return {t: 'toneOff', pin: num(b, 'PIN'), id};
+        case EXT + '_buzzerPlay': return {t: 'tone', pin: pin(b, 'PIN'), hz: num(b, 'FREQ'), ms: num(b, 'MS'), id};
+        case EXT + '_buzzerStart': return {t: 'toneOn', pin: pin(b, 'PIN'), hz: num(b, 'FREQ'), id};
+        case EXT + '_buzzerStop': return {t: 'toneOff', pin: pin(b, 'PIN'), id};
         case EXT + '_neoSetup': {
             // 燈條是「設定」：程式一開始就準備好（和 Arduino 的全域物件一樣），積木本身不產生動作
-            const pin = num(b, 'PIN');
+            const pin = menuNum(b, 'PIN', PINS);
             const count = num(b, 'COUNT');
             if (pin.t !== 'num' || count.t !== 'num') return err('errNeoPin', id) && null;
             const p = Math.round(pin.v);

@@ -8,7 +8,7 @@ OSEP.addPlugin({
   "name": "Arduino Uno 燒錄",
   "nameEn": "Arduino Uno Upload",
   "author": "Andrew Yang",
-  "updated": "2026-12-06",
+  "updated": "2026-12-08",
   "tags": [
     "硬體",
     "Arduino",
@@ -57,9 +57,70 @@ OSEP.addPlugin({
           "textEn": "set pin [PIN] to [LEVEL]",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "13",
-              "desc": "腳位編號 2～19（A0～A5 是 14～19）。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
+              "desc": "從選單選腳位 2～13 或 A0～A5，也可以放變數或運算（A0～A5 是 14～19）。"
             },
             "LEVEL": {
               "type": "menu",
@@ -88,7 +149,8 @@ OSEP.addPlugin({
               "use": "digitalWrite",
               "args": {
                 "PIN": {
-                  "num": "13"
+                  "v": "13",
+                  "menu": true
                 },
                 "LEVEL": {
                   "v": "高",
@@ -301,31 +363,92 @@ OSEP.addPlugin({
         {
           "opcode": "buttonPressed",
           "type": "boolean",
-          "text": "按鈕 [PIN] 被按下？ 接法 [MODE]",
-          "textEn": "button on pin [PIN] pressed? wiring [MODE]",
+          "text": "按鈕 [PIN] 被按下？ [MODE]",
+          "textEn": "button on pin [PIN] pressed? [MODE]",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "2",
-              "desc": "按鈕接的腳位。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
+              "desc": "按鈕接的腳位（選單或變數）。"
             },
             "MODE": {
               "type": "menu",
               "options": [
-                "接 GND（內建上拉）",
-                "按鈕模組（按下是高）"
+                "按下是低電位",
+                "按下是高電位"
               ],
-              "value": "接 GND（內建上拉）",
+              "value": "按下是低電位",
               "values": [
                 "pullup",
                 "module"
               ],
               "optionsEn": [
-                "to GND (built-in pull-up)",
-                "button module (pressed = high)"
+                "pressed = low",
+                "pressed = high"
               ],
-              "valueEn": "to GND (built-in pull-up)",
-              "desc": "接 GND（內建上拉）：按鈕一腳接腳位、一腳接 GND，按下讀到低；按鈕模組（按下是高）：有 S、+、- 三隻腳的模組。"
+              "valueEn": "pressed = low",
+              "desc": "按下是低電位：按下時腳位讀到低（0V），會開內建上拉，按鈕一腳接腳位、一腳接 GND 就用這個；按下是高電位：按下時讀到高（5V）。按鈕模組兩種都有，看模組的說明，或先試一次。"
             }
           },
           "summary": "按鈕有沒有被按下（是或否）。",
@@ -335,13 +458,74 @@ OSEP.addPlugin({
         {
           "opcode": "digitalRead",
           "type": "reporter",
-          "text": "數位腳位 [PIN] 的值",
-          "textEn": "digital pin [PIN] value",
+          "text": "讀取數位腳位 [PIN] 的值",
+          "textEn": "read digital pin [PIN] value",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "2",
-              "desc": "腳位編號 2～19。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
+              "desc": "從選單選腳位 2～13 或 A0～A5，也可以放變數。"
             }
           },
           "summary": "讀數位腳位的值。",
@@ -351,8 +535,8 @@ OSEP.addPlugin({
         {
           "opcode": "analogRead",
           "type": "reporter",
-          "text": "類比腳位 [PIN] 的值",
-          "textEn": "analog pin [PIN] value",
+          "text": "讀取類比腳位 [PIN] 的值",
+          "textEn": "read analog pin [PIN] value",
           "args": {
             "PIN": {
               "type": "menu",
@@ -402,9 +586,69 @@ OSEP.addPlugin({
           "textEn": "servo on pin [PIN] turn to [ANGLE] degrees",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "9",
-              "desc": "伺服馬達訊號線（通常是橘色或黃色）接的腳位，要直接填數字，不能用變數。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "desc": "伺服馬達訊號線（通常是橘色或黃色）接的腳位，從選單選（不能放變數）。"
             },
             "ANGLE": {
               "type": "number",
@@ -423,13 +667,135 @@ OSEP.addPlugin({
           "textEn": "ultrasonic Trig [TRIG] Echo [ECHO] distance (cm)",
           "args": {
             "TRIG": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "12",
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
               "desc": "HC-SR04 的 Trig 接的腳位。"
             },
             "ECHO": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "11",
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
               "desc": "Echo 接的腳位。"
             }
           },
@@ -450,8 +816,69 @@ OSEP.addPlugin({
           "textEn": "buzzer on pin [PIN] play [FREQ] Hz for [MS] ms",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "8",
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
               "desc": "蜂鳴器接的腳位。"
             },
             "FREQ": {
@@ -473,7 +900,8 @@ OSEP.addPlugin({
               "use": "buzzerPlay",
               "args": {
                 "PIN": {
-                  "num": "8"
+                  "v": "8",
+                  "menu": true
                 },
                 "FREQ": {
                   "use": "note",
@@ -498,8 +926,69 @@ OSEP.addPlugin({
           "textEn": "buzzer on pin [PIN] start [FREQ] Hz",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "8",
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
               "desc": "蜂鳴器接的腳位。"
             },
             "FREQ": {
@@ -518,8 +1007,69 @@ OSEP.addPlugin({
           "textEn": "buzzer on pin [PIN] stop",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "8",
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "acceptReporters": true,
               "desc": "蜂鳴器接的腳位。"
             }
           },
@@ -616,9 +1166,69 @@ OSEP.addPlugin({
           "textEn": "WS2812 strip on pin [PIN] with [COUNT] LEDs",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "7",
-              "desc": "燈條 DIN 接的腳位，要直接填數字。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "desc": "燈條 DIN 接的腳位，從選單選（不能放變數）。"
             },
             "COUNT": {
               "type": "number",
@@ -721,9 +1331,69 @@ OSEP.addPlugin({
           "textEn": "DHT11 on pin [PIN] temperature (°C)",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "4",
-              "desc": "DHT11 的 S（DATA）接的腳位 2～19，要直接填數字。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "desc": "DHT11 的 S（DATA）接的腳位，從選單選（不能放變數）。"
             }
           },
           "summary": "讀 DHT11 量到的溫度。",
@@ -737,9 +1407,69 @@ OSEP.addPlugin({
           "textEn": "DHT11 on pin [PIN] humidity (%)",
           "args": {
             "PIN": {
-              "type": "number",
+              "type": "menu",
+              "options": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
               "value": "4",
-              "desc": "DHT11 的 S（DATA）接的腳位，要直接填數字。"
+              "values": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "optionsEn": [
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "A0",
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5"
+              ],
+              "desc": "DHT11 的 S（DATA）接的腳位，從選單選（不能放變數）。"
             }
           },
           "summary": "讀 DHT11 量到的相對濕度。",
@@ -936,7 +1666,8 @@ OSEP.addPlugin({
               "use": "digitalWrite",
               "args": {
                 "PIN": {
-                  "num": "13"
+                  "v": "13",
+                  "menu": true
                 },
                 "LEVEL": {
                   "v": "高",
@@ -956,7 +1687,8 @@ OSEP.addPlugin({
               "use": "digitalWrite",
               "args": {
                 "PIN": {
-                  "num": "13"
+                  "v": "13",
+                  "menu": true
                 },
                 "LEVEL": {
                   "v": "低",
@@ -997,10 +1729,11 @@ OSEP.addPlugin({
                   "use": "buttonPressed",
                   "args": {
                     "PIN": {
-                      "num": "2"
+                      "v": "2",
+                      "menu": true
                     },
                     "MODE": {
-                      "v": "接 GND（內建上拉）",
+                      "v": "按下是低電位",
                       "menu": true
                     }
                   }
@@ -1011,7 +1744,8 @@ OSEP.addPlugin({
               "use": "digitalWrite",
               "args": {
                 "PIN": {
-                  "num": "13"
+                  "v": "13",
+                  "menu": true
                 },
                 "LEVEL": {
                   "v": "高",
@@ -1031,7 +1765,8 @@ OSEP.addPlugin({
               "use": "digitalWrite",
               "args": {
                 "PIN": {
-                  "num": "13"
+                  "v": "13",
+                  "menu": true
                 },
                 "LEVEL": {
                   "v": "低",
@@ -1042,7 +1777,7 @@ OSEP.addPlugin({
           ]
         }
       ],
-      "explain": "按鈕一腳接腳位 2、一腳接 GND。用按鈕模組（S、+、- 三隻腳）時，S 接 2，接法改成「按鈕模組（按下是高）」。"
+      "explain": "按鈕一腳接腳位 2、一腳接 GND，按下是低電位。用按鈕模組（S、+、- 三隻腳）時，S 接 2；如果放開時燈就亮、按下反而不亮，改成「按下是高電位」。"
     },
     {
       "title": "蜂鳴器：小星星",
@@ -1055,7 +1790,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1083,7 +1819,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1111,7 +1848,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1139,7 +1877,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1167,7 +1906,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1195,7 +1935,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1223,7 +1964,8 @@ OSEP.addPlugin({
           "use": "buzzerPlay",
           "args": {
             "PIN": {
-              "num": "8"
+              "v": "8",
+              "menu": true
             },
             "FREQ": {
               "use": "note",
@@ -1253,7 +1995,8 @@ OSEP.addPlugin({
           "use": "neoSetup",
           "args": {
             "PIN": {
-              "num": "7"
+              "v": "7",
+              "menu": true
             },
             "COUNT": {
               "num": "8"
@@ -1391,7 +2134,8 @@ OSEP.addPlugin({
                           "use": "dhtTemp",
                           "args": {
                             "PIN": {
-                              "num": "4"
+                              "v": "4",
+                              "menu": true
                             }
                           }
                         },
@@ -1426,7 +2170,8 @@ OSEP.addPlugin({
                           "use": "dhtHum",
                           "args": {
                             "PIN": {
-                              "num": "4"
+                              "v": "4",
+                              "menu": true
                             }
                           }
                         },
@@ -1451,7 +2196,8 @@ OSEP.addPlugin({
                       "use": "dhtTemp",
                       "args": {
                         "PIN": {
-                          "num": "4"
+                          "v": "4",
+                          "menu": true
                         }
                       }
                     },
@@ -1466,7 +2212,8 @@ OSEP.addPlugin({
                   "use": "buzzerPlay",
                   "args": {
                     "PIN": {
-                      "num": "8"
+                      "v": "8",
+                      "menu": true
                     },
                     "FREQ": {
                       "num": "880"
@@ -1507,7 +2254,7 @@ OSEP.addPlugin({
     },
     {
       "q": "面板上有紅字、不能燒錄？",
-      "a": "紅字是轉換不了的積木，點紅字會讓那塊積木發光。常見原因：用了 Arduino 不能執行的積木（說出、移動、清單…）、數字格子裡放了文字、伺服馬達或燈條的腳位用了變數、LCD 文字有中文。"
+      "a": "紅字是轉換不了的積木，點紅字會讓那塊積木發光。常見原因：用了 Arduino 不能執行的積木（說出、移動、清單…）、數字格子裡放了文字、LCD 文字有中文。"
     },
     {
       "q": "燒錄後 Arduino 還是原本的程式？",
@@ -1542,6 +2289,10 @@ OSEP.addPlugin({
     {
       "date": "2026-12-06",
       "text": "加蜂鳴器、WS2812 燈條、DHT11 溫溼度、I2C LCD；建立說明頁"
+    },
+    {
+      "date": "2026-12-08",
+      "text": "讀腳位的積木前面加「讀取」；按鈕的選項改成「按下是低電位／按下是高電位」；腳位改成下拉選單"
     }
   ]
 });
