@@ -116016,203 +116016,208 @@ module.exports = Scratch3TM2ScratchBlocks;
 /***/ },
 
 /***/ "./node_modules/scratch-vm/src/extensions/scratch3_tm2scratch/translation.js"
-/*!***********************************************************************************!*\
-  !*** ./node_modules/scratch-vm/src/extensions/scratch3_tm2scratch/translation.js ***!
-  \***********************************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
 
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   Message: () => (/* binding */ Message)
-/* harmony export */ });
-const Message = {
-  image_classification_model_url: {
-    'ja': '画像分類モデルURL[URL]',
-    'ja-Hira': 'がぞうぶんるいモデル[URL]',
-    'en': 'image classification model URL [URL]',
-    'ko': '이미지 분류 모델 URL [URL]',
-    'zh-tw': '影像分類模型網址[URL]'
-  },
-  sound_classification_model_url: {
-    'ja': '音声分類モデルURL[URL]',
-    'ja-Hira': 'おんせいぶんるいモデル[URL]',
-    'en': 'sound classification model URL [URL]',
-    'ko': '소리 분류 모델 URL [URL]',
-    'zh-tw': '聲音分類模型網址[URL]'
-  },
-  classify_image: {
-    'ja': '画像を分類する',
-    'ja-Hira': 'がぞうをぶんるいする',
-    'en': 'classify image',
-    'ko': '이미지 분류하기',
-    'zh-tw': '影像分類'
-  },
-  image_label: {
-    'ja': '画像ラベル',
-    'ja-Hira': 'がぞうラベル',
-    'en': 'image label',
-    'ko': '이미지 라벨',
-    'zh-tw': '影像標籤'
-  },
-  sound_label: {
-    'ja': '音声ラベル',
-    'ja-Hira': 'おんせいラベル',
-    'en': 'sound label',
-    'ko': '소리 라벨',
-    'zh-tw': '聲音標籤'
-  },
-  when_received_block: {
-    'ja': '画像ラベル[LABEL]を受け取ったとき',
-    'ja-Hira': 'がぞうラベル[LABEL]をうけとったとき',
-    'en': 'when received image label:[LABEL]',
-    'zh-cn': '接收到类别[LABEL]时',
-    'ko': '[LABEL] 이미지 라벨을 받았을 때:',
-    'zh-tw': '接收到影像標籤:[LABEL]時'
-  },
-  is_image_label_detected: {
-    'ja': '[LABEL]の画像が見つかった',
-    'ja-Hira': '[LABEL]のがぞうがみつかった',
-    'en': 'image [LABEL] detected',
-    'ko': '[LABEL] 이미지가 감지됨',
-    'zh-tw': '影像[LABEL]被偵測？'
-  },
-  is_sound_label_detected: {
-    'ja': '[LABEL]の音声が聞こえた',
-    'ja-Hira': '[LABEL]のおんせいがきこえた',
-    'en': 'sound [LABEL] detected',
-    'ko': '[LABEL] 소리가 감지됨',
-    'zh-tw': '聲音[LABEL]被偵測？'
-  },
-  image_label_confidence: {
-    'ja': '画像ラベル[LABEL]の確度',
-    'ja-Hira': 'がぞうラベル[LABEL]のかくど',
-    'en': 'confidence of image [LABEL]',
-    'ko': '[LABEL] 이미지 신뢰도',
-    'zh-tw': '影像置信度[LABEL]'
-  },
-  sound_label_confidence: {
-    'ja': '音声ラベル[LABEL]の確度',
-    'ja-Hira': 'おんせいラベル[LABEL]のかくど',
-    'en': 'confidence of sound [LABEL]',
-    'ko': '[LABEL] 소리 신뢰도',
-    'zh-tw': '聲音置信度[LABEL]'
-  },
-  when_received_sound_label_block: {
-    'ja': '音声ラベル[LABEL]を受け取ったとき',
-    'ja-Hira': '音声ラベル[LABEL]をうけとったとき',
-    'en': 'when received sound label:[LABEL]',
-    'zh-cn': '接收到声音类别[LABEL]时',
-    'ko': '[LABEL] 소리 라벨을 받았을 때:',
-    'zh-tw': '接收到聲音標籤[LABEL]時'
-  },
-  label_block: {
-    'ja': 'ラベル',
-    'ja-Hira': 'ラベル',
-    'en': 'label',
-    'zh-cn': '标签',
-    'ko': '라벨',
-    'zh-tw': '標籤'
-  },
-  any: {
-    'ja': 'のどれか',
-    'ja-Hira': 'のどれか',
-    'en': 'any',
-    'zh-cn': '任何',
-    'ko': '어떤',
-    'zh-tw': '任何'
-  },
-  any_without_of: {
-    'ja': 'どれか',
-    'ja-Hira': 'どれか',
-    'en': 'any',
-    'zh-cn': '任何',
-    'ko': '어떤',
-    'zh-tw': '任何'
-  },
-  all: {
-    'ja': 'の全て',
-    'ja-Hira': 'のすべて',
-    'en': 'all',
-    'zh-cn': '所有',
-    'ko': '모든',
-    'zh-tw': '全部'
-  },
-  toggle_classification: {
-    'ja': 'ラベル付けを[CLASSIFICATION_STATE]にする',
-    'ja-Hira': 'ラベルづけを[CLASSIFICATION_STATE]にする',
-    'en': 'turn classification [CLASSIFICATION_STATE]',
-    'zh-cn': '[CLASSIFICATION_STATE]分类',
-    'ko': '라벨 분류 [CLASSIFICATION_STATE]',
-    'zh-tw': '[CLASSIFICATION_STATE]分類'
-  },
-  set_confidence_threshold: {
-    'ja': '確度のしきい値を[CONFIDENCE_THRESHOLD]にする',
-    'ja-Hira': 'かくどのしきいちを[CONFIDENCE_THRESHOLD]にする',
-    'en': 'set confidence threshold [CONFIDENCE_THRESHOLD]',
-    'ko': '신뢰도 경계 설정 [CONFIDENCE_THRESHOLD]',
-    'zh-tw': '設定置信度閾值[CONFIDENCE_THRESHOLD]'
-  },
-  get_confidence_threshold: {
-    'ja': '確度のしきい値',
-    'ja-Hira': 'かくどのしきいち',
-    'en': 'confidence threshold',
-    'ko': '신뢰도 경계',
-    'zh-tw': '置信度閾值'
-  },
-  set_classification_interval: {
-    'ja': 'ラベル付けを[CLASSIFICATION_INTERVAL]秒間に1回行う',
-    'ja-Hira': 'ラベルづけを[CLASSIFICATION_INTERVAL]びょうかんに1かいおこなう',
-    'en': 'Label once every [CLASSIFICATION_INTERVAL] seconds',
-    'zh-cn': '每隔[CLASSIFICATION_INTERVAL]秒标记一次',
-    'ko': '매 [CLASSIFICATION_INTERVAL]초마다 라벨 분류하기',
-    'zh-tw': '每隔[CLASSIFICATION_INTERVAL]秒標記一次'
-  },
-  video_toggle: {
-    'ja': 'ビデオを[VIDEO_STATE]にする',
-    'ja-Hira': 'ビデオを[VIDEO_STATE]にする',
-    'en': 'turn video [VIDEO_STATE]',
-    'zh-cn': '[VIDEO_STATE]摄像头',
-    'ko': '비디오 [VIDEO_STATE]',
-    'zh-tw': '視訊設為[VIDEO_STATE]'
-  },
-  on: {
-    'ja': '入',
-    'ja-Hira': 'いり',
-    'en': 'on',
-    'zh-cn': '开启',
-    'ko': '시작하기',
-    'zh-tw': '開啟'
-  },
-  off: {
-    'ja': '切',
-    'ja-Hira': 'きり',
-    'en': 'off',
-    'zh-cn': '关闭',
-    'ko': '그만하기',
-    'zh-tw': '關閉'
-  },
-  video_on_flipped: {
-    'ja': '左右反転',
-    'ja-Hira': 'さゆうはんてん',
-    'en': 'on flipped',
-    'zh-cn': '镜像开启',
-    'ko': '좌우반전 켜기',
-    'zh-tw': '翻轉'
-  },
-  confidence_level: {
-    'en': 'low confidence level',
-    'zh-tw': '低於置信度閥值'
-  }
+exports.Message = {
+    image_classification_model_url: {
+        'ja': '画像分類モデルURL[URL]',
+        'ja-Hira': 'がぞうぶんるいモデル[URL]',
+        'en': 'image classification model URL [URL]',
+        'ko': '이미지 분류 모델 URL [URL]',
+        'zh-tw': '影像分類模型網址[URL]',
+        'zh-cn': '图像分类模型网址[URL]',
+    },
+    sound_classification_model_url: {
+        'ja': '音声分類モデルURL[URL]',
+        'ja-Hira': 'おんせいぶんるいモデル[URL]',
+        'en': 'sound classification model URL [URL]',
+        'ko': '소리 분류 모델 URL [URL]',
+        'zh-tw': '聲音分類模型網址[URL]',
+        'zh-cn': '声音分类模型网址[URL]',
+
+    },
+    classify_image: {
+        'ja': '画像を分類する',
+        'ja-Hira': 'がぞうをぶんるいする',
+        'en': 'classify image',
+        'ko': '이미지 분류하기',
+        'zh-tw': '影像分類',
+        'zh-cn': '图像分类',
+    },
+    image_label: {
+        'ja': '画像ラベル',
+        'ja-Hira': 'がぞうラベル',
+        'en': 'image label',
+        'ko': '이미지 라벨',
+        'zh-tw': '影像標籤',
+        'zh-cn': '图像标签',
+    },
+    sound_label: {
+        'ja': '音声ラベル',
+        'ja-Hira': 'おんせいラベル',
+        'en': 'sound label',
+        'ko': '소리 라벨',
+        'zh-tw': '聲音標籤',
+        'zh-cn': '声音标签',
+    },
+    when_received_block: {
+        'ja': '画像ラベル[LABEL]を受け取ったとき',
+        'ja-Hira': 'がぞうラベル[LABEL]をうけとったとき',
+        'en': 'when received image label:[LABEL]',
+        'zh-cn': '接收到类别[LABEL]时',
+        'ko': '[LABEL] 이미지 라벨을 받았을 때:',
+        'zh-tw': '接收到影像標籤:[LABEL]時'
+    },
+    is_image_label_detected: {
+        'ja': '[LABEL]の画像が見つかった',
+        'ja-Hira': '[LABEL]のがぞうがみつかった',
+        'en': 'image [LABEL] detected',
+        'ko': '[LABEL] 이미지가 감지됨',
+        'zh-tw': '影像[LABEL]被偵測？',
+        'zh-cn': '检测到图像[LABEL]？',
+    },
+    is_sound_label_detected: {
+        'ja': '[LABEL]の音声が聞こえた',
+        'ja-Hira': '[LABEL]のおんせいがきこえた',
+        'en': 'sound [LABEL] detected',
+        'ko': '[LABEL] 소리가 감지됨',
+        'zh-tw': '聲音[LABEL]被偵測？',
+        'zh-cn': '检测到声音[LABEL]？',
+    },
+    image_label_confidence: {
+        'ja': '画像ラベル[LABEL]の確度',
+        'ja-Hira': 'がぞうラベル[LABEL]のかくど',
+        'en': 'confidence of image [LABEL]',
+        'ko': '[LABEL] 이미지 신뢰도',
+        'zh-tw': '影像置信度[LABEL]',
+        'zh-cn': '图像置信度[LABEL]',
+    },
+    sound_label_confidence: {
+        'ja': '音声ラベル[LABEL]の確度',
+        'ja-Hira': 'おんせいラベル[LABEL]のかくど',
+        'en': 'confidence of sound [LABEL]',
+        'ko': '[LABEL] 소리 신뢰도',
+        'zh-tw': '聲音置信度[LABEL]',
+        'zh-cn': '声音置信度[LABEL]',
+    },
+    when_received_sound_label_block: {
+        'ja': '音声ラベル[LABEL]を受け取ったとき',
+        'ja-Hira': '音声ラベル[LABEL]をうけとったとき',
+        'en': 'when received sound label:[LABEL]',
+        'zh-cn': '接收到声音类别[LABEL]时',
+        'ko': '[LABEL] 소리 라벨을 받았을 때:',
+        'zh-tw': '接收到聲音標籤[LABEL]時'
+    },
+    label_block: {
+        'ja': 'ラベル',
+        'ja-Hira': 'ラベル',
+        'en': 'label',
+        'zh-cn': '标签',
+        'ko': '라벨',
+        'zh-tw': '標籤'
+    },
+    any: {
+        'ja': 'のどれか',
+        'ja-Hira': 'のどれか',
+        'en': 'any',
+        'zh-cn': '任何',
+        'ko': '어떤',
+        'zh-tw': '任何'
+    },
+    any_without_of: {
+        'ja': 'どれか',
+        'ja-Hira': 'どれか',
+        'en': 'any',
+        'zh-cn': '任何',
+        'ko': '어떤',
+        'zh-tw': '任何'
+    },
+    all: {
+        'ja': 'の全て',
+        'ja-Hira': 'のすべて',
+        'en': 'all',
+        'zh-cn': '所有',
+        'ko': '모든',
+        'zh-tw': '全部'
+    },
+    toggle_classification: {
+        'ja': 'ラベル付けを[CLASSIFICATION_STATE]にする',
+        'ja-Hira': 'ラベルづけを[CLASSIFICATION_STATE]にする',
+        'en': 'turn classification [CLASSIFICATION_STATE]',
+        'zh-cn': '[CLASSIFICATION_STATE]分类',
+        'ko': '라벨 분류 [CLASSIFICATION_STATE]',
+        'zh-tw': '[CLASSIFICATION_STATE]分類'
+    },
+    set_confidence_threshold: {
+        'ja': '確度のしきい値を[CONFIDENCE_THRESHOLD]にする',
+        'ja-Hira': 'かくどのしきいちを[CONFIDENCE_THRESHOLD]にする',
+        'en': 'set confidence threshold [CONFIDENCE_THRESHOLD]',
+        'ko': '신뢰도 경계 설정 [CONFIDENCE_THRESHOLD]',
+        'zh-tw': '設定置信度閾值[CONFIDENCE_THRESHOLD]',
+        'zh-cn': '设置置信度阈值[CONFIDENCE_THRESHOLD]',
+    },
+    get_confidence_threshold: {
+        'ja': '確度のしきい値',
+        'ja-Hira': 'かくどのしきいち',
+        'en': 'confidence threshold',
+        'ko': '신뢰도 경계',
+        'zh-tw': '置信度閾值',
+        'zh-cn': '置信度阈值',
+    },
+    set_classification_interval: {
+        'ja': 'ラベル付けを[CLASSIFICATION_INTERVAL]秒間に1回行う',
+        'ja-Hira': 'ラベルづけを[CLASSIFICATION_INTERVAL]びょうかんに1かいおこなう',
+        'en': 'Label once every [CLASSIFICATION_INTERVAL] seconds',
+        'zh-cn': '每隔[CLASSIFICATION_INTERVAL]秒标记一次',
+        'ko': '매 [CLASSIFICATION_INTERVAL]초마다 라벨 분류하기',
+        'zh-tw': '每隔[CLASSIFICATION_INTERVAL]秒標記一次'
+    },
+    video_toggle: {
+        'ja': 'ビデオを[VIDEO_STATE]にする',
+        'ja-Hira': 'ビデオを[VIDEO_STATE]にする',
+        'en': 'turn video [VIDEO_STATE]',
+        'zh-cn': '[VIDEO_STATE]摄像头',
+        'ko': '비디오 [VIDEO_STATE]',
+        'zh-tw': '視訊設為[VIDEO_STATE]'
+    },
+    on: {
+        'ja': '入',
+        'ja-Hira': 'いり',
+        'en': 'on',
+        'zh-cn': '开启',
+        'ko': '시작하기',
+        'zh-tw': '開啟'
+    },
+    off: {
+        'ja': '切',
+        'ja-Hira': 'きり',
+        'en': 'off',
+        'zh-cn': '关闭',
+        'ko': '그만하기',
+        'zh-tw': '關閉'
+    },
+    video_on_flipped: {
+        'ja': '左右反転',
+        'ja-Hira': 'さゆうはんてん',
+        'en': 'on flipped',
+        'zh-cn': '镜像开启',
+        'ko': '좌우반전 켜기',
+        'zh-tw': '翻轉'
+    },
+    confidence_level: {
+        'en': 'low confidence level',
+        'zh-tw': '低於置信度閥值',
+        'zh-cn': '低于置信度阈值',
+    },
 };
+
 
 /***/ },
 
 /***/ "./node_modules/scratch-vm/src/extensions/scratch3_tmpose2scratch/index.js"
-/*!*********************************************************************************!*\
-  !*** ./node_modules/scratch-vm/src/extensions/scratch3_tmpose2scratch/index.js ***!
-  \*********************************************************************************/
-(module, __unused_webpack_exports, __webpack_require__) {
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
 
 const ArgumentType = __webpack_require__(/*! ../../extension-support/argument-type */ "./node_modules/scratch-vm/src/extension-support/argument-type.js");
 const BlockType = __webpack_require__(/*! ../../extension-support/block-type */ "./node_modules/scratch-vm/src/extension-support/block-type.js");
@@ -116222,640 +116227,705 @@ const log = __webpack_require__(/*! ../../util/log */ "./node_modules/scratch-vm
 const formatMessage = __webpack_require__(/*! format-message */ "./node_modules/format-message/index.js");
 // eslint-disable-next-line max-len
 const blockIconURI = 'data:image/png;base64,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';
+
 const Message = {
-  pose_classification_model_url: {
-    'ja': 'ポーズ分類モデルURL[URL]',
-    'ja-Hira': 'ポーズぶんるいモデル[URL]',
-    'en': 'pose classification model URL [URL]',
-    'ko': '포즈 인식 모델 URL [URL]',
-    'zh-tw': '姿勢分類模型網址[URL]'
-  },
-  pose_classification_sample_model_url: {
-    'ja': 'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/',
-    'ja-Hira': 'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/',
-    'en': ' ',
-    'ko': ' ',
-    'zh-tw': 'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/'
-  },
-  classify_pose: {
-    'ja': 'ポーズを推定する',
-    'ja-Hira': 'ポーズをすいていする',
-    'en': 'estimate pose',
-    'ko': '포즈 인식하기',
-    'zh-tw': '判斷姿勢'
-  },
-  pose_label: {
-    'ja': 'ポーズラベル',
-    'ja-Hira': 'ポーズラベル',
-    'en': 'pose label',
-    'ko': '포즈 라벨',
-    'zh-tw': '姿勢標籤'
-  },
-  is_pose_label_detected: {
-    'ja': '[LABEL]のポーズになった',
-    'ja-Hira': '[LABEL]のポーズになった',
-    'en': 'pose [LABEL] detected',
-    'ko': '[LABEL] 포즈가 인식됨',
-    'zh-tw': '姿勢[LABEL]被偵測？'
-  },
-  pose_label_confidence: {
-    'ja': 'ポーズラベル[LABEL]の確度',
-    'ja-Hira': 'ポーズラベル[LABEL]のかくど',
-    'en': 'confidence of pose [LABEL]',
-    'ko': '[LABEL] 포즈의 신뢰도',
-    'zh-tw': '姿勢[LABEL]置信度'
-  },
-  when_received_pose_label_block: {
-    'ja': 'ポーズラベル[LABEL]を受け取ったとき',
-    'ja-Hira': 'ポーズラベル[LABEL]をうけとったとき',
-    'en': 'when received pose label:[LABEL]',
-    'ko': '[LABEL] 포즈 라벨을 받았을 때:',
-    'zh-tw': '接收到姿勢標籤[LABEL]時'
-  },
-  label_block: {
-    'ja': 'ラベル',
-    'ja-Hira': 'ラベル',
-    'en': 'label',
-    'ko': '라벨',
-    'zh-cn': '标签',
-    'zh-tw': '標籤'
-  },
-  any: {
-    'ja': 'のどれか',
-    'ja-Hira': 'のどれか',
-    'en': 'any',
-    'ko': '어떤',
-    'zh-cn': '任何',
-    'zh-tw': '任何'
-  },
-  any_without_of: {
-    'ja': 'どれか',
-    'ja-Hira': 'どれか',
-    'en': 'any',
-    'ko': '어떤',
-    'zh-cn': '任何',
-    'zh-tw': '任何'
-  },
-  all: {
-    'ja': 'の全て',
-    'ja-Hira': 'のすべて',
-    'en': 'all',
-    'ko': '모든',
-    'zh-cn': '所有',
-    'zh-tw': '所有'
-  },
-  toggle_classification: {
-    'ja': 'ラベル付けを[CLASSIFICATION_STATE]にする',
-    'ja-Hira': 'ラベルづけを[CLASSIFICATION_STATE]にする',
-    'en': 'turn classification [CLASSIFICATION_STATE]',
-    'ko': '라벨 분류 [CLASSIFICATION_STATE]',
-    'zh-cn': '[CLASSIFICATION_STATE]分类',
-    'zh-tw': '[CLASSIFICATION_STATE]分類'
-  },
-  set_confidence_threshold: {
-    'ja': '確度のしきい値を[CONFIDENCE_THRESHOLD]にする',
-    'ja-Hira': 'かくどのしきいちを[CONFIDENCE_THRESHOLD]にする',
-    'en': 'set confidence threshold [CONFIDENCE_THRESHOLD]',
-    'ko': '신뢰도 기준 설정 [CONFIDENCE_THRESHOLD]',
-    'zh-tw': '設定置信度閥值 [CONFIDENCE_THRESHOLD]'
-  },
-  get_confidence_threshold: {
-    'ja': '確度のしきい値',
-    'ja-Hira': 'かくどのしきいち',
-    'en': 'confidence threshold',
-    'ko': '신뢰도 기준',
-    'zh-tw': '置信度閥值'
-  },
-  set_classification_interval: {
-    'ja': 'ラベル付けを[CLASSIFICATION_INTERVAL]秒間に1回行う',
-    'ja-Hira': 'ラベルづけを[CLASSIFICATION_INTERVAL]びょうかんに1かいおこなう',
-    'en': 'Label once every [CLASSIFICATION_INTERVAL] seconds',
-    'ko': '신뢰도 기준 설정 [CONFIDENCE_THRESHOLD]',
-    'zh-cn': '每隔[CLASSIFICATION_INTERVAL]秒标记一次',
-    'zh-tw': '每隔[CLASSIFICATION_INTERVAL]秒標記一次'
-  },
-  video_toggle: {
-    'ja': 'ビデオを[VIDEO_STATE]にする',
-    'ja-Hira': 'ビデオを[VIDEO_STATE]にする',
-    'en': 'turn video [VIDEO_STATE]',
-    'ko': '비디오 화면 [VIDEO_STATE]',
-    'zh-cn': '[VIDEO_STATE]摄像头',
-    'zh-tw': '視訊設為[VIDEO_STATE]'
-  },
-  on: {
-    'ja': '入',
-    'ja-Hira': 'いり',
-    'en': 'on',
-    'ko': '켜기',
-    'zh-cn': '开启',
-    'zh-tw': '開啟'
-  },
-  off: {
-    'ja': '切',
-    'ja-Hira': 'きり',
-    'en': 'off',
-    'ko': '멈추기',
-    'zh-cn': '关闭',
-    'zh-tw': '關閉'
-  },
-  video_on_flipped: {
-    'ja': '左右反転',
-    'ja-Hira': 'さゆうはんてん',
-    'en': 'on flipped',
-    'ko': '좌우 뒤집기',
-    'zh-cn': '镜像开启',
-    'zh-tw': '左右反轉'
-  }
+    pose_classification_model_url: {
+        'ja': 'ポーズ分類モデルURL[URL]',
+        'ja-Hira': 'ポーズぶんるいモデル[URL]',
+        'en': 'pose classification model URL [URL]',
+        'ko': '포즈 인식 모델 URL [URL]',
+        'zh-tw':'姿勢分類模型網址[URL]',
+        'zh-cn':'姿势分类模型网址[URL]',
+        
+        },
+        pose_classification_sample_model_url: {
+        'ja': 'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/',
+        'ja-Hira': 'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/',
+        'en': ' ',
+        'ko': ' ',
+        'zh-tw':'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/',
+        'zh-cn':'https://teachablemachine.withgoogle.com/models/aqQcgCOtq/',
+        
+        },
+        classify_pose: {
+        'ja': 'ポーズを推定する',
+        'ja-Hira': 'ポーズをすいていする',
+        'en': 'estimate pose',
+        'ko': '포즈 인식하기',
+        'zh-tw':'判斷姿勢',
+        'zh-cn':'判断姿势',
+        },
+        
+        pose_label: {
+        'ja': 'ポーズラベル',
+        'ja-Hira': 'ポーズラベル',
+        'en': 'pose label',
+        'ko': '포즈 라벨',
+        'zh-tw':'姿勢標籤',
+        'zh-cn':'姿势标签',
+        },
+        is_pose_label_detected: {
+        'ja': '[LABEL]のポーズになった',
+        'ja-Hira': '[LABEL]のポーズになった',
+        'en': 'pose [LABEL] detected',
+        'ko': '[LABEL] 포즈가 인식됨',
+        'zh-tw':'姿勢[LABEL]被偵測？',
+        'zh-cn':'检测到姿势[LABEL]？',
+        },
+        pose_label_confidence: {
+        'ja': 'ポーズラベル[LABEL]の確度',
+        'ja-Hira': 'ポーズラベル[LABEL]のかくど',
+        'en': 'confidence of pose [LABEL]',
+        'ko': '[LABEL] 포즈의 신뢰도',
+        'zh-tw':'姿勢[LABEL]置信度',
+        'zh-cn':'姿势[LABEL]置信度',
+        },
+        when_received_pose_label_block: {
+        'ja': 'ポーズラベル[LABEL]を受け取ったとき',
+        'ja-Hira': 'ポーズラベル[LABEL]をうけとったとき',
+        'en': 'when received pose label:[LABEL]',
+        'ko': '[LABEL] 포즈 라벨을 받았을 때:',
+        'zh-tw':'接收到姿勢標籤[LABEL]時',
+        'zh-cn':'接收到姿势标签[LABEL]时',
+        },
+        label_block: {
+        'ja': 'ラベル',
+        'ja-Hira': 'ラベル',
+        'en': 'label',
+        'ko': '라벨',
+        'zh-cn': '标签',
+        'zh-tw':'標籤'
+        
+        },
+        any: {
+        'ja': 'のどれか',
+        'ja-Hira': 'のどれか',
+        'en': 'any',
+        'ko': '어떤',
+        'zh-cn': '任何',
+        'zh-tw':'任何'
+        },
+        any_without_of: {
+        'ja': 'どれか',
+        'ja-Hira': 'どれか',
+        'en': 'any',
+        'ko': '어떤',
+        'zh-cn': '任何',
+        'zh-tw': '任何'
+        },
+        all: {
+        'ja': 'の全て',
+        'ja-Hira': 'のすべて',
+        'en': 'all',
+        'ko': '모든',
+        'zh-cn': '所有',
+        'zh-tw': '所有'
+        },
+        toggle_classification: {
+        'ja': 'ラベル付けを[CLASSIFICATION_STATE]にする',
+        'ja-Hira': 'ラベルづけを[CLASSIFICATION_STATE]にする',
+        'en': 'turn classification [CLASSIFICATION_STATE]',
+        'ko': '라벨 분류 [CLASSIFICATION_STATE]',
+        'zh-cn': '[CLASSIFICATION_STATE]分类',
+        'zh-tw': '[CLASSIFICATION_STATE]分類'
+        },
+        set_confidence_threshold: {
+        'ja': '確度のしきい値を[CONFIDENCE_THRESHOLD]にする',
+        'ja-Hira': 'かくどのしきいちを[CONFIDENCE_THRESHOLD]にする',
+        'en': 'set confidence threshold [CONFIDENCE_THRESHOLD]',
+        'ko': '신뢰도 기준 설정 [CONFIDENCE_THRESHOLD]',
+        'zh-tw': '設定置信度閥值 [CONFIDENCE_THRESHOLD]',
+        'zh-cn': '设置置信度阈值 [CONFIDENCE_THRESHOLD]',
+        
+        },
+        get_confidence_threshold: {
+        'ja': '確度のしきい値',
+        'ja-Hira': 'かくどのしきいち',
+        'en': 'confidence threshold',
+        'ko': '신뢰도 기준',
+        'zh-tw': '置信度閥值',
+        'zh-cn': '置信度阈值',
+        },
+        set_classification_interval: {
+        'ja': 'ラベル付けを[CLASSIFICATION_INTERVAL]秒間に1回行う',
+        'ja-Hira': 'ラベルづけを[CLASSIFICATION_INTERVAL]びょうかんに1かいおこなう',
+        'en': 'Label once every [CLASSIFICATION_INTERVAL] seconds',
+        'ko': '신뢰도 기준 설정 [CONFIDENCE_THRESHOLD]',
+        'zh-cn': '每隔[CLASSIFICATION_INTERVAL]秒标记一次',
+        'zh-tw': '每隔[CLASSIFICATION_INTERVAL]秒標記一次'
+        },
+        video_toggle: {
+        'ja': 'ビデオを[VIDEO_STATE]にする',
+        'ja-Hira': 'ビデオを[VIDEO_STATE]にする',
+        'en': 'turn video [VIDEO_STATE]',
+        'ko':'비디오 화면 [VIDEO_STATE]',
+        'zh-cn': '[VIDEO_STATE]摄像头',
+        'zh-tw': '視訊設為[VIDEO_STATE]'
+        },
+        on: {
+        'ja': '入',
+        'ja-Hira': 'いり',
+        'en': 'on',
+        'ko': '켜기',
+        'zh-cn': '开启',
+        'zh-tw': '開啟'
+        
+        },
+        off: {
+        'ja': '切',
+        'ja-Hira': 'きり',
+        'en': 'off',
+        'ko': '멈추기',
+        'zh-cn': '关闭',
+        'zh-tw': '關閉'
+        },
+        video_on_flipped: {
+        'ja': '左右反転',
+        'ja-Hira': 'さゆうはんてん',
+        'en': 'on flipped',
+        'ko': '좌우 뒤집기',
+        'zh-cn': '镜像开启',
+        'zh-tw': '左右反轉'
+        }
 };
-const AvailableLocales = ['en', 'ja', 'ja-Hira', 'ko', 'zh-cn', 'zh-tw'];
+
+const AvailableLocales = ['en', 'ja', 'ja-Hira', 'ko', 'zh-cn','zh-tw'];
+
 class Scratch3TMPose2ScratchBlocks {
-  constructor(runtime) {
-    this.runtime = runtime;
-    this.locale = this.setLocale();
-    this.interval = 1000;
-    this.minInterval = 100;
-    this.poseTimer = setInterval(() => {
-      this.classifyPoseInVideo();
-    }, this.minInterval);
-    this.poseModelUrl = null;
-    this.poseMetadata = null;
-    this.poseModel = null;
-    this.initPoseProbableLabels();
-    this.confidenceThreshold = 0.5;
-    this.runtime.ioDevices.video.enableVideo();
-    this.runtime.ioDevices.video.mirror = true;
+    constructor (runtime) {
+        this.runtime = runtime;
+        this.locale = this.setLocale();
 
-    // To avoid the problem of the library not loading the first time,
-    // we load scripts synchronously.
-    const loadScriptSynchronously = url => {
-      const request = new XMLHttpRequest();
-      request.open('GET', url, false);
-      request.send(null);
-      if (request.status === 200) {
-        const script = document.createElement('script');
-        script.text = request.responseText;
-        document.head.appendChild(script);
-      }
-    };
+        this.interval = 1000;
+        this.minInterval = 100;
 
-    // tmPose needs to specific version of tenforflow tfjs@1.3.1
-    loadScriptSynchronously('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js');
-    // get `tmPose` object from CDN
-    loadScriptSynchronously('https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js');
-  }
+        this.poseTimer = setInterval(() => {
+            this.classifyPoseInVideo();
+        }, this.minInterval);
 
-  /**
-   * Initialize the result of pose estimation.
-   */
-  initPoseProbableLabels() {
-    this.poseProbableLabels = [];
-  }
-  getInfo() {
-    this.locale = this.setLocale();
-    return {
-      id: 'tmpose2scratch',
-      name: 'TMPose2Scratch',
-      blockIconURI: blockIconURI,
-      blocks: [{
-        opcode: 'whenPoseLabelReceived',
-        text: Message.when_received_pose_label_block[this.locale],
-        blockType: BlockType.HAT,
-        arguments: {
-          LABEL: {
-            type: ArgumentType.STRING,
-            menu: 'received_pose_label_menu',
-            defaultValue: Message.any[this.locale]
-          }
-        }
-      }, {
-        opcode: 'isPoseLabelDetected',
-        text: Message.is_pose_label_detected[this.locale],
-        blockType: BlockType.BOOLEAN,
-        arguments: {
-          LABEL: {
-            type: ArgumentType.STRING,
-            menu: 'pose_labels_menu',
-            defaultValue: Message.any_without_of[this.locale]
-          }
-        }
-      }, {
-        opcode: 'poseLabelConfidence',
-        text: Message.pose_label_confidence[this.locale],
-        blockType: BlockType.REPORTER,
-        disableMonitor: true,
-        arguments: {
-          LABEL: {
-            type: ArgumentType.STRING,
-            menu: 'pose_labels_without_any_menu',
-            defaultValue: ''
-          }
-        }
-      }, {
-        opcode: 'setPoseClassificationModelURL',
-        text: Message.pose_classification_model_url[this.locale],
-        blockType: BlockType.COMMAND,
-        arguments: {
-          URL: {
-            type: ArgumentType.STRING,
-            defaultValue: Message.pose_classification_sample_model_url[this.locale]
-          }
-        }
-      }, {
-        opcode: 'classifyVideoPoseBlock',
-        text: Message.classify_pose[this.locale],
-        blockType: BlockType.COMMAND
-      }, {
-        opcode: 'getPoseLabel',
-        text: Message.pose_label[this.locale],
-        blockType: BlockType.REPORTER
-      }, '---', {
-        opcode: 'toggleClassification',
-        text: Message.toggle_classification[this.locale],
-        blockType: BlockType.COMMAND,
-        arguments: {
-          CLASSIFICATION_STATE: {
-            type: ArgumentType.STRING,
-            menu: 'classification_menu',
-            defaultValue: 'off'
-          }
-        }
-      }, {
-        opcode: 'setClassificationInterval',
-        text: Message.set_classification_interval[this.locale],
-        blockType: BlockType.COMMAND,
-        arguments: {
-          CLASSIFICATION_INTERVAL: {
-            type: ArgumentType.STRING,
-            menu: 'classification_interval_menu',
-            defaultValue: '1'
-          }
-        }
-      }, {
-        opcode: 'setConfidenceThreshold',
-        text: Message.set_confidence_threshold[this.locale],
-        blockType: BlockType.COMMAND,
-        arguments: {
-          CONFIDENCE_THRESHOLD: {
-            type: ArgumentType.NUMBER,
-            defaultValue: 0.5
-          }
-        }
-      }, {
-        opcode: 'getConfidenceThreshold',
-        text: Message.get_confidence_threshold[this.locale],
-        blockType: BlockType.REPORTER,
-        disableMonitor: true
-      }, {
-        opcode: 'videoToggle',
-        text: Message.video_toggle[this.locale],
-        blockType: BlockType.COMMAND,
-        arguments: {
-          VIDEO_STATE: {
-            type: ArgumentType.STRING,
-            menu: 'video_menu',
-            defaultValue: 'off'
-          }
-        }
-      }],
-      menus: {
-        received_pose_label_menu: {
-          acceptReporters: true,
-          items: 'getPoseLabelsMenu'
-        },
-        pose_labels_menu: {
-          acceptReporters: true,
-          items: 'getPoseLabelsWithAnyWithoutOfMenu'
-        },
-        pose_labels_without_any_menu: {
-          acceptReporters: true,
-          items: 'getPoseLabelsWithoutAnyMenu'
-        },
-        video_menu: this.getVideoMenu(),
-        classification_interval_menu: this.getClassificationIntervalMenu(),
-        classification_menu: this.getClassificationMenu()
-      }
-    };
-  }
-
-  /**
-   * Return whether the most probable label of pose is the selected one.
-   * @param {object} args - The block's arguments.
-   * @property {string} LABEL - The label to detect.
-   * @return {boolean} - Whether the label is most probable or not.
-   */
-  whenPoseLabelReceived(args) {
-    const label = this.getPoseLabel();
-    if (args.LABEL === Message.any[this.locale]) {
-      return label !== '';
-    }
-    return label === args.LABEL;
-  }
-
-  /**
-   * Return whether the most probable pose label is the selected one or not.
-   * @param {object} args - The block's arguments.
-   * @property {string} LABEL - The label to detect.
-   * @return {boolean} - Whether the label is most probable or not.
-   */
-  isPoseLabelDetected(args) {
-    const label = this.getPoseLabel();
-    if (args.LABEL === Message.any[this.locale]) {
-      return label !== '';
-    }
-    return label === args.LABEL;
-  }
-
-  /**
-   * Return confidence of the pose label.
-   * @param {object} args - The block's arguments.
-   * @property {string} LABEL - Selected label.
-   * @return {number} - Confidence of the label.
-   */
-  poseLabelConfidence(args) {
-    if (args.LABEL === '') {
-      return 0;
-    }
-    const entry = this.poseProbableLabels.find(element => element.className === args.LABEL);
-    return entry ? entry.probability : 0;
-  }
-
-  /**
-   * Set a model for pose classification from URL.
-   * @param {object} args - the block's arguments.
-   * @property {string} URL - URL of model to be loaded.
-   * @return {Promise} - A Promise that resolve after loaded.
-   */
-  setPoseClassificationModelURL(args) {
-    return this.loadPoseClassificationModelFromURL(args.URL);
-  }
-
-  /**
-   * Load a model from URL for pose classification.
-   * @param {string} url - URL of model to be loaded.
-   * @return {Promise} - A Promise that resolves after loaded.
-   */
-  loadPoseClassificationModelFromURL(url) {
-    return new Promise(resolve => {
-      fetch("".concat(url, "metadata.json")).then(res => res.json()).then(metadata => {
-        if (url === this.poseModelUrl && new Date(metadata.timeStamp).getTime() === new Date(this.poseMetadata.timeStamp).getTime()) {
-          log.info("pose model already loaded: ".concat(url));
-          resolve();
-        } else {
-          const modelURL = "".concat(url, "model.json");
-          const metadataURL = "".concat(url, "metadata.json");
-
-          // eslint-disable-next-line no-undef
-          tmPose.load(modelURL, metadataURL).then(poseModel => {
-            this.poseModel = poseModel;
-            this.poseMetadata = metadata;
-            log.info("pose model loaded from: ".concat(url));
-          }).catch(error => {
-            log.warn(error);
-          }).finally(() => resolve());
-        }
-      }).catch(error => {
-        log.warn(error);
-        resolve();
-      });
-    });
-  }
-
-  /**
-   * Return menu items to detect the pose label.
-   * @return {Array} - Menu items with 'any'.
-   */
-  getPoseLabelsMenu() {
-    let items = [Message.any[this.locale]];
-    if (!this.poseMetadata) return items;
-    items = items.concat(this.poseMetadata.labels);
-    return items;
-  }
-
-  /**
-   * Return menu items to detect the pose label.
-   * @return {Array} - Menu items with 'any without of'.
-   */
-  getPoseLabelsWithAnyWithoutOfMenu() {
-    let items = [Message.any_without_of[this.locale]];
-    if (!this.poseMetadata) return items;
-    items = items.concat(this.poseMetadata.labels);
-    return items;
-  }
-
-  /**
-   * Return menu itmes to get properties of the pose label.
-   * @return {Array} - Menu items with ''.
-   */
-  getPoseLabelsWithoutAnyMenu() {
-    let items = [''];
-    if (this.poseMetadata) {
-      items = items.concat(this.poseMetadata.labels);
-    }
-    return items;
-  }
-
-  /**
-   * Classify pose from the video input.
-   * Call stack will wait until the previous classification was done.
-   *
-   * @param {object} _args - the block's arguments.
-   * @param {object} util - utility object provided by the runtime.
-   * @return {Promise} - a Promise that resolves after classification.
-   */
-  classifyVideoPoseBlock(_args, util) {
-    if (this._isPoseClassifying) {
-      if (util) util.yield();
-      return;
-    }
-    return new Promise(resolve => {
-      this.classifyPoseInVideo().then(result => {
-        resolve(JSON.stringify(result));
-      });
-    });
-  }
-
-  /**
-   * Classyfy pose from input data source.
-   *
-   * @param {HTMLImageElement | ImageData | HTMLCanvasElement | HTMLVideoElement} input
-   *  - Data source for classification.
-   * @param {boolean} isMirror - Input is morror mode or not.
-   * @return {Promise} - A Promise that resolves the result of classification.
-   *  The result will be empty when the poseModel was not set.
-   */
-  classifyPose(input, isMirror) {
-    if (!this.poseMetadata || !this.poseModel) {
-      this._isPoseClassifying = false;
-      return Promise.resolve([]);
-    }
-    this._isPoseClassifying = true;
-    return this.poseModel.estimatePose(input, isMirror).then(estimated => {
-      this.poseKeypoints = estimated.keypoints;
-      this.poseScore = estimated.score;
-      return this.poseModel.predict(estimated.posenetOutput);
-    }).then(prediction => {
-      this.poseProbableLabels = prediction;
-      return prediction;
-    }).finally(() => {
-      setTimeout(() => {
-        // Initialize probabilities to reset whenReceived blocks.
+        this.poseModelUrl = null;
+        this.poseMetadata = null;
+        this.poseModel = null;
         this.initPoseProbableLabels();
-        this._isPoseClassifying = false;
-      }, this.interval);
-    });
-  }
-  getPoseLabel() {
-    if (!this.poseProbableLabels || this.poseProbableLabels.length === 0) return '';
-    const mostOne = this.poseProbableLabels.reduce((prev, cur) => prev.probability < cur.probability ? cur : prev);
-    return mostOne.probability >= this.confidenceThreshold ? mostOne.className : '';
-  }
 
-  /**
-   * Set confidence threshold which should be over for detected label.
-   * @param {object} args - the block's arguments.
-   * @property {number} CONFIDENCE_THRESHOLD - Value of confidence threshold.
-   */
-  setConfidenceThreshold(args) {
-    let threshold = Cast.toNumber(args.CONFIDENCE_THRESHOLD);
-    threshold = MathUtil.clamp(threshold, 0, 1);
-    this.confidenceThreshold = threshold;
-  }
+        this.confidenceThreshold = 0.5;
 
-  /**
-   * Get confidence threshold which should be over for detected label.
-   * @param {object} args - the block's arguments.
-   * @return {number} - Value of confidence threshold.
-   */
-  getConfidenceThreshold() {
-    return this.confidenceThreshold;
-  }
+        this.runtime.ioDevices.video.enableVideo();
+        this.runtime.ioDevices.video.mirror = true;
 
-  /**
-   * Set state of the continuous classification.
-   * @param {object} args - the block's arguments.
-   * @property {string} CLASSIFICATION_STATE - State to be ['on'|'off'].
-   */
-  toggleClassification(args) {
-    const state = args.CLASSIFICATION_STATE;
-    if (this.poseTimer) {
-      clearTimeout(this.poseTimer);
+        // To avoid the problem of the library not loading the first time,
+        // we load scripts synchronously.
+        const loadScriptSynchronously = (url) => {
+            const request = new XMLHttpRequest();
+            request.open('GET', url, false);
+            request.send(null);
+            if (request.status === 200) {
+                const script = document.createElement('script');
+                script.text = request.responseText;
+                document.head.appendChild(script);
+            }
+        };
+
+        // tmPose needs to specific version of tenforflow tfjs@1.3.1
+        loadScriptSynchronously('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js');
+        // get `tmPose` object from CDN
+        loadScriptSynchronously('https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js');
     }
-    if (state === 'on') {
-      this.poseTimer = setInterval(() => {
-        this.classifyPoseInVideo();
-      }, this.minInterval);
+
+    /**
+     * Initialize the result of pose estimation.
+     */
+    initPoseProbableLabels () {
+        this.poseProbableLabels = [];
     }
-  }
 
-  /**
-   * Set interval time of the continuous pose classification.
-   * @param {object} args - the block's arguments.
-   * @property {number} CLASSIFICATION_INTERVAL - Interval time (seconds).
-   */
-  setClassificationInterval(args) {
-    if (this.poseTimer) {
-      clearTimeout(this.poseTimer);
+    getInfo () {
+        this.locale = this.setLocale();
+
+        return {
+            id: 'tmpose2scratch',
+            name: 'TMPose2Scratch',
+            blockIconURI: blockIconURI,
+            blocks: [
+                {
+                    opcode: 'whenPoseLabelReceived',
+                    text: Message.when_received_pose_label_block[this.locale],
+                    blockType: BlockType.HAT,
+                    arguments: {
+                        LABEL: {
+                            type: ArgumentType.STRING,
+                            menu: 'received_pose_label_menu',
+                            defaultValue: Message.any[this.locale]
+                        }
+                    }
+                },
+                {
+                    opcode: 'isPoseLabelDetected',
+                    text: Message.is_pose_label_detected[this.locale],
+                    blockType: BlockType.BOOLEAN,
+                    arguments: {
+                        LABEL: {
+                            type: ArgumentType.STRING,
+                            menu: 'pose_labels_menu',
+                            defaultValue: Message.any_without_of[this.locale]
+                        }
+                    }
+                },
+                {
+                    opcode: 'poseLabelConfidence',
+                    text: Message.pose_label_confidence[this.locale],
+                    blockType: BlockType.REPORTER,
+                    disableMonitor: true,
+                    arguments: {
+                        LABEL: {
+                            type: ArgumentType.STRING,
+                            menu: 'pose_labels_without_any_menu',
+                            defaultValue: ''
+                        }
+                    }
+                },
+                {
+                    opcode: 'setPoseClassificationModelURL',
+                    text: Message.pose_classification_model_url[this.locale],
+                    blockType: BlockType.COMMAND,
+                    arguments: {
+                        URL: {
+                            type: ArgumentType.STRING,
+                            defaultValue: Message.pose_classification_sample_model_url[this.locale]
+                        }
+                    }
+                },
+                {
+                    opcode: 'classifyVideoPoseBlock',
+                    text: Message.classify_pose[this.locale],
+                    blockType: BlockType.COMMAND
+                },
+                {
+                    opcode: 'getPoseLabel',
+                    text: Message.pose_label[this.locale],
+                    blockType: BlockType.REPORTER
+                },
+                '---',
+                {
+                    opcode: 'toggleClassification',
+                    text: Message.toggle_classification[this.locale],
+                    blockType: BlockType.COMMAND,
+                    arguments: {
+                        CLASSIFICATION_STATE: {
+                            type: ArgumentType.STRING,
+                            menu: 'classification_menu',
+                            defaultValue: 'off'
+                        }
+                    }
+                },
+                {
+                    opcode: 'setClassificationInterval',
+                    text: Message.set_classification_interval[this.locale],
+                    blockType: BlockType.COMMAND,
+                    arguments: {
+                        CLASSIFICATION_INTERVAL: {
+                            type: ArgumentType.STRING,
+                            menu: 'classification_interval_menu',
+                            defaultValue: '1'
+                        }
+                    }
+                },
+                {
+                    opcode: 'setConfidenceThreshold',
+                    text: Message.set_confidence_threshold[this.locale],
+                    blockType: BlockType.COMMAND,
+                    arguments: {
+                        CONFIDENCE_THRESHOLD: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: 0.5
+                        }
+                    }
+                },
+                {
+                    opcode: 'getConfidenceThreshold',
+                    text: Message.get_confidence_threshold[this.locale],
+                    blockType: BlockType.REPORTER,
+                    disableMonitor: true
+                },
+                {
+                    opcode: 'videoToggle',
+                    text: Message.video_toggle[this.locale],
+                    blockType: BlockType.COMMAND,
+                    arguments: {
+                        VIDEO_STATE: {
+                            type: ArgumentType.STRING,
+                            menu: 'video_menu',
+                            defaultValue: 'off'
+                        }
+                    }
+                }
+            ],
+            menus: {
+                received_pose_label_menu: {
+                    acceptReporters: true,
+                    items: 'getPoseLabelsMenu'
+                },
+                pose_labels_menu: {
+                    acceptReporters: true,
+                    items: 'getPoseLabelsWithAnyWithoutOfMenu'
+                },
+                pose_labels_without_any_menu: {
+                    acceptReporters: true,
+                    items: 'getPoseLabelsWithoutAnyMenu'
+                },
+                video_menu: this.getVideoMenu(),
+                classification_interval_menu: this.getClassificationIntervalMenu(),
+                classification_menu: this.getClassificationMenu()
+            }
+        };
     }
-    this.interval = args.CLASSIFICATION_INTERVAL * 1000;
-    this.poseTimer = setInterval(() => {
-      this.classifyPoseInVideo();
-    }, this.minInterval);
-  }
 
-  /**
-   * Show video image on the stage or not.
-   * @param {object} args - the block's arguments.
-   * @property {string} VIDEO_STATE - Show or not ['on'|'off'].
-   */
-  videoToggle(args) {
-    const state = args.VIDEO_STATE;
-    if (state === 'off') {
-      this.runtime.ioDevices.video.setPreviewGhost(100);
-    } else {
-      this.runtime.ioDevices.video.setPreviewGhost(0);
-      this.runtime.ioDevices.video.mirror = state === 'on';
+    /**
+     * Return whether the most probable label of pose is the selected one.
+     * @param {object} args - The block's arguments.
+     * @property {string} LABEL - The label to detect.
+     * @return {boolean} - Whether the label is most probable or not.
+     */
+    whenPoseLabelReceived (args) {
+        const label = this.getPoseLabel();
+        if (args.LABEL === Message.any[this.locale]) {
+            return label !== '';
+        }
+        return label === args.LABEL;
     }
-  }
 
-  /**
-   * Classify pose in video.
-   * @return {Promise} - A Promise that resolves the result of classification.
-   *  The result will be empty when another classification was under going.
-   */
-  classifyPoseInVideo() {
-    if (this._isPoseClassifying) return Promise.resolve([]);
-    return this.classifyPose(this.runtime.ioDevices.video.getFrame({
-      mirror: true
-    }), true);
-  }
-
-  /**
-   * Return menu for video showing state.
-   * @return {Array} - Menu items.
-   */
-  getVideoMenu() {
-    return [{
-      text: Message.off[this.locale],
-      value: 'off'
-    }, {
-      text: Message.on[this.locale],
-      value: 'on'
-    }, {
-      text: Message.video_on_flipped[this.locale],
-      value: 'on-flipped'
-    }];
-  }
-
-  /**
-   * Return menu for classification interval setting.
-   * @return {object} - Menu.
-   */
-  getClassificationIntervalMenu() {
-    return {
-      acceptReporters: true,
-      items: [{
-        text: '1',
-        value: '1'
-      }, {
-        text: '0.5',
-        value: '0.5'
-      }, {
-        text: '0.2',
-        value: '0.2'
-      }, {
-        text: '0.1',
-        value: '0.1'
-      }]
-    };
-  }
-
-  /**
-   * Return menu for continuous classification state.
-   * @return {Array} - Menu items.
-   */
-  getClassificationMenu() {
-    return [{
-      text: Message.off[this.locale],
-      value: 'off'
-    }, {
-      text: Message.on[this.locale],
-      value: 'on'
-    }];
-  }
-
-  /**
-   * Get locale for message text.
-   * @return {string} - Locale of this editor.
-   */
-  setLocale() {
-    const locale = formatMessage.setup().locale;
-    if (AvailableLocales.includes(locale)) {
-      return locale;
+    /**
+     * Return whether the most probable pose label is the selected one or not.
+     * @param {object} args - The block's arguments.
+     * @property {string} LABEL - The label to detect.
+     * @return {boolean} - Whether the label is most probable or not.
+     */
+    isPoseLabelDetected (args) {
+        const label = this.getPoseLabel();
+        if (args.LABEL === Message.any[this.locale]) {
+            return label !== '';
+        }
+        return label === args.LABEL;
     }
-    return 'en';
-  }
+
+    /**
+     * Return confidence of the pose label.
+     * @param {object} args - The block's arguments.
+     * @property {string} LABEL - Selected label.
+     * @return {number} - Confidence of the label.
+     */
+    poseLabelConfidence (args) {
+        if (args.LABEL === '') {
+            return 0;
+        }
+        const entry = this.poseProbableLabels.find(element => element.className === args.LABEL);
+        return (entry ? entry.probability : 0);
+    }
+
+    /**
+     * Set a model for pose classification from URL.
+     * @param {object} args - the block's arguments.
+     * @property {string} URL - URL of model to be loaded.
+     * @return {Promise} - A Promise that resolve after loaded.
+     */
+    setPoseClassificationModelURL (args) {
+        return this.loadPoseClassificationModelFromURL(args.URL);
+    }
+
+    /**
+     * Load a model from URL for pose classification.
+     * @param {string} url - URL of model to be loaded.
+     * @return {Promise} - A Promise that resolves after loaded.
+     */
+    loadPoseClassificationModelFromURL (url) {
+        return new Promise(resolve => {
+            fetch(`${url}metadata.json`)
+                .then(res => res.json())
+                .then(metadata => {
+                    if (url === this.poseModelUrl &&
+                        (new Date(metadata.timeStamp).getTime() === new Date(this.poseMetadata.timeStamp).getTime())) {
+                        log.info(`pose model already loaded: ${url}`);
+                        resolve();
+                    } else {
+
+                        const modelURL = `${url}model.json`;
+                        const metadataURL = `${url}metadata.json`;
+
+                        // eslint-disable-next-line no-undef
+                        tmPose.load(modelURL, metadataURL)
+                            .then(poseModel => {
+                                this.poseModel = poseModel;
+                                this.poseMetadata = metadata;
+                                log.info(`pose model loaded from: ${url}`);
+                            })
+                            .catch(error => {
+                                log.warn(error);
+                            })
+                            .finally(() => resolve());
+                    }
+                })
+                .catch(error => {
+                    log.warn(error);
+                    resolve();
+                });
+        });
+    }
+
+    /**
+     * Return menu items to detect the pose label.
+     * @return {Array} - Menu items with 'any'.
+     */
+    getPoseLabelsMenu () {
+        let items = [Message.any[this.locale]];
+        if (!this.poseMetadata) return items;
+        items = items.concat(this.poseMetadata.labels);
+        return items;
+    }
+
+    /**
+     * Return menu items to detect the pose label.
+     * @return {Array} - Menu items with 'any without of'.
+     */
+    getPoseLabelsWithAnyWithoutOfMenu () {
+        let items = [Message.any_without_of[this.locale]];
+        if (!this.poseMetadata) return items;
+        items = items.concat(this.poseMetadata.labels);
+        return items;
+    }
+
+    /**
+     * Return menu itmes to get properties of the pose label.
+     * @return {Array} - Menu items with ''.
+     */
+    getPoseLabelsWithoutAnyMenu () {
+        let items = [''];
+        if (this.poseMetadata) {
+            items = items.concat(this.poseMetadata.labels);
+        }
+        return items;
+    }
+
+    /**
+     * Classify pose from the video input.
+     * Call stack will wait until the previous classification was done.
+     *
+     * @param {object} _args - the block's arguments.
+     * @param {object} util - utility object provided by the runtime.
+     * @return {Promise} - a Promise that resolves after classification.
+     */
+    classifyVideoPoseBlock (_args, util) {
+        if (this._isPoseClassifying) {
+            if (util) util.yield();
+            return;
+        }
+        return new Promise(resolve => {
+            this.classifyPoseInVideo()
+                .then(result => {
+                    resolve(JSON.stringify(result));
+                });
+        });
+    }
+
+    /**
+     * Classyfy pose from input data source.
+     *
+     * @param {HTMLImageElement | ImageData | HTMLCanvasElement | HTMLVideoElement} input
+     *  - Data source for classification.
+     * @param {boolean} isMirror - Input is morror mode or not.
+     * @return {Promise} - A Promise that resolves the result of classification.
+     *  The result will be empty when the poseModel was not set.
+     */
+    classifyPose (input, isMirror) {
+        if (!this.poseMetadata || !this.poseModel) {
+            this._isPoseClassifying = false;
+            return Promise.resolve([]);
+        }
+        this._isPoseClassifying = true;
+        return this.poseModel.estimatePose(input, isMirror)
+            .then(estimated => {
+                this.poseKeypoints = estimated.keypoints;
+                this.poseScore = estimated.score;
+                return this.poseModel.predict(estimated.posenetOutput);
+            })
+            .then(prediction => {
+                this.poseProbableLabels = prediction;
+                return prediction;
+            })
+            .finally(() => {
+                setTimeout(() => {
+                    // Initialize probabilities to reset whenReceived blocks.
+                    this.initPoseProbableLabels();
+                    this._isPoseClassifying = false;
+                }, this.interval);
+            });
+    }
+
+    getPoseLabel () {
+        if (!this.poseProbableLabels || this.poseProbableLabels.length === 0) return '';
+        const mostOne = this.poseProbableLabels.reduce(
+            (prev, cur) => ((prev.probability < cur.probability) ? cur : prev));
+        return (mostOne.probability >= this.confidenceThreshold) ? mostOne.className : '';
+    }
+
+    /**
+     * Set confidence threshold which should be over for detected label.
+     * @param {object} args - the block's arguments.
+     * @property {number} CONFIDENCE_THRESHOLD - Value of confidence threshold.
+     */
+    setConfidenceThreshold (args) {
+        let threshold = Cast.toNumber(args.CONFIDENCE_THRESHOLD);
+        threshold = MathUtil.clamp(threshold, 0, 1);
+        this.confidenceThreshold = threshold;
+    }
+
+    /**
+     * Get confidence threshold which should be over for detected label.
+     * @param {object} args - the block's arguments.
+     * @return {number} - Value of confidence threshold.
+     */
+    getConfidenceThreshold () {
+        return this.confidenceThreshold;
+    }
+
+    /**
+     * Set state of the continuous classification.
+     * @param {object} args - the block's arguments.
+     * @property {string} CLASSIFICATION_STATE - State to be ['on'|'off'].
+     */
+    toggleClassification (args) {
+        const state = args.CLASSIFICATION_STATE;
+        if (this.poseTimer) {
+            clearTimeout(this.poseTimer);
+        }
+        if (state === 'on') {
+            this.poseTimer = setInterval(() => {
+                this.classifyPoseInVideo();
+            }, this.minInterval);
+        }
+    }
+
+    /**
+     * Set interval time of the continuous pose classification.
+     * @param {object} args - the block's arguments.
+     * @property {number} CLASSIFICATION_INTERVAL - Interval time (seconds).
+     */
+    setClassificationInterval (args) {
+        if (this.poseTimer) {
+            clearTimeout(this.poseTimer);
+        }
+        this.interval = args.CLASSIFICATION_INTERVAL * 1000;
+        this.poseTimer = setInterval(() => {
+            this.classifyPoseInVideo();
+        }, this.minInterval);
+    }
+
+    /**
+     * Show video image on the stage or not.
+     * @param {object} args - the block's arguments.
+     * @property {string} VIDEO_STATE - Show or not ['on'|'off'].
+     */
+    videoToggle (args) {
+        const state = args.VIDEO_STATE;
+        if (state === 'off') {
+            this.runtime.ioDevices.video.setPreviewGhost(100);
+        } else {
+            this.runtime.ioDevices.video.setPreviewGhost(0);
+            this.runtime.ioDevices.video.mirror = state === 'on';
+        }
+    }
+
+    /**
+     * Classify pose in video.
+     * @return {Promise} - A Promise that resolves the result of classification.
+     *  The result will be empty when another classification was under going.
+     */
+    classifyPoseInVideo () {
+        if (this._isPoseClassifying) return Promise.resolve([]);
+        return this.classifyPose(this.runtime.ioDevices.video.getFrame({mirror: true}), true);
+    }
+
+    /**
+     * Return menu for video showing state.
+     * @return {Array} - Menu items.
+     */
+    getVideoMenu () {
+        return [
+            {
+                text: Message.off[this.locale],
+                value: 'off'
+            },
+            {
+                text: Message.on[this.locale],
+                value: 'on'
+            },
+            {
+                text: Message.video_on_flipped[this.locale],
+                value: 'on-flipped'
+            }
+        ];
+    }
+
+    /**
+     * Return menu for classification interval setting.
+     * @return {object} - Menu.
+     */
+    getClassificationIntervalMenu () {
+        return {
+            acceptReporters: true,
+            items: [
+                {
+                    text: '1',
+                    value: '1'
+                },
+                {
+                    text: '0.5',
+                    value: '0.5'
+                },
+                {
+                    text: '0.2',
+                    value: '0.2'
+                },
+                {
+                    text: '0.1',
+                    value: '0.1'
+                }
+            ]
+        };
+    }
+
+    /**
+     * Return menu for continuous classification state.
+     * @return {Array} - Menu items.
+     */
+    getClassificationMenu () {
+        return [
+            {
+                text: Message.off[this.locale],
+                value: 'off'
+            },
+            {
+                text: Message.on[this.locale],
+                value: 'on'
+            }
+        ];
+    }
+
+    /**
+     * Get locale for message text.
+     * @return {string} - Locale of this editor.
+     */
+    setLocale () {
+        const locale = formatMessage.setup().locale;
+        if (AvailableLocales.includes(locale)) {
+            return locale;
+        }
+        return 'en';
+
+    }
 }
+
 module.exports = Scratch3TMPose2ScratchBlocks;
+
 
 /***/ },
 
@@ -120521,281 +120591,296 @@ module.exports = Scratch3ArduinoWebSerial;
 /***/ },
 
 /***/ "./node_modules/scratch-vm/src/extensions/scratch3_webserialArduino/translation.js"
-/*!*****************************************************************************************!*\
-  !*** ./node_modules/scratch-vm/src/extensions/scratch3_webserialArduino/translation.js ***!
-  \*****************************************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
 
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ContentPort: () => (/* binding */ ContentPort),
-/* harmony export */   FirmwareVersion: () => (/* binding */ FirmwareVersion),
-/* harmony export */   Flash_Hex: () => (/* binding */ Flash_Hex),
-/* harmony export */   Form7219_show: () => (/* binding */ Form7219_show),
-/* harmony export */   FormAnalogRead: () => (/* binding */ FormAnalogRead),
-/* harmony export */   FormConverNum: () => (/* binding */ FormConverNum),
-/* harmony export */   FormDht11Read: () => (/* binding */ FormDht11Read),
-/* harmony export */   FormDht11Set: () => (/* binding */ FormDht11Set),
-/* harmony export */   FormDigitalRead: () => (/* binding */ FormDigitalRead),
-/* harmony export */   FormDisconnect: () => (/* binding */ FormDisconnect),
-/* harmony export */   FormLcdClear: () => (/* binding */ FormLcdClear),
-/* harmony export */   FormLcdShow: () => (/* binding */ FormLcdShow),
-/* harmony export */   FormMax7219Set: () => (/* binding */ FormMax7219Set),
-/* harmony export */   FormNtcRead: () => (/* binding */ FormNtcRead),
-/* harmony export */   FormPmsRead: () => (/* binding */ FormPmsRead),
-/* harmony export */   FormPmsValue: () => (/* binding */ FormPmsValue),
-/* harmony export */   FormPwmWrite: () => (/* binding */ FormPwmWrite),
-/* harmony export */   FormRGB: () => (/* binding */ FormRGB),
-/* harmony export */   FormServo: () => (/* binding */ FormServo),
-/* harmony export */   FormSonarRead: () => (/* binding */ FormSonarRead),
-/* harmony export */   FormTone: () => (/* binding */ FormTone),
-/* harmony export */   FormWSClosed: () => (/* binding */ FormWSClosed),
-/* harmony export */   FormWs2812SetClear: () => (/* binding */ FormWs2812SetClear),
-/* harmony export */   FormWs2812SetNum: () => (/* binding */ FormWs2812SetNum),
-/* harmony export */   FormWs2812SetPin: () => (/* binding */ FormWs2812SetPin),
-/* harmony export */   FormWs2812Show: () => (/* binding */ FormWs2812Show),
-/* harmony export */   FormWs2812Write: () => (/* binding */ FormWs2812Write),
-/* harmony export */   MENU_DHT_SENSORS: () => (/* binding */ MENU_DHT_SENSORS),
-/* harmony export */   Max7219_matrix: () => (/* binding */ Max7219_matrix),
-/* harmony export */   browser_not_support: () => (/* binding */ browser_not_support),
-/* harmony export */   connectionTrue: () => (/* binding */ connectionTrue),
-/* harmony export */   digitalWrite: () => (/* binding */ digitalWrite),
-/* harmony export */   disconnectionFalse: () => (/* binding */ disconnectionFalse),
-/* harmony export */   hx711: () => (/* binding */ hx711),
-/* harmony export */   hx711_set: () => (/* binding */ hx711_set),
-/* harmony export */   isContent: () => (/* binding */ isContent),
-/* harmony export */   mfr_id: () => (/* binding */ mfr_id),
-/* harmony export */   mfr_read: () => (/* binding */ mfr_read),
-/* harmony export */   mfr_set: () => (/* binding */ mfr_set),
-/* harmony export */   pmsItems: () => (/* binding */ pmsItems),
-/* harmony export */   ws2812_show: () => (/* binding */ ws2812_show)
-/* harmony export */ });
 // common
-const FormPwmWrite = {
-  'pt-br': 'escrever pino PWM[PIN]com[VALUE]',
-  'pt': 'escrever pino PWM[PIN]com[VALUE]',
-  'en': 'write PWM pin [PIN] [VALUE]%',
-  'fr': 'mettre la pin PWM[PIN]à[VALUE]',
-  'zh-tw': '腳位[PIN]類比輸出[VALUE]',
-  'zh-cn': '脚位[PIN]类比输出[VALUE]',
-  'pl': 'ustaw PWM pin [PIN] na [VALUE]'
+exports.FormPwmWrite = {
+    'pt-br': 'escrever pino PWM[PIN]com[VALUE]',
+    'pt': 'escrever pino PWM[PIN]com[VALUE]',
+    'en': 'write PWM pin [PIN] [VALUE]%',
+    'fr': 'mettre la pin PWM[PIN]à[VALUE]',
+    'zh-tw': '腳位[PIN]類比輸出[VALUE]',
+    'zh-cn': '脚位[PIN]类比输出[VALUE]',
+    'pl': 'ustaw PWM pin [PIN] na [VALUE]',
 };
-const FormTone = {
-  'pt-br': 'Soar no pino[PIN]com[FREQ]Hz e[DURATION]ms',
-  'pt': 'Soar no pino[PIN]com[FREQ]Hz  e[DURATION]ms',
-  'en': 'Tone pin [PIN] [FREQ] Hz [DURATION] ms',
-  'fr': 'Définir le buzzer sur la pin[PIN]à[FREQ]Hz pendant[DURATION] ms',
-  'zh-tw': '音調在腳位[PIN]，頻率為[FREQ]時間為[DURATION]毫秒',
-  'zh-cn': '音调在脚位[PIN]，频率为[FREQ]时间为[DURATION]',
-  'pl': 'Ustaw brzęczyk na Pinie [PIN] na [FREQ] Hz i [DURATION] ms%'
+
+exports.FormTone = {
+    'pt-br': 'Soar no pino[PIN]com[FREQ]Hz e[DURATION]ms',
+    'pt': 'Soar no pino[PIN]com[FREQ]Hz  e[DURATION]ms',
+    'en': 'Tone pin [PIN] [FREQ] Hz [DURATION] ms',
+    'fr': 'Définir le buzzer sur la pin[PIN]à[FREQ]Hz pendant[DURATION] ms',
+    'zh-tw': '音調在腳位[PIN]，頻率為[FREQ]時間為[DURATION]毫秒',
+    'zh-cn': '音调在脚位[PIN]，频率为[FREQ]时间为[DURATION]',
+    'pl': 'Ustaw brzęczyk na Pinie [PIN] na [FREQ] Hz i [DURATION] ms%',
 };
-const FormServo = {
-  'pt-br': 'Mover Servo Motor no[PIN]para[ANGLE]°',
-  'pt': 'Mover Servo Motor no[PIN]para[ANGLE]°',
-  'en': 'write Servo pin [PIN] [ANGLE] deg',
-  'fr': 'Mettre le servo[PIN]à[ANGLE] deg.',
-  'zh-tw': '伺服馬達腳位[PIN]轉動角度到[ANGLE]度',
-  'zh-cn': '伺服马达脚位[PIN]转动角度到[ANGLE]度',
-  'pl': 'Ustaw silnik servo na Pinie [PIN] na [ANGLE]°'
+
+exports.FormServo = {
+    'pt-br': 'Mover Servo Motor no[PIN]para[ANGLE]°',
+    'pt': 'Mover Servo Motor no[PIN]para[ANGLE]°',
+    'en': 'write Servo pin [PIN] [ANGLE] deg',
+    'fr': 'Mettre le servo[PIN]à[ANGLE] deg.',
+    'zh-tw': '伺服馬達腳位[PIN]轉動角度到[ANGLE]度',
+    'zh-cn': '伺服马达脚位[PIN]转动角度到[ANGLE]度',
+    'pl': 'Ustaw silnik servo na Pinie [PIN] na [ANGLE]°',
 };
-const FormAnalogRead = {
-  'pt-br': 'Ler Pino Analógico [PIN]',
-  'pt': 'Ler Pino Analógico [PIN]',
-  'en': 'read analog pin [PIN]',
-  'fr': 'Lecture analogique [PIN]',
-  'zh-tw': '讀取類比腳位[PIN]',
-  'zh-cn': '读取类比脚位[PIN]',
-  'pl': 'Odczytaj analogowy Pin [PIN]'
+
+exports.FormAnalogRead = {
+    'pt-br': 'Ler Pino Analógico [PIN]',
+    'pt': 'Ler Pino Analógico [PIN]',
+    'en': 'read analog pin [PIN]',
+    'fr': 'Lecture analogique [PIN]',
+    'zh-tw': '讀取類比腳位[PIN]',
+    'zh-cn': '读取类比脚位[PIN]',
+    'pl': 'Odczytaj analogowy Pin [PIN]',
 };
-const ContentPort = {
-  'en': 'connect to Arduino',
-  'zh-tw': '連線到Arduino'
+
+exports.ContentPort = {
+    'en': 'connect to Arduino',
+    'zh-tw': '連線到Arduino',
+    'zh-cn': '连接到Arduino',
 };
-const FormWs2812Write = {
-  'en': 'WS2812 pin [PIN] light #[NUM] red[RED] green[GREEN] blue[BLUE]',
-  'zh-tw': 'LED陣列，腳位[PIN]，亮第[NUM]顆，紅[RED] 綠[GREEN] 藍[BLUE]'
+
+exports.FormWs2812Write = {
+    'en': 'WS2812 pin [PIN] light #[NUM] red[RED] green[GREEN] blue[BLUE]',
+    'zh-tw': 'LED陣列，腳位[PIN]，亮第[NUM]顆，紅[RED] 綠[GREEN] 藍[BLUE]',
+    'zh-cn': 'LED灯带，引脚[PIN]，点亮第[NUM]颗，红[RED] 绿[GREEN] 蓝[BLUE]',
 };
-const FormLcdShow = {
-  'en': 'LCD show text [VALUE] at [ROW] row',
-  'zh-tw': 'LCD顯示文字[VALUE]在第[ROW]列'
+
+exports.FormLcdShow = {
+    'en': 'LCD show text [VALUE] at [ROW] row',
+    'zh-tw': 'LCD顯示文字[VALUE]在第[ROW]列',
+    'zh-cn': 'LCD显示文字[VALUE]在第[ROW]行',
 };
-const FormLcdClear = {
-  'en': 'clear LCD text',
-  'zh-tw': '清除LCD文字'
+
+exports.FormLcdClear = {
+    'en': 'clear LCD text',
+    'zh-tw': '清除LCD文字',
+    'zh-cn': '清除LCD文字',
 };
-const digitalWrite = {
-  'pt-br': 'Escrever Pino Digital[PIN]como[ON_OFF]',
-  'pt': 'Escrever Pino Digital[PIN]como[ON_OFF]',
-  'en': 'write digital pin [PIN] [ON_OFF]',
-  'fr': 'Mettre la pin numérique[PIN]à[ON_OFF]',
-  'zh-tw': '腳位[PIN]數位輸出[ON_OFF]',
-  'zh-cn': '脚位[PIN]数位输出[ON_OFF]',
-  'pl': 'Ustaw cyfrowy Pin [PIN] na [ON_OFF]'
+
+exports.digitalWrite = {
+    'pt-br': 'Escrever Pino Digital[PIN]como[ON_OFF]',
+    'pt': 'Escrever Pino Digital[PIN]como[ON_OFF]',
+    'en': 'write digital pin [PIN] [ON_OFF]',
+    'fr': 'Mettre la pin numérique[PIN]à[ON_OFF]',
+    'zh-tw': '腳位[PIN]數位輸出[ON_OFF]',
+    'zh-cn': '脚位[PIN]数位输出[ON_OFF]',
+    'pl': 'Ustaw cyfrowy Pin [PIN] na [ON_OFF]',
 };
-const FormDigitalRead = {
-  'pt-br': 'Ler Pino Digital [PIN]',
-  'pt': 'Ler Pino Digital [PIN]',
-  'en': 'read digital pin [PIN]',
-  'fr': 'Lecture numérique [PIN]',
-  'zh-tw': '讀取數位腳位[PIN]',
-  'zh-cn': '读取数位脚位[PIN]',
-  'pl': 'Odczytaj cyfrowy Pin [PIN]'
+
+exports.FormDigitalRead = {
+    'pt-br': 'Ler Pino Digital [PIN]',
+    'pt': 'Ler Pino Digital [PIN]',
+    'en': 'read digital pin [PIN]',
+    'fr': 'Lecture numérique [PIN]',
+    'zh-tw': '讀取數位腳位[PIN]',
+    'zh-cn': '读取数位脚位[PIN]',
+    'pl': 'Odczytaj cyfrowy Pin [PIN]',
 };
 
 //dht11
-const FormDht11Set = {
-  'en': ' DHT11 pin [PIN] ',
-  'zh-tw': 'DHT11在腳位 [PIN]'
+exports.FormDht11Set = {
+    'en': ' DHT11 pin [PIN] ',
+    'zh-tw': 'DHT11在腳位 [PIN]',
+    'zh-cn': 'DHT11在引脚 [PIN]',
 };
-const FormDht11Read = {
-  'en': 'DHT11 [TH] ',
-  'zh-tw': 'DHT11 [TH]的值'
+
+exports.FormDht11Read = {
+    'en': 'DHT11 [TH] ',
+    'zh-tw': 'DHT11 [TH]的值',
+    'zh-cn': 'DHT11 [TH]的值',
 };
-const MENU_DHT_SENSORS = {
-  'en': ['temperature', 'humidity'],
-  'zh-tw': ['溫度', '溼度']
+
+exports.MENU_DHT_SENSORS = {
+    'en': ['temperature', 'humidity'],
+    'zh-tw': ['溫度', '溼度'],
+    'zh-cn': ['温度', '湿度'],
 };
-const FormSonarRead = {
-  'pt-br': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
-  'pt': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
-  'en': 'read HC-SR04 Echo [ECHO_PIN] Trig [TRIGGER_PIN] ',
-  'fr': 'Distance de lecture : Sonar Trig [TRIGGER_PIN] Echo [ECHO_PIN]',
-  'zh-tw': 'HCSR超音波感測器，Echo在腳位[ECHO_PIN]Trig在腳位[TRIGGER_PIN]',
-  'zh-cn': 'HCSR超音波感测器，Echo在脚位[ECHO_PIN]Trig在脚位[TRIGGER_PIN]',
-  'pl': 'Odczytaj odległość: Sonar Trig [TRIGGER_PIN]  Echo [ECHO_PIN]'
+
+exports.FormSonarRead = {
+    'pt-br': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
+    'pt': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
+    'en': 'read HC-SR04 Echo [ECHO_PIN] Trig [TRIGGER_PIN] ',
+    'fr': 'Distance de lecture : Sonar Trig [TRIGGER_PIN] Echo [ECHO_PIN]',
+    'zh-tw': 'HCSR超音波感測器，Echo在腳位[ECHO_PIN]Trig在腳位[TRIGGER_PIN]',
+    'zh-cn': 'HCSR超音波感测器，Echo在脚位[ECHO_PIN]Trig在脚位[TRIGGER_PIN]',
+    'pl': 'Odczytaj odległość: Sonar Trig [TRIGGER_PIN]  Echo [ECHO_PIN]',
 };
 
 // General Alert
-const FormWSClosed = {
-  'pt-br': "A Conexão do WebSocket está Fechada",
-  'pt': "A Conexão do WebSocket está Fechada",
-  'en': "Connection is closed.",
-  'fr': "La connexion WebSocket est fermée.",
-  'zh-tw': "網路連線中斷",
-  'zh-cn': "网絡连线中断",
-  'pl': "Połączenie WebSocket jest zamknięte."
+exports.FormWSClosed = {
+    'pt-br': "A Conexão do WebSocket está Fechada",
+    'pt': "A Conexão do WebSocket está Fechada",
+    'en': "Connection is closed.",
+    'fr': "La connexion WebSocket est fermée.",
+    'zh-tw': "網路連線中斷",
+    'zh-cn': "网絡连线中断",
+    'pl': "Połączenie WebSocket jest zamknięte.",
 };
-const ws2812_show = {
-  'en': "WS2812 show",
-  'zh-tw': "LED陣列顯示"
+
+exports.ws2812_show = {
+    'en': "WS2812 show",
+    'zh-tw': "LED陣列顯示",
+    'zh-cn': "LED灯带显示",
 };
-const FormConverNum = {
-  'en': "convert[VALUE]from ([F_BEGIN],[F_END]) to ([T_BEGIN],[T_END])",
-  'zh-tw': "轉換[VALUE]從([F_BEGIN],[F_END])到([T_BEGIN],[T_END])"
+
+exports.FormConverNum = {
+    'en': "convert[VALUE]from ([F_BEGIN],[F_END]) to ([T_BEGIN],[T_END])",
+    'zh-tw': "轉換[VALUE]從([F_BEGIN],[F_END])到([T_BEGIN],[T_END])",
+    'zh-cn': "将[VALUE]从([F_BEGIN],[F_END])映射到([T_BEGIN],[T_END])",
 };
 
 //shu need
-const FormWs2812SetPin = {
-  'en': "WS2812 pin [PIN] ",
-  'zh-tw': "設定LED陣列在腳位[PIN]"
+exports.FormWs2812SetPin = {
+    'en': "WS2812 pin [PIN] ",
+    'zh-tw': "設定LED陣列在腳位[PIN]",
+    'zh-cn': "设置LED灯带在引脚[PIN]",
 };
-const FormWs2812SetNum = {
-  'en': 'WS2812 light #[NUM] color [RGB] value [VALUE]',
-  'zh-tw': 'LED 陣列，亮第[NUM]顆，顏色:[RGB]，值:[VALUE]'
+
+exports.FormWs2812SetNum = {
+    'en': 'WS2812 light #[NUM] color [RGB] value [VALUE]',
+    'zh-tw': 'LED 陣列，亮第[NUM]顆，顏色:[RGB]，值:[VALUE]',
+    'zh-cn': 'LED 灯带，点亮第[NUM]颗，颜色:[RGB]，值:[VALUE]',
 };
 
 /*export const FormWs2812SetNum1 = {
     'en': 'WS2812 light #[NUM] color red:[colorR] green:[colorG] blue:[colorB]',
     'zh-tw': 'LED 陣列，亮第[NUM]顆，顏色:紅:[colorR]綠:[colorG]藍[colorB]',
+    'zh-cn': 'LED 灯带，点亮第[NUM]颗，颜色:红:[colorR]绿:[colorG]蓝[colorB]',
 };*/
 
-const FormWs2812Show = {
-  'en': "WS2812 show",
-  'zh-tw': "LED陣列顯示"
+exports.FormWs2812Show = {
+    'en': "WS2812 show",
+    'zh-tw': "LED陣列顯示",
+    'zh-cn': "LED灯带显示",
 };
-const Flash_Hex = {
-  'en': "flash firmware [USB]",
-  'zh-tw': "燒錄韌體[USB]"
+exports.Flash_Hex = {
+    'en': "flash firmware [USB]",
+    'zh-tw': "燒錄韌體[USB]",
+    'zh-cn': "烧录固件[USB]",
 };
-const FormRGB = {
-  'en': ['red', 'oringe', 'yellow', 'green', 'blue', 'cyan', 'purple', 'white'],
-  'zh-tw': ['紅', '橙', '黃', '綠', '藍', '青', '紫', '白']
+
+exports.FormRGB = {
+    'en': ['red','oringe', 'yellow','green', 'blue',  'cyan', 'purple', 'white'],
+    'zh-tw': ['紅','橙', '黃','綠', '藍',  '青', '紫', '白'],
+    'zh-cn': ['红','橙', '黄','绿', '蓝',  '青', '紫', '白'],
 };
-const FormDisconnect = {
-  'en': 'Arduino dicconnected',
-  'zh-tw': 'Arduino已離線'
+
+exports.FormDisconnect = {
+    'en': 'Arduino dicconnected',
+    'zh-tw': 'Arduino已離線',
+    'zh-cn': 'Arduino已断开连接',
 };
-const FormWs2812SetClear = {
-  'en': "clear WS2812",
-  'zh-tw': "清除LED設定"
+
+exports.FormWs2812SetClear = {
+    'en': "clear WS2812",
+    'zh-tw': "清除LED設定",
+    'zh-cn': "清除LED设置",
 };
-const FormPmsRead = {
-  'en': "read PMS5003 TX at pin:2 ",
-  'zh-tw': "讀取PMS5003 TX在腳位:2 "
+
+exports.FormPmsRead ={
+    'en': "read PMS5003 TX at pin:2 ",
+    'zh-tw': "讀取PMS5003 TX在腳位:2 ",
+    'zh-cn': "读取PMS5003 TX在引脚:2 ",
+
 };
-const FormPmsValue = {
-  'en': "PMS5003 [PMS] value",
-  'zh-tw': "PMS5003 [PMS]空氣品質"
+
+exports.FormPmsValue ={
+    'en': "PMS5003 [PMS] value",
+    'zh-tw': "PMS5003 [PMS]空氣品質",
+    'zh-cn': "PMS5003 [PMS]空气质量",
+
 };
-const pmsItems = {
-  'en': ['PM1', 'PM2.5', 'PM10', 'Temperature', 'Humidity'],
-  'zh-tw': ['PM1', 'PM2.5', 'PM10', '溫度', '濕度']
+
+exports.pmsItems ={
+    'en': ['PM1', 'PM2.5', 'PM10','Temperature','Humidity'],
+    'zh-tw': ['PM1', 'PM2.5', 'PM10','溫度','濕度'],
+    'zh-cn': ['PM1', 'PM2.5', 'PM10','温度','湿度'],
+}
+
+exports.browser_not_support ={
+    'en': ['Browser not support web serial api!'],
+    'zh-tw': ['瀏覽器不支援web serial api'],
+    'zh-cn': ['浏览器不支持web serial api'],
 };
-const browser_not_support = {
-  'en': ['Browser not support web serial api!'],
-  'zh-tw': ['瀏覽器不支援web serial api']
-};
-const FormMax7219Set = {
-  'en': "Max7219 DIN:[DATA_PIN]CS:[CS_PIN]CLK: [CLK_PIN] ",
-  //devices[DEVICES]",
-  'zh-tw': "max7219設定  DIN 腳位[DATA_PIN] CS 腳位[CS_PIN] CLK 腳位[CLK_PIN]" //  片數[DEVICES]"
+
+exports.FormMax7219Set = {
+    'en': "Max7219 DIN:[DATA_PIN]CS:[CS_PIN]CLK: [CLK_PIN] ",//devices[DEVICES]",
+    'zh-tw': "max7219設定  DIN 腳位[DATA_PIN] CS 腳位[CS_PIN] CLK 腳位[CLK_PIN]",//  片數[DEVICES]"
+    'zh-cn': "max7219设置  DIN 引脚[DATA_PIN] CS 引脚[CS_PIN] CLK 引脚[CLK_PIN]",
 };
 
 /*export const FormMax7219Clear ={
     'en': "Clear led",
     'zh-tw':"清除 led",
+    'zh-cn':"清除 led",
 };*/
 
-const Form7219_show = {
-  'en': "Max7219 show HEX value:[TEXT]",
-  'zh-tw': "max7219顯示HEX值:[TEXT]"
+exports.Form7219_show ={
+    'en': "Max7219 show HEX value:[TEXT]",
+    'zh-tw': "max7219顯示HEX值:[TEXT]",
+    'zh-cn': "max7219显示HEX值:[TEXT]",
 };
-const Max7219_matrix = {
-  'en': "show value: [VALUE]",
-  'zh-tw': "顯示01值 [VALUE]"
+
+exports.Max7219_matrix ={
+    'en': "show value: [VALUE]",
+    'zh-tw':"顯示01值 [VALUE]",
+    'zh-cn':"显示01值 [VALUE]",
 };
-const mfr_set = {
-  'en': "mfrc522 zero-setting, SDA pin:[SDA] RST pin:[RST]",
-  'zh-tw': "mfrc522設定,SDA腳位:[SDA] RST腳位:[RST]"
+exports.mfr_set = {
+    'en': "mfrc522 zero-setting, SDA pin:[SDA] RST pin:[RST]",
+    'zh-tw': "mfrc522設定,SDA腳位:[SDA] RST腳位:[RST]",
+    'zh-cn': "mfrc522设置,SDA引脚:[SDA] RST引脚:[RST]",
 };
-const mfr_read = {
-  'en': "mfrc522 read card id pin:SDA[SDA]RST[RST] MOSI:11 MISO:12 SCK:13",
-  'zh-tw': "mfrc522讀取ID 腳位:SDA[SDA]RST[RST] MOSI:11 MISO:12 SCK:13 "
-  //'zh-tw': "mfrc522讀取ID 腳位:SDA[SDA]SCK[SCK]MOSI[MOSI]MISO[MISO]RST[RST]",
+exports.mfr_read = {
+    'en': "mfrc522 read card id pin:SDA[SDA]RST[RST] MOSI:11 MISO:12 SCK:13",
+    'zh-tw': "mfrc522讀取ID 腳位:SDA[SDA]RST[RST] MOSI:11 MISO:12 SCK:13 ",
+    'zh-cn': "mfrc522读取ID 引脚:SDA[SDA]RST[RST] MOSI:11 MISO:12 SCK:13 ",
+    //'zh-tw': "mfrc522讀取ID 腳位:SDA[SDA]SCK[SCK]MOSI[MOSI]MISO[MISO]RST[RST]",
 };
-const mfr_id = {
-  'en': "NFC card id",
-  'zh-tw': "NFC卡片ID"
+exports.mfr_id = {
+    'en': "NFC card id",
+    'zh-tw': "NFC卡片ID",
+    'zh-cn': "NFC卡ID",
 };
-const hx711_set = {
-  'en': "hx711 zero-setting, DAT pin:[DAT] SCK pin:[SCK]",
-  'zh-tw': "hx711歸零,DAT腳位:[DAT] SCK腳位:[SCK]"
+exports.hx711_set = {
+    'en': "hx711 zero-setting, DAT pin:[DAT] SCK pin:[SCK]",
+    'zh-tw': "hx711歸零,DAT腳位:[DAT] SCK腳位:[SCK]",
+    'zh-cn': "hx711归零,DAT引脚:[DAT] SCK引脚:[SCK]",
 };
-const hx711 = {
-  'en': "hx711 value",
-  //, DAT pin:[DAT] SCK pin:[SCK]",
-  'zh-tw': "hx711值," //DAT腳位:[DAT] SCK腳位:[SCK]",
+exports.hx711 = {
+    'en': "hx711 value",//, DAT pin:[DAT] SCK pin:[SCK]",
+    'zh-tw': "hx711值,",//DAT腳位:[DAT] SCK腳位:[SCK]",
+    'zh-cn': "hx711值,",
 };
-const FormNtcRead = {
-  'en': 'NTC temperature pin [PIN] ',
-  'zh-tw': 'NTC溫度 在腳位 [PIN]'
+exports.FormNtcRead = {
+    'en': 'NTC temperature pin [PIN] ',
+    'zh-tw': 'NTC溫度 在腳位 [PIN]',
+    'zh-cn': 'NTC温度 在引脚 [PIN]',
 };
-const FirmwareVersion = {
-  'en': "firmware version",
-  'zh-tw': "韌體版本"
+exports.FirmwareVersion ={
+    'en': "firmware version",
+    'zh-tw':"韌體版本",
+    'zh-cn':"固件版本",
 };
-const isContent = {
-  'en': "is contented",
-  'zh-tw': "連線否"
+
+exports.isContent ={
+    'en': "is contented",
+    'zh-tw':"連線否",
+    'zh-cn':"是否已连接",
 };
-const connectionTrue = {
-  'en': "contented",
-  'zh-tw': "連線"
+
+exports.connectionTrue ={
+    'en': "contented",
+    'zh-tw':"連線",
+    'zh-cn':"已连接",
 };
-const disconnectionFalse = {
-  'en': "discontented",
-  'zh-tw': "斷線"
+
+exports.disconnectionFalse ={
+    'en': "discontented",
+    'zh-tw':"斷線",
+    'zh-cn':"断开连接",
 };
 
 /***/ },
@@ -125448,228 +125533,242 @@ module.exports = Scratch3Linkit7697WebSerial;
 /***/ },
 
 /***/ "./node_modules/scratch-vm/src/extensions/scratch3_webserialLinkit7697/translation.js"
-/*!********************************************************************************************!*\
-  !*** ./node_modules/scratch-vm/src/extensions/scratch3_webserialLinkit7697/translation.js ***!
-  \********************************************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
 
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ContentPort: () => (/* binding */ ContentPort),
-/* harmony export */   FirmwareVersion: () => (/* binding */ FirmwareVersion),
-/* harmony export */   Form7219_show: () => (/* binding */ Form7219_show),
-/* harmony export */   FormAnalogRead: () => (/* binding */ FormAnalogRead),
-/* harmony export */   FormConverNum: () => (/* binding */ FormConverNum),
-/* harmony export */   FormDht11Read: () => (/* binding */ FormDht11Read),
-/* harmony export */   FormDigitalRead: () => (/* binding */ FormDigitalRead),
-/* harmony export */   FormDisconnect: () => (/* binding */ FormDisconnect),
-/* harmony export */   FormLcdClear: () => (/* binding */ FormLcdClear),
-/* harmony export */   FormLcdShow: () => (/* binding */ FormLcdShow),
-/* harmony export */   FormMax7219Set: () => (/* binding */ FormMax7219Set),
-/* harmony export */   FormNtcRead: () => (/* binding */ FormNtcRead),
-/* harmony export */   FormPmsRead: () => (/* binding */ FormPmsRead),
-/* harmony export */   FormPmsValue: () => (/* binding */ FormPmsValue),
-/* harmony export */   FormPwmWrite: () => (/* binding */ FormPwmWrite),
-/* harmony export */   FormRGB: () => (/* binding */ FormRGB),
-/* harmony export */   FormServo: () => (/* binding */ FormServo),
-/* harmony export */   FormSonarRead: () => (/* binding */ FormSonarRead),
-/* harmony export */   FormTone: () => (/* binding */ FormTone),
-/* harmony export */   FormWSClosed: () => (/* binding */ FormWSClosed),
-/* harmony export */   FormWs2812SetClear: () => (/* binding */ FormWs2812SetClear),
-/* harmony export */   FormWs2812SetNum: () => (/* binding */ FormWs2812SetNum),
-/* harmony export */   FormWs2812SetPin: () => (/* binding */ FormWs2812SetPin),
-/* harmony export */   FormWs2812Show: () => (/* binding */ FormWs2812Show),
-/* harmony export */   FormWs2812Write: () => (/* binding */ FormWs2812Write),
-/* harmony export */   MENU_DHT_SENSORS: () => (/* binding */ MENU_DHT_SENSORS),
-/* harmony export */   Max7219_matrix: () => (/* binding */ Max7219_matrix),
-/* harmony export */   browser_not_support: () => (/* binding */ browser_not_support),
-/* harmony export */   digitalWrite: () => (/* binding */ digitalWrite),
-/* harmony export */   pmsItems: () => (/* binding */ pmsItems),
-/* harmony export */   ws2812_show: () => (/* binding */ ws2812_show)
-/* harmony export */ });
 // common
-const FormPwmWrite = {
-  'pt-br': 'escrever pino PWM[PIN]com[VALUE]',
-  'pt': 'escrever pino PWM[PIN]com[VALUE]',
-  'en': 'write PWM pin [PIN] [VALUE]%',
-  'fr': 'mettre la pin PWM[PIN]à[VALUE]',
-  'zh-tw': '腳位[PIN]類比輸出[VALUE]',
-  'zh-cn': '脚位[PIN]类比输出[VALUE]',
-  'pl': 'ustaw PWM pin [PIN] na [VALUE]'
+exports.FormPwmWrite = {
+    'pt-br': 'escrever pino PWM[PIN]com[VALUE]',
+    'pt': 'escrever pino PWM[PIN]com[VALUE]',
+    'en': 'write PWM pin [PIN] [VALUE]%',
+    'fr': 'mettre la pin PWM[PIN]à[VALUE]',
+    'zh-tw': '腳位[PIN]類比輸出[VALUE]',
+    'zh-cn': '脚位[PIN]类比输出[VALUE]',
+    'pl': 'ustaw PWM pin [PIN] na [VALUE]',
 };
-const FormTone = {
-  'pt-br': 'Soar no pino[PIN]com[FREQ]Hz e[DURATION]ms',
-  'pt': 'Soar no pino[PIN]com[FREQ]Hz  e[DURATION]ms',
-  'en': 'Tone pin [PIN] [FREQ] Hz [DURATION] ms',
-  'fr': 'Définir le buzzer sur la pin[PIN]à[FREQ]Hz pendant[DURATION] ms',
-  'zh-tw': '音調在腳位[PIN]，頻率為[FREQ]時間為[DURATION]毫秒',
-  'zh-cn': '音调在脚位[PIN]，频率为[FREQ]时间为[DURATION]',
-  'pl': 'Ustaw brzęczyk na Pinie [PIN] na [FREQ] Hz i [DURATION] ms%'
+
+exports.FormTone = {
+    'pt-br': 'Soar no pino[PIN]com[FREQ]Hz e[DURATION]ms',
+    'pt': 'Soar no pino[PIN]com[FREQ]Hz  e[DURATION]ms',
+    'en': 'Tone pin [PIN] [FREQ] Hz [DURATION] ms',
+    'fr': 'Définir le buzzer sur la pin[PIN]à[FREQ]Hz pendant[DURATION] ms',
+    'zh-tw': '音調在腳位[PIN]，頻率為[FREQ]時間為[DURATION]毫秒',
+    'zh-cn': '音调在脚位[PIN]，频率为[FREQ]时间为[DURATION]',
+    'pl': 'Ustaw brzęczyk na Pinie [PIN] na [FREQ] Hz i [DURATION] ms%',
 };
-const FormServo = {
-  'pt-br': 'Mover Servo Motor no[PIN]para[ANGLE]°',
-  'pt': 'Mover Servo Motor no[PIN]para[ANGLE]°',
-  'en': 'write Servo pin [PIN] [ANGLE] deg',
-  'fr': 'Mettre le servo[PIN]à[ANGLE] deg.',
-  'zh-tw': '伺服馬達腳位[PIN]轉動角度到[ANGLE]度',
-  'zh-cn': '伺服马达脚位[PIN]转动角度到[ANGLE]度',
-  'pl': 'Ustaw silnik servo na Pinie [PIN] na [ANGLE]°'
+
+exports.FormServo = {
+    'pt-br': 'Mover Servo Motor no[PIN]para[ANGLE]°',
+    'pt': 'Mover Servo Motor no[PIN]para[ANGLE]°',
+    'en': 'write Servo pin [PIN] [ANGLE] deg',
+    'fr': 'Mettre le servo[PIN]à[ANGLE] deg.',
+    'zh-tw': '伺服馬達腳位[PIN]轉動角度到[ANGLE]度',
+    'zh-cn': '伺服马达脚位[PIN]转动角度到[ANGLE]度',
+    'pl': 'Ustaw silnik servo na Pinie [PIN] na [ANGLE]°',
 };
-const FormAnalogRead = {
-  'pt-br': 'Ler Pino Analógico [PIN]',
-  'pt': 'Ler Pino Analógico [PIN]',
-  'en': 'read analog pin [PIN]',
-  'fr': 'Lecture analogique [PIN]',
-  'zh-tw': '讀取類比腳位[PIN]',
-  'zh-cn': '读取类比脚位[PIN]',
-  'pl': 'Odczytaj analogowy Pin [PIN]'
+
+exports.FormAnalogRead = {
+    'pt-br': 'Ler Pino Analógico [PIN]',
+    'pt': 'Ler Pino Analógico [PIN]',
+    'en': 'read analog pin [PIN]',
+    'fr': 'Lecture analogique [PIN]',
+    'zh-tw': '讀取類比腳位[PIN]',
+    'zh-cn': '读取类比脚位[PIN]',
+    'pl': 'Odczytaj analogowy Pin [PIN]',
 };
-const ContentPort = {
-  'en': 'connect to Linkit7697',
-  'zh-tw': '連線到Linkit7697'
+
+exports.ContentPort = {
+    'en': 'connect to Linkit7697',
+    'zh-tw': '連線到Linkit7697',
+    'zh-cn': '连接到Linkit7697',
 };
-const FormWs2812Write = {
-  'en': 'WS2812 pin [PIN] light #[NUM] red[RED] green[GREEN] blue[BLUE]',
-  'zh-tw': 'LED陣列，腳位[PIN]，亮第[NUM]顆，紅[RED] 綠[GREEN] 藍[BLUE]'
+
+exports.FormWs2812Write = {
+    'en': 'WS2812 pin [PIN] light #[NUM] red[RED] green[GREEN] blue[BLUE]',
+    'zh-tw': 'LED陣列，腳位[PIN]，亮第[NUM]顆，紅[RED] 綠[GREEN] 藍[BLUE]',
+    'zh-cn': 'LED灯带，引脚[PIN]，点亮第[NUM]颗，红[RED] 绿[GREEN] 蓝[BLUE]',
 };
-const FormLcdShow = {
-  'en': 'LCD show text [VALUE] at [ROW] row',
-  'zh-tw': 'LCD顯示文字[VALUE]在第[ROW]列'
+
+exports.FormLcdShow = {
+    'en': 'LCD show text [VALUE] at [ROW] row',
+    'zh-tw': 'LCD顯示文字[VALUE]在第[ROW]列',
+    'zh-cn': 'LCD显示文字[VALUE]在第[ROW]行',
 };
-const FormLcdClear = {
-  'en': 'clear LCD text',
-  'zh-tw': '清除LCD文字'
+
+exports.FormLcdClear = {
+    'en': 'clear LCD text',
+    'zh-tw': '清除LCD文字',
+    'zh-cn': '清除LCD文字',
 };
-const digitalWrite = {
-  'pt-br': 'Escrever Pino Digital[PIN]como[ON_OFF]',
-  'pt': 'Escrever Pino Digital[PIN]como[ON_OFF]',
-  'en': 'write digital pin [PIN] [ON_OFF]',
-  'fr': 'Mettre la pin numérique[PIN]à[ON_OFF]',
-  'zh-tw': '腳位[PIN]數位輸出[ON_OFF]',
-  'zh-cn': '脚位[PIN]数位输出[ON_OFF]',
-  'pl': 'Ustaw cyfrowy Pin [PIN] na [ON_OFF]'
+
+exports.digitalWrite = {
+    'pt-br': 'Escrever Pino Digital[PIN]como[ON_OFF]',
+    'pt': 'Escrever Pino Digital[PIN]como[ON_OFF]',
+    'en': 'write digital pin [PIN] [ON_OFF]',
+    'fr': 'Mettre la pin numérique[PIN]à[ON_OFF]',
+    'zh-tw': '腳位[PIN]數位輸出[ON_OFF]',
+    'zh-cn': '脚位[PIN]数位输出[ON_OFF]',
+    'pl': 'Ustaw cyfrowy Pin [PIN] na [ON_OFF]',
 };
-const FormDigitalRead = {
-  'pt-br': 'Ler Pino Digital [PIN]',
-  'pt': 'Ler Pino Digital [PIN]',
-  'en': 'read digital pin [PIN]',
-  'fr': 'Lecture numérique [PIN]',
-  'zh-tw': '讀取數位腳位[PIN]',
-  'zh-cn': '读取数位脚位[PIN]',
-  'pl': 'Odczytaj cyfrowy Pin [PIN]'
+
+exports.FormDigitalRead = {
+    'pt-br': 'Ler Pino Digital [PIN]',
+    'pt': 'Ler Pino Digital [PIN]',
+    'en': 'read digital pin [PIN]',
+    'fr': 'Lecture numérique [PIN]',
+    'zh-tw': '讀取數位腳位[PIN]',
+    'zh-cn': '读取数位脚位[PIN]',
+    'pl': 'Odczytaj cyfrowy Pin [PIN]',
 };
-const FormNtcRead = {
-  'en': 'NTC temperature volte[VOLTE] om[OM] tyep[TYPE] pin [PIN] ',
-  'zh-tw': 'NTC溫度電壓[VOLTE]電阻[OM]型態[TYPE] 在腳位 [PIN]'
+
+exports.FormNtcRead = {
+    'en': 'NTC temperature volte[VOLTE] om[OM] tyep[TYPE] pin [PIN] ',
+    'zh-tw': 'NTC溫度電壓[VOLTE]電阻[OM]型態[TYPE] 在腳位 [PIN]',
+    'zh-cn': 'NTC温度 电压[VOLTE]电阻[OM]类型[TYPE] 在引脚 [PIN]',
 };
 //dht11
-const FormDht11Read = {
-  'en': 'DHT11 pin [PIN] ,[TH] ',
-  'zh-tw': 'DHT11 在腳位 [PIN],[TH]的值'
+exports.FormDht11Read = {
+    'en': 'DHT11 pin [PIN] ,[TH] ',
+    'zh-tw': 'DHT11 在腳位 [PIN],[TH]的值',
+    'zh-cn': 'DHT11 在引脚 [PIN],[TH]的值',
 };
-const MENU_DHT_SENSORS = {
-  'en': ['temperature', 'humidity'],
-  'zh-tw': ['溫度', '溼度']
+
+exports.MENU_DHT_SENSORS = {
+    'en': ['temperature', 'humidity'],
+    'zh-tw': ['溫度', '溼度'],
+    'zh-cn': ['温度', '湿度'],
 };
-const FormSonarRead = {
-  'pt-br': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
-  'pt': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
-  'en': 'read HC-SR04 Echo [ECHO_PIN] Trig [TRIGGER_PIN] ',
-  'fr': 'Distance de lecture : Sonar Trig [TRIGGER_PIN] Echo [ECHO_PIN]',
-  'zh-tw': 'HCSR超音波感測器，Echo在腳位[ECHO_PIN]Trig在腳位[TRIGGER_PIN]',
-  'zh-cn': 'HCSR超音波感测器，Echo在脚位[ECHO_PIN]Trig在脚位[TRIGGER_PIN]',
-  'pl': 'Odczytaj odległość: Sonar Trig [TRIGGER_PIN]  Echo [ECHO_PIN]'
+
+exports.FormSonarRead = {
+    'pt-br': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
+    'pt': 'Ler Distância: Sonar em Trig[TRIGGER_PIN] Echo[ECHO_PIN]',
+    'en': 'read HC-SR04 Echo [ECHO_PIN] Trig [TRIGGER_PIN] ',
+    'fr': 'Distance de lecture : Sonar Trig [TRIGGER_PIN] Echo [ECHO_PIN]',
+    'zh-tw': 'HCSR超音波感測器，Echo在腳位[ECHO_PIN]Trig在腳位[TRIGGER_PIN]',
+    'zh-cn': 'HCSR超音波感测器，Echo在脚位[ECHO_PIN]Trig在脚位[TRIGGER_PIN]',
+    'pl': 'Odczytaj odległość: Sonar Trig [TRIGGER_PIN]  Echo [ECHO_PIN]',
 };
 
 // General Alert
-const FormWSClosed = {
-  'pt-br': "A Conexão do WebSocket está Fechada",
-  'pt': "A Conexão do WebSocket está Fechada",
-  'en': "Connection is closed.",
-  'fr': "La connexion WebSocket est fermée.",
-  'zh-tw': "網路連線中斷",
-  'zh-cn': "网絡连线中断",
-  'pl': "Połączenie WebSocket jest zamknięte."
+exports.FormWSClosed = {
+    'pt-br': "A Conexão do WebSocket está Fechada",
+    'pt': "A Conexão do WebSocket está Fechada",
+    'en': "Connection is closed.",
+    'fr': "La connexion WebSocket est fermée.",
+    'zh-tw': "網路連線中斷",
+    'zh-cn': "网絡连线中断",
+    'pl': "Połączenie WebSocket jest zamknięte.",
 };
-const ws2812_show = {
-  'en': "WS2812 show",
-  'zh-tw': "LED陣列顯示"
+
+exports.ws2812_show = {
+    'en': "WS2812 show",
+    'zh-tw': "LED陣列顯示",
+    'zh-cn': "LED灯带显示",
 };
-const FormConverNum = {
-  'en': "convert[VALUE]from ([F_BEGIN],[F_END]) to ([T_BEGIN],[T_END])",
-  'zh-tw': "轉換[VALUE]從([F_BEGIN],[F_END])到([T_BEGIN],[T_END])"
+
+exports.FormConverNum = {
+    'en': "convert[VALUE]from ([F_BEGIN],[F_END]) to ([T_BEGIN],[T_END])",
+    'zh-tw': "轉換[VALUE]從([F_BEGIN],[F_END])到([T_BEGIN],[T_END])",
+    'zh-cn': "将[VALUE]从([F_BEGIN],[F_END])映射到([T_BEGIN],[T_END])",
 };
 
 //shu need
-const FormWs2812SetPin = {
-  'en': "WS2812 pin [PIN] ",
-  'zh-tw': "設定LED陣列在腳位[PIN]"
+exports.FormWs2812SetPin = {
+    'en': "WS2812 pin [PIN] ",
+    'zh-tw': "設定LED陣列在腳位[PIN]",
+    'zh-cn': "设置LED灯带在引脚[PIN]",
 };
-const FormWs2812SetNum = {
-  'en': 'WS2812 light #[NUM] color [RGB] value [VALUE]',
-  'zh-tw': 'LED 陣列，亮第[NUM]顆，顏色:[RGB]，值:[VALUE]'
+
+exports.FormWs2812SetNum = {
+    'en': 'WS2812 light #[NUM] color [RGB] value [VALUE]',
+    'zh-tw': 'LED 陣列，亮第[NUM]顆，顏色:[RGB]，值:[VALUE]',
+    'zh-cn': 'LED 灯带，点亮第[NUM]颗，颜色:[RGB]，值:[VALUE]',
 };
 
 /*export const FormWs2812SetNum1 = {
     'en': 'WS2812 light #[NUM] color red:[colorR] green:[colorG] blue:[colorB]',
     'zh-tw': 'LED 陣列，亮第[NUM]顆，顏色:紅:[colorR]綠:[colorG]藍[colorB]',
+    'zh-cn': 'LED 灯带，点亮第[NUM]颗，颜色:红:[colorR]绿:[colorG]蓝[colorB]',
 };*/
 
-const FormWs2812Show = {
-  'en': "WS2812 show",
-  'zh-tw': "LED陣列顯示"
+exports.FormWs2812Show = {
+    'en': "WS2812 show",
+    'zh-tw': "LED陣列顯示",
+    'zh-cn': "LED灯带显示",
 };
-const FormRGB = {
-  'en': ['red', 'oringe', 'yellow', 'green', 'blue', 'cyan', 'purple', 'white'],
-  'zh-tw': ['紅', '橙', '黃', '綠', '藍', '青', '紫', '白']
+
+exports.FormRGB = {
+    'en': ['red','oringe', 'yellow','green', 'blue',  'cyan', 'purple', 'white'],
+    'zh-tw': ['紅','橙', '黃','綠', '藍',  '青', '紫', '白'],
+    'zh-cn': ['红','橙', '黄','绿', '蓝',  '青', '紫', '白'],
 };
-const FormDisconnect = {
-  'en': 'Linkit7697 dicconnected',
-  'zh-tw': 'Linkit7697已離線'
+
+exports.FormDisconnect = {
+    'en': 'Linkit7697 dicconnected',
+    'zh-tw': 'Linkit7697已離線',
+    'zh-cn': 'Linkit7697已断开连接',
+}
+
+exports.FormWs2812SetClear = {
+    'en': "clear WS2812",
+    'zh-tw': "清除LED設定",
+    'zh-cn': "清除LED设置",
 };
-const FormWs2812SetClear = {
-  'en': "clear WS2812",
-  'zh-tw': "清除LED設定"
+
+exports.FormPmsRead ={
+    'en': "read PMS5003 TX at pin:2 ",
+    'zh-tw': "讀取PMS5003 TX在腳位:2 ",
+    'zh-cn': "读取PMS5003 TX在引脚:2 ",
+
 };
-const FormPmsRead = {
-  'en': "read PMS5003 TX at pin:2 ",
-  'zh-tw': "讀取PMS5003 TX在腳位:2 "
+
+exports.FormPmsValue ={
+    'en': "PMS5003 [PMS] value",
+    'zh-tw': "PMS5003 [PMS]空氣品質",
+    'zh-cn': "PMS5003 [PMS]空气质量",
+
 };
-const FormPmsValue = {
-  'en': "PMS5003 [PMS] value",
-  'zh-tw': "PMS5003 [PMS]空氣品質"
+
+exports.pmsItems ={
+    'en': ['PM1', 'PM2.5', 'PM10','Temperature','Humidity'],
+    'zh-tw': ['PM1', 'PM2.5', 'PM10','溫度','濕度'],
+    'zh-cn': ['PM1', 'PM2.5', 'PM10','温度','湿度'],
+}
+
+exports.browser_not_support ={
+    'en': ['Browser not support web serial api!'],
+    'zh-tw': ['瀏覽器不支援web serial api'],
+    'zh-cn': ['浏览器不支持web serial api'],
 };
-const pmsItems = {
-  'en': ['PM1', 'PM2.5', 'PM10', 'Temperature', 'Humidity'],
-  'zh-tw': ['PM1', 'PM2.5', 'PM10', '溫度', '濕度']
-};
-const browser_not_support = {
-  'en': ['Browser not support web serial api!'],
-  'zh-tw': ['瀏覽器不支援web serial api']
-};
-const FormMax7219Set = {
-  'en': "Max7219 DIN:[DATA_PIN]CS:[CS_PIN]CLK: [CLK_PIN] ",
-  //devices[DEVICES]",
-  'zh-tw': "max7219設定  DIN 腳位[DATA_PIN] CS 腳位[CS_PIN] CLK 腳位[CLK_PIN]" //  片數[DEVICES]"
+
+exports.FormMax7219Set = {
+    'en': "Max7219 DIN:[DATA_PIN]CS:[CS_PIN]CLK: [CLK_PIN] ",//devices[DEVICES]",
+    'zh-tw': "max7219設定  DIN 腳位[DATA_PIN] CS 腳位[CS_PIN] CLK 腳位[CLK_PIN]",//  片數[DEVICES]"
+    'zh-cn': "max7219设置  DIN 引脚[DATA_PIN] CS 引脚[CS_PIN] CLK 引脚[CLK_PIN]",
 };
 
 /*export const FormMax7219Clear ={
     'en': "Clear led",
     'zh-tw':"清除 led",
+    'zh-cn':"清除 led",
 };*/
 
-const Form7219_show = {
-  'en': "Max7219 show HEX value:[TEXT]",
-  'zh-tw': "max7219顯示HEX值:[TEXT]"
+exports.Form7219_show ={
+    'en': "Max7219 show HEX value:[TEXT]",
+    'zh-tw': "max7219顯示HEX值:[TEXT]",
+    'zh-cn': "max7219显示HEX值:[TEXT]",
 };
-const Max7219_matrix = {
-  'en': "show value: [VALUE]",
-  'zh-tw': "顯示01值 [VALUE]"
+
+exports.Max7219_matrix ={
+    'en': "show value: [VALUE]",
+    'zh-tw':"顯示01值 [VALUE]",
+    'zh-cn':"显示01值 [VALUE]",
 };
-const FirmwareVersion = {
-  'en': "firmware version",
-  'zh-tw': "韌體版本"
+
+exports.FirmwareVersion ={
+    'en': "firmware version",
+    'zh-tw':"韌體版本",
+    'zh-cn':"固件版本",
 };
 
 /***/ },
@@ -463536,6 +463635,13 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.qrcodeblocks.description":"扫描二维码",
     "gui.extension.faceExpressionRecogintion.title":"人脸表情识别",
     "gui.extension.faceExpressionRecogintion.description":"使用摄像头捕捉人脸表情，识别开心、平静、生气等情绪",
+    "gui.extension.WebSerialArduino.description":"使用 Web Serial API 连接 Arduino 与 Google Chrome 浏览器",
+    "gui.extension.WebserialEsp32.description":"使用 Web Serial API 连接 NodeMCU ESP-32 与 Google Chrome 浏览器",
+    "gui.extension.WebserialEsp.description":"使用 Web Serial API 连接 NodeMCU ESP8266 与 Google Chrome 浏览器",
+    "gui.extension.WebSerialPcoboard.description":"使用 Web Serial API 连接 PicoBoard 与 Google Chrome 浏览器",
+    "gui.extension.WebSerialLinkit7697.description":"使用 Web Serial API 连接 LinkIt 7697 与 Google Chrome 浏览器",
+    "gui.extension.tm2scratchblocks.description":"图像与声音识别",
+    "gui.extension.tmpose2scratchblocks.description":"识别自己的姿势",
     "gui.extension.arduinoUno.title":"Arduino Uno 烧录",
     "gui.extension.arduinoUno.description":"用积木编程，转成 Arduino 代码并烧录到 Uno 独立运行",
     "gui.alerts.lostPeripheralConnection": "Scratch与{extensionName}的连接已断开。",

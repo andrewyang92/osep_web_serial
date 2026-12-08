@@ -59774,7 +59774,14 @@ export default {
     "gui.extension.qrcodeblocks.name":"二维码",
     "gui.extension.qrcodeblocks.description":"扫描二维码",
     "gui.extension.faceExpressionRecogintion.title":"人脸表情识别",
-    "gui.extension.faceExpressionRecogintion.description":"使用摄像头捕捉人脸表情，识别开心、平静、生气等情绪"
+    "gui.extension.faceExpressionRecogintion.description":"使用摄像头捕捉人脸表情，识别开心、平静、生气等情绪",
+    "gui.extension.WebSerialArduino.description":"使用 Web Serial API 连接 Arduino 与 Google Chrome 浏览器",
+    "gui.extension.WebserialEsp32.description":"使用 Web Serial API 连接 NodeMCU ESP-32 与 Google Chrome 浏览器",
+    "gui.extension.WebserialEsp.description":"使用 Web Serial API 连接 NodeMCU ESP8266 与 Google Chrome 浏览器",
+    "gui.extension.WebSerialPcoboard.description":"使用 Web Serial API 连接 PicoBoard 与 Google Chrome 浏览器",
+    "gui.extension.WebSerialLinkit7697.description":"使用 Web Serial API 连接 LinkIt 7697 与 Google Chrome 浏览器",
+    "gui.extension.tm2scratchblocks.description":"图像与声音识别",
+    "gui.extension.tmpose2scratchblocks.description":"识别自己的姿势"
   },
   "zh-tw": {
     "gui.alerts.lostPeripheralConnection": "Scratch 與 {extensionName} 的連線中斷。",
