@@ -205,6 +205,10 @@
             sbPromise = (window.scratchblocks ? Promise.resolve() : loadScript(VENDOR + 'scratchblocks.min.js'))
                 .then(function () {
                     return loadScript(VENDOR + 'scratchblocks-zh-tw.js');
+                })
+                .then(function () {
+                    // 擴充功能的積木表（顏色、形狀、選單）；載不到就退回一律畫綠色
+                    return window.OSEP_EXT_BLOCKS ? null : loadScript(VENDOR + '../ext-blocks.js').catch(function () {});
                 });
             sbPromise.catch(function () {
                 sbPromise = null; // 下次再試
@@ -214,18 +218,108 @@
     }
 
     /**
-     * scratchblocks 不認得的積木（OSEP 擴充功能的積木）預設畫成紅色「過時積木」，
-     * 改成擴充功能的綠色，學生才不會以為寫錯了
+     * scratchblocks 不認得的積木（OSEP 擴充功能的積木）預設畫成紅色「過時積木」。
+     * 對照 ext-blocks.js 的積木表：找到就換成原版的顏色、形狀，選單畫成下拉，漏寫的參數補預設值；
+     * 找不到就畫成擴充功能的綠色，學生才不會以為寫錯了
      */
-    function extColor(node) {
-        if (!node) return;
-        if (node.isScript) {
-            node.blocks.forEach(extColor);
-            return;
+    var extTable = null;
+    var SB = {};
+    function escRe(t) {
+        return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    function buildExtTable(sb) {
+        if (extTable) return extTable;
+        var d = sb.parse('say [a v]').scripts[0].blocks[0];
+        SB.Block = d.constructor;
+        SB.Label = d.children[0].constructor;
+        SB.Input = d.children[1].constructor;
+        extTable = (window.OSEP_EXT_BLOCKS || []).map(function (b) {
+            var lit = 0;
+            var re = b.p.map(function (part) {
+                if (typeof part === 'string') {
+                    var t = part.replace(/\s+/g, '');
+                    lit += t.length;
+                    return escRe(t);
+                }
+                return '(\u0001\\d+\u0002|[^\u0001\u0002]*?)';
+            }).join('');
+            return {b: b, re: new RegExp('^' + re + '$'), lit: lit};
+        }).sort(function (x, y) {
+            return y.lit - x.lit; // 文字多的先比，避免短的積木搶走
+        });
+        return extTable;
+    }
+    function matchExt(node) {
+        var kids = [];
+        var flat = node.children.map(function (c) {
+            if (c.isLabel) return String(c.value).replace(/\s+/g, '');
+            if (c.isIcon) return '';
+            kids.push(c);
+            return '\u0001' + (kids.length - 1) + '\u0002';
+        }).join('');
+        for (var i = 0; i < extTable.length; i++) {
+            var m = flat.match(extTable[i].re);
+            if (!m) continue;
+            // 參數格子裡塞的純文字比積木本身的字還多，多半是不相干的積木剛好對上（例如「[欄位] 為 [值]」）
+            var loose = m.slice(1).join('').replace(/\u0001\d+\u0002/g, '').length;
+            if (loose > extTable[i].lit) continue;
+            return {e: extTable[i].b, m: m, kids: kids};
         }
-        if (!node.isBlock) return;
-        if (node.info && node.info.categoryIsDefault && node.info.category === 'obsolete') node.info.category = 'extension';
-        (node.children || []).forEach(extColor);
+        return null;
+    }
+    function makeInput(kind, value) {
+        if (kind === 'boolean') return new SB.Input('boolean');
+        return new SB.Input(kind, value);
+    }
+    function extBlock(node) {
+        var hit = matchExt(node);
+        if (!hit) {
+            node.info.category = 'extension';
+            return node;
+        }
+        var g = 1;
+        var children = [];
+        hit.e.p.forEach(function (part) {
+            if (typeof part === 'string') {
+                children.push(new SB.Label(part));
+                return;
+            }
+            var got = hit.m[g++] || '';
+            var ph = got.match(/^\u0001(\d+)\u0002$/);
+            if (!ph) {
+                children.push(makeInput(part.k, got || part.v)); // 寫成純文字或漏寫：補成輸入框
+                return;
+            }
+            var c = hit.kids[+ph[1]];
+            // (臺北市) 這種寫法 scratchblocks 會當成變數；放在選單的位置、或就是預設值時，當成選項文字
+            var loneVar = c.isBlock && c.isReporter && c.info.categoryIsDefault &&
+                c.children.length === 1 && c.children[0].isLabel;
+            if (loneVar && (/dropdown/.test(part.k) || c.children[0].value === part.v)) {
+                children.push(makeInput(part.k, c.children[0].value));
+            } else if (c.isInput && !c.isInset) children.push(makeInput(part.k, c.value === '' ? part.v : c.value));
+            else children.push(fixBlocks(c)); // 放了報告積木、布林積木
+        });
+        var info = {};
+        for (var k in node.info) info[k] = node.info[k];
+        info.shape = hit.e.s;
+        info.color = hit.e.c;
+        info.category = '';
+        info.categoryIsDefault = false;
+        return new SB.Block(info, children, node.comment);
+    }
+    function fixBlocks(node) {
+        if (!node) return node;
+        if (node.isScript) {
+            node.blocks = node.blocks.map(fixBlocks);
+            return node;
+        }
+        if (!node.isBlock) return node;
+        node.children = (node.children || []).map(fixBlocks);
+        if (!node.info || !node.info.categoryIsDefault) return node;
+        if (node.info.category === 'obsolete') return extBlock(node);
+        // 沒有參數的擴充功能報告積木（所有偵測到的物件）scratchblocks 會當成變數，對得上積木表才換
+        if (node.info.category === 'variables' && matchExt(node)) return extBlock(node);
+        return node;
     }
 
     /** 把泡泡裡的程式碼區塊換成積木圖；畫不出來就保留文字 */
@@ -238,7 +332,8 @@
                 try {
                     var src = toScratchblocks(pre.textContent);
                     var doc = sb.parse(src, {languages: ['zh_tw', 'en']});
-                    doc.scripts.forEach(extColor);
+                    buildExtTable(sb);
+                    doc.scripts.forEach(fixBlocks);
                     var svg = sb.render(doc, {style: 'scratch3', scale: 0.65});
                     var box = el('div', 'obh-blocks');
                     box.appendChild(svg);
