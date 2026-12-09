@@ -14,6 +14,9 @@
 
     var RELAY_URL = window.OSEP_BLOCK_HELPER_URL ||
         'https://script.google.com/macros/s/AKfycbxHTco1o17HtznqxdrWHNAklM5XHgg7npVGt2pulLg3ALxY8jncVegbGQWZdgR_juh6Zw/exec';
+    // 積木圖用 scratchblocks（MIT，放在 vendor/），第一次需要時才載入
+    var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
+    var VENDOR = SELF_SRC ? SELF_SRC.replace(/[^/]*$/, '') + 'vendor/' : '';
     var MAX_CHARS = 200;
     var STORE_KEY = 'osepBlockHelper.v1';
     var EXAMPLES = ['怎麼讓角色跟著滑鼠走？', '重複無限次和重複直到有什麼不同？', '分身是什麼？', '怎麼讓角色說出我輸入的名字？'];
@@ -49,6 +52,8 @@
         '.obh-bot .obh-bubble.obh-err{background:#fff4e5;border-color:#ffcf99}',
         '.obh-bubble pre{background:#f3eefc;border-left:4px solid #855cd6;border-radius:6px;padding:7px 9px;margin:6px 0;',
         'white-space:pre-wrap;font-family:inherit;font-size:13px;color:#3d3d5c}',
+        '.obh-blocks{margin:6px 0;padding:8px;background:#f9f9fb;border:1px solid #e3e8f2;border-radius:8px;overflow-x:auto}',
+        '.obh-blocks svg{display:block;max-width:none}',
         '.obh-bubble code{background:#f0f0f5;border-radius:4px;padding:0 3px;font-family:inherit}',
         '.obh-bubble .obh-h{font-weight:bold;margin:6px 0 2px;color:#855cd6}',
         '.obh-bubble .obh-li{padding-left:1.1em;text-indent:-1.1em}',
@@ -112,7 +117,8 @@
         var out = '';
         for (var i = 0; i < parts.length; i++) {
             if (i % 2 === 1) {
-                out += '<pre>' + esc(parts[i].replace(/\n+$/, '')) + '</pre>';
+                // 先放文字，renderBlocks() 再換成積木圖（載入失敗就留著文字）
+                out += '<pre class="obh-code">' + esc(parts[i].replace(/\n+$/, '')) + '</pre>';
                 continue;
             }
             var lines = parts[i].split('\n');
@@ -139,6 +145,89 @@
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    }
+
+    // ---------- 積木圖 ----------
+    /**
+     * 把縮排寫法（知識庫範例、回答裡的程式碼區塊）轉成 scratchblocks 語法：
+     * 下一行縮排較深 → 這行是 C 形積木的開頭；縮排退回時補「end」；和「如果」同層的「否則」不結束。
+     */
+    function toScratchblocks(code) {
+        var lines = [];
+        String(code).split('\n').forEach(function (raw) {
+            var line = raw.replace(/\t/g, '    ').replace(/\s+$/, '');
+            var m = line.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/); // 模型偶爾加項目符號
+            if (m) line = m[1] + m[2];
+            if (!line.trim()) return;
+            var text = line.trim()
+                .replace(/^當\s*(綠旗|@greenFlag|🚩)\s*被點擊時?$/, '當 @greenFlag 被點擊')
+                .replace(/^右轉\s*[↻⟳]?\s*/, '右轉 @turnRight ')
+                .replace(/^左轉\s*[↺⟲]?\s*/, '左轉 @turnLeft ');
+            lines.push({d: line.match(/^\s*/)[0].length, t: text});
+        });
+        var out = [];
+        var stack = [];
+        for (var i = 0; i < lines.length; i++) {
+            var cur = lines[i];
+            var isElse = /^否則$/.test(cur.t);
+            while (stack.length && stack[stack.length - 1] >= cur.d) {
+                if (isElse && stack[stack.length - 1] === cur.d) break;
+                stack.pop();
+                out.push('end');
+            }
+            out.push(cur.t);
+            var next = lines[i + 1];
+            if (!isElse && next && next.d > cur.d) stack.push(cur.d);
+        }
+        while (stack.length) {
+            stack.pop();
+            out.push('end');
+        }
+        return out.join('\n');
+    }
+
+    var sbPromise = null;
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+    function loadScratchblocks() {
+        if (!sbPromise) {
+            sbPromise = (window.scratchblocks ? Promise.resolve() : loadScript(VENDOR + 'scratchblocks.min.js'))
+                .then(function () {
+                    return loadScript(VENDOR + 'scratchblocks-zh-tw.js');
+                });
+            sbPromise.catch(function () {
+                sbPromise = null; // 下次再試
+            });
+        }
+        return sbPromise;
+    }
+
+    /** 把泡泡裡的程式碼區塊換成積木圖；畫不出來就保留文字 */
+    function renderBlocks(container) {
+        var pres = container.querySelectorAll('pre.obh-code');
+        if (!pres.length || !VENDOR) return;
+        loadScratchblocks().then(function () {
+            var sb = window.scratchblocks;
+            Array.prototype.forEach.call(pres, function (pre) {
+                try {
+                    var src = toScratchblocks(pre.textContent);
+                    var doc = sb.parse(src, {languages: ['zh_tw', 'en']});
+                    var svg = sb.render(doc, {style: 'scratch3', scale: 0.65});
+                    var box = el('div', 'obh-blocks');
+                    box.appendChild(svg);
+                    box.title = pre.textContent; // 滑鼠移上去看得到原文
+                    pre.parentNode.replaceChild(box, pre);
+                } catch (e) { /* 保留文字 */ }
+            });
+            scroll();
+        }, function () { /* 載入失敗，保留文字 */ });
     }
 
     // ---------- 畫面 ----------
@@ -434,6 +523,7 @@
             return;
         }
         var b = addBot(renderMarkdown(res.answer), true);
+        renderBlocks(b);
         if (res.sources && res.sources.length) {
             var src = el('div', 'obh-src', '出處：');
             res.sources.forEach(function (s) {

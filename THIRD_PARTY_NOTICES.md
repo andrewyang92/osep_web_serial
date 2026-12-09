@@ -15,6 +15,7 @@
 | OpenCC 字典（TSCharacters、TWVariantsRev） | `textSentiment/t2s.js`：繁體轉簡體對照表，由 opencc-js 1.4.2 產生 | Apache License 2.0 | https://github.com/BYVoid/OpenCC |
 | YOLOX-Nano、YOLOX-Tiny ONNX 模型（Megvii，release 0.1.1rc0，未修改） | `yoloDetection`：`static/osep/yolox/`（同資料夾附 LICENSE 與 NOTICE.txt） | Apache License 2.0 | https://github.com/Megvii-BaseDetection/YOLOX |
 | AVR-LibC（含數學函式庫 libm）、libgcc | `arduinoUno/fw-hex.js`：直譯韌體 `firmware/osep_uno_fw.c` 用 avr-gcc 7.3.0（Arduino 的 `7.3.0-atmel3.6.1-arduino7` 工具鏈）編譯時連結進去，以編譯後的 Intel HEX 形式散布，也會燒進學生的 Arduino Uno | AVR-LibC：Modified BSD License（條文見 `source/scratch-vm/src/extensions/scratch3_arduinoUno/firmware/LICENSE-avr-libc.txt`）；libgcc：GPL v3 加 GCC Runtime Library Exception（編譯產物不受 GPL 限制） | https://github.com/avrdudes/avr-libc<br>https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html |
+| scratchblocks 3.6.4（`build/scratchblocks.min.js` 與 `locales/zh-tw.json`，未修改） | 積木小幫手（`static/osep/block-helper/`）：把回答裡的積木程式畫成積木圖；放在 `static/osep/block-helper/vendor/`，同資料夾附 `scratchblocks-LICENSE.txt` | MIT License | https://github.com/scratchblocks/scratchblocks |
 
 ## 執行時從網路載入（不包含在本 repo 內）
 
