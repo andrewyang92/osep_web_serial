@@ -19,7 +19,7 @@
     var VENDOR = SELF_SRC ? SELF_SRC.replace(/[^/]*$/, '') + 'vendor/' : '';
     var MAX_CHARS = 200;
     var STORE_KEY = 'osepBlockHelper.v1';
-    var EXAMPLES = ['怎麼讓角色跟著滑鼠走？', '重複無限次和重複直到有什麼不同？', '分身是什麼？', '怎麼讓角色說出我輸入的名字？'];
+    var EXAMPLES = ['怎麼讓角色跟著滑鼠走？', '重複無限次和重複直到有什麼不同？', '分身是什麼？', 'Arduino 怎麼讓 LED 閃爍？'];
 
     var CSS = [
         '.obh-root,.obh-root *{box-sizing:border-box;font-family:"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Microsoft JhengHei",sans-serif}',
@@ -160,13 +160,16 @@
             if (m) line = m[1] + m[2];
             if (!line.trim()) return;
             var text = line.trim()
-                .replace(/^當\s*(綠旗|@greenFlag|🚩)\s*被點擊時?$/, '當 @greenFlag 被點擊')
+                .replace(/^當\s*(綠旗|@greenFlag|🚩|🏁)\s*被點擊時?$/, '當 @greenFlag 被點擊')
                 .replace(/^右轉\s*[↻⟳]?\s*/, '右轉 @turnRight ')
                 .replace(/^左轉\s*[↺⟲]?\s*/, '左轉 @turnLeft ');
             lines.push({d: line.match(/^\s*/)[0].length, t: text});
         });
         var out = [];
         var stack = [];
+        var minD = lines.reduce(function (m, l) {
+            return Math.min(m, l.d);
+        }, Infinity);
         for (var i = 0; i < lines.length; i++) {
             var cur = lines[i];
             var isElse = /^否則$/.test(cur.t);
@@ -175,7 +178,8 @@
                 stack.pop();
                 out.push('end');
             }
-            out.push(cur.t);
+            // 最外層「當…」開頭的是帽子積木；擴充功能的帽子積木（當 Arduino 開機）scratchblocks 不認得，要標出形狀
+            out.push(cur.d === minD && /^當/.test(cur.t) && !/::/.test(cur.t) ? cur.t + ' :: hat' : cur.t);
             var next = lines[i + 1];
             if (!isElse && next && next.d > cur.d) stack.push(cur.d);
         }
@@ -209,6 +213,21 @@
         return sbPromise;
     }
 
+    /**
+     * scratchblocks 不認得的積木（OSEP 擴充功能的積木）預設畫成紅色「過時積木」，
+     * 改成擴充功能的綠色，學生才不會以為寫錯了
+     */
+    function extColor(node) {
+        if (!node) return;
+        if (node.isScript) {
+            node.blocks.forEach(extColor);
+            return;
+        }
+        if (!node.isBlock) return;
+        if (node.info && node.info.categoryIsDefault && node.info.category === 'obsolete') node.info.category = 'extension';
+        (node.children || []).forEach(extColor);
+    }
+
     /** 把泡泡裡的程式碼區塊換成積木圖；畫不出來就保留文字 */
     function renderBlocks(container) {
         var pres = container.querySelectorAll('pre.obh-code');
@@ -219,6 +238,7 @@
                 try {
                     var src = toScratchblocks(pre.textContent);
                     var doc = sb.parse(src, {languages: ['zh_tw', 'en']});
+                    doc.scripts.forEach(extColor);
                     var svg = sb.render(doc, {style: 'scratch3', scale: 0.65});
                     var box = el('div', 'obh-blocks');
                     box.appendChild(svg);
@@ -271,7 +291,8 @@
         row.appendChild(input);
         row.appendChild(sendBtn);
         var note = el('div', 'obh-note');
-        note.appendChild(el('span', '', '資料改寫自 <a href="https://en.scratch-wiki.info/" target="_blank" rel="noopener">Scratch Wiki</a>（CC BY-SA 4.0）・' +
+        note.appendChild(el('span', '', '資料：<a href="https://en.scratch-wiki.info/" target="_blank" rel="noopener">Scratch Wiki</a>（CC BY-SA 4.0）、' +
+            '<a href="https://andrewyang92.github.io/osep_web_serial/plugin-docs/" target="_blank" rel="noopener">擴充功能說明</a>・' +
             '<a href="https://andrewyang92.github.io/osep_web_serial/plugin-docs/privacy.html" target="_blank" rel="noopener">隱私權</a>'));
         counter = el('span', '', '0/' + MAX_CHARS);
         note.appendChild(counter);
@@ -425,7 +446,7 @@
 
     // ---------- 對話 ----------
     function welcome() {
-        var b = addBot('嗨！我是<strong>積木小幫手</strong>，可以問我 Scratch 3 原版積木怎麼用，例如：', true);
+        var b = addBot('嗨！我是<strong>積木小幫手</strong>，可以問我 Scratch 3 積木和 OSEP 擴充功能（Arduino、物件辨識…）怎麼用，例如：', true);
         var chips = el('div', 'obh-chips');
         EXAMPLES.forEach(function (q) {
             var c = el('button', 'obh-chip', esc(q));
