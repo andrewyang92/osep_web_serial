@@ -301,8 +301,9 @@ class Scratch3ArduinoUno {
                 pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
                 // 數位腳位：2～13、A0～A5（= 14～19）；可以放變數
                 pins: {acceptReporters: true, items: DIGITAL_PINS},
-                // 伺服馬達、燈條、DHT11 的腳位要固定（程式一開始就要知道），所以不能放變數
-                fixedPins: {acceptReporters: false, items: DIGITAL_PINS},
+                // 伺服馬達、燈條、DHT11 的腳位要固定（程式一開始就要知道）；外形和其他腳位一樣是橢圓，
+                // 放變數時產生程式會顯示錯誤（errServoPin、errNeoPin、errDhtPin）
+                fixedPins: {acceptReporters: true, items: DIGITAL_PINS},
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
                 rgbTypes: {acceptReporters: false, items: [
                     {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},

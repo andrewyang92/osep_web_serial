@@ -648,6 +648,7 @@ OSEP.addPlugin({
                 "A4",
                 "A5"
               ],
+              "acceptReporters": true,
               "desc": "伺服馬達訊號線（通常是橘色或黃色）接的腳位，從選單選（不能放變數）。"
             },
             "ANGLE": {
@@ -1228,6 +1229,7 @@ OSEP.addPlugin({
                 "A4",
                 "A5"
               ],
+              "acceptReporters": true,
               "desc": "燈條 DIN 接的腳位，從選單選（不能放變數）。"
             },
             "COUNT": {
@@ -1393,6 +1395,7 @@ OSEP.addPlugin({
                 "A4",
                 "A5"
               ],
+              "acceptReporters": true,
               "desc": "DHT11 的 S（DATA）接的腳位，從選單選（不能放變數）。"
             }
           },
@@ -1469,6 +1472,7 @@ OSEP.addPlugin({
                 "A4",
                 "A5"
               ],
+              "acceptReporters": true,
               "desc": "DHT11 的 S（DATA）接的腳位，從選單選（不能放變數）。"
             }
           },

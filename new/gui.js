@@ -87844,8 +87844,9 @@ class Scratch3ArduinoUno {
                 pwmPins: {acceptReporters: true, items: ['3', '5', '6', '9', '10', '11']},
                 // 數位腳位：2～13、A0～A5（= 14～19）；可以放變數
                 pins: {acceptReporters: true, items: DIGITAL_PINS},
-                // 伺服馬達、燈條、DHT11 的腳位要固定（程式一開始就要知道），所以不能放變數
-                fixedPins: {acceptReporters: false, items: DIGITAL_PINS},
+                // 伺服馬達、燈條、DHT11 的腳位要固定（程式一開始就要知道）；外形和其他腳位一樣是橢圓，
+                // 放變數時產生程式會顯示錯誤（errServoPin、errNeoPin、errDhtPin）
+                fixedPins: {acceptReporters: true, items: DIGITAL_PINS},
                 analogPins: {acceptReporters: true, items: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5']},
                 rgbTypes: {acceptReporters: false, items: [
                     {text: t('anode'), value: 'anode'}, {text: t('cathode'), value: 'cathode'}]},
@@ -90704,17 +90705,17 @@ module.exports = {
     errText: t('Only numbers can go here (got "{info}").', '這裡只能放數字（目前是「{info}」）',
         '这里只能放数字（目前是「{info}」）'),
     errVar: t('Variable problem.', '變數有問題', '变量有问题'),
-    errServoPin: t('Type the servo pin as a number.', '伺服馬達的腳位要直接填數字', '舵机的引脚要直接填数字'),
+    errServoPin: t('Pick the servo pin from the menu (no variables).', '伺服馬達的腳位要從選單選，不能放變數', '舵机的引脚要从菜单选，不能放变量'),
     errPin: t('Pin {info} cannot be used (Uno: 2~13, A0~A5 are 14~19).', '腳位 {info} 不能用（Uno 是 2～13，A0～A5 是 14～19）',
         '引脚 {info} 不能用（Uno 是 2～13，A0～A5 是 14～19）'),
-    errNeoPin: t('Type the strip pin and LED count as numbers.', '燈條的腳位和顆數要直接填數字',
-        '灯条的引脚和颗数要直接填数字'),
+    errNeoPin: t('Pick the strip pin from the menu and type the LED count as a number (no variables).',
+        '燈條的腳位要從選單選、顆數要直接填數字，不能放變數', '灯条的引脚要从菜单选、颗数要直接填数字，不能放变量'),
     errNeoCount: t('A strip can have 1 to {info} LEDs.', '燈條要 1～{info} 顆', '灯条要 1～{info} 颗'),
     errNeoMulti: t('Only one LED strip is supported (same pin and count).', '只能設定一條燈條（腳位和顆數要一樣）',
         '只能设定一条灯条（引脚和颗数要一样）'),
     errNeoNoSetup: t('Add the "WS2812 strip on pin … with … LEDs" block first.',
         '請先放「WS2812 燈條 腳位 … 共 … 顆」積木設定燈條', '请先放「WS2812 灯条 引脚 … 共 … 颗」积木设定灯条'),
-    errDhtPin: t('Type the DHT11 pin as a number.', 'DHT11 的腳位要直接填數字', 'DHT11 的引脚要直接填数字'),
+    errDhtPin: t('Pick the DHT11 pin from the menu (no variables).', 'DHT11 的腳位要從選單選，不能放變數', 'DHT11 的引脚要从菜单选，不能放变量'),
     errLcdText: t('The LCD can only show English letters, numbers and symbols ("{info}").',
         'LCD 只能顯示英文、數字和符號（「{info}」）', 'LCD 只能显示英文、数字和符号（「{info}」）'),
     errLcdMulti: t('Only one LCD address is allowed.', '只能用一個 LCD 位址', '只能用一个 LCD 地址'),
