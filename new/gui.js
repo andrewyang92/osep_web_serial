@@ -71703,7 +71703,8 @@ const builtinExtensions = {
   qrScanner: () => __webpack_require__(/*! ../extensions/scratch3_qrScanner */ "./node_modules/scratch-vm/src/extensions/scratch3_qrScanner/index.js"),
   speechToText: () => __webpack_require__(/*! ../extensions/scratch3_speechToText */ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/index.js"),
   textToSpeech: () => __webpack_require__(/*! ../extensions/scratch3_textToSpeech */ "./node_modules/scratch-vm/src/extensions/scratch3_textToSpeech/index.js"),
-  arduinoUno: () => __webpack_require__(/*! ../extensions/scratch3_arduinoUno */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/index.js")
+  arduinoUno: () => __webpack_require__(/*! ../extensions/scratch3_arduinoUno */ "./node_modules/scratch-vm/src/extensions/scratch3_arduinoUno/index.js"),
+  textBayes: () => __webpack_require__(/*! ../extensions/scratch3_textBayes */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/index.js")
 };
 builtinExtensions['qrcode'] = () => __webpack_require__(/*! ../extensions/scratch3_qrcode */ "./node_modules/scratch-vm/src/extensions/scratch3_qrcode/index.js");
 builtinExtensions['tmpose2scratch'] = () => __webpack_require__(/*! ../extensions/scratch3_tmpose2scratch */ "./node_modules/scratch-vm/src/extensions/scratch3_tmpose2scratch/index.js");
@@ -90742,6 +90743,1337 @@ module.exports = {
         '连接时 Arduino 程序会重新开始（速度 9600）'),
     mConnected: t('connected', '已連線', '已连接'),
     mClosed: t('not connected', '未連線', '未连接')
+};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/index.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 文字分類（單純貝氏）擴充功能（textBayes）
+ *
+ * 文字的監督式學習：給已經標好類別的句子（訓練資料），學會把新句子分到最可能的類別。
+ * 類別可以有很多個（例：開心／難過／生氣、詐騙／正常）。
+ * - 特徵：自動切詞（中文切成單字或兩字一組、英文以單字為單位），也可以另外加關鍵字特徵
+ * - 模型：多項式單純貝氏、拉普拉斯平滑（bayes-core.js，純計算，可在 Node 測）
+ * - 模型表：bayes-view.js 產生 HTML，用 window.open 在新視窗顯示；被擋住時改在本頁浮動視窗顯示
+ * - 訓練資料或設定改變時模型自動重新訓練（「訓練模型」積木只是明確地訓練一次並更新狀態）
+ * 由關鍵字風險偵測（keywordRisk）的單純貝氏計算方式延伸而來。
+ *
+ * 重要：不可使用 async/await（專案 babel 會產生需要 regeneratorRuntime 的程式，GUI 沒有載入它）。
+ * 本擴充功能全部是同步運算，不連網路。
+ */
+const ArgumentType = __webpack_require__(/*! ../../extension-support/argument-type */ "./node_modules/scratch-vm/src/extension-support/argument-type.js");
+const BlockType = __webpack_require__(/*! ../../extension-support/block-type */ "./node_modules/scratch-vm/src/extension-support/block-type.js");
+const formatMessage = __webpack_require__(/*! format-message */ "./node_modules/format-message/index.js");
+const msg = __webpack_require__(/*! ./translation */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/translation.js");
+const core = __webpack_require__(/*! ./bayes-core */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/bayes-core.js");
+const view = __webpack_require__(/*! ./bayes-view */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/bayes-view.js");
+const samples = __webpack_require__(/*! ./samples */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/samples.js");
+
+// 原創圖示：藍底、兩個對話框分到兩個盒子
+const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">' +
+    '<circle cx="20" cy="20" r="19" fill="#2F66B3"/>' +
+    '<path d="M8 8 h15 a2.5 2.5 0 0 1 2.5 2.5 v6 a2.5 2.5 0 0 1 -2.5 2.5 h-9 l-4 3.5 v-3.5 h-2 ' +
+    'a2.5 2.5 0 0 1 -2.5 -2.5 v-6 a2.5 2.5 0 0 1 2.5 -2.5 z" fill="#FFFFFF"/>' +
+    '<rect x="9.5" y="11.5" width="11" height="2" rx="1" fill="#9CC3F5"/>' +
+    '<rect x="9.5" y="15" width="7" height="2" rx="1" fill="#9CC3F5"/>' +
+    '<rect x="7" y="25" width="11" height="8" rx="2" fill="#FFBD00"/>' +
+    '<rect x="22" y="25" width="11" height="8" rx="2" fill="#5CD18B"/>' +
+    '<path d="M20 20 l-6.5 4.5 M20 20 l7.5 4.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>' +
+    '</svg>';
+const menuIconURI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+const blockIconURI = menuIconURI;
+
+const WINDOW_NAME = 'osepTextBayes';
+const OVERLAY_ID = 'osep-text-bayes-overlay';
+
+let theLocale = 'en';
+
+class Scratch3TextBayes {
+    /**
+     * @param {Runtime} runtime
+     * @param {object} [deps] 測試用：{win: 取代 window, doc: 取代 document}
+     */
+    constructor (runtime, deps = {}) {
+        this.runtime = runtime;
+        this._deps = deps;
+        theLocale = this._setLocale();
+        this._data = [];
+        this._split = core.DEFAULT_SPLIT;
+        this._auto = true;
+        this._keywords = []; // [{name, keywords: []}]
+        this._model = null; // 快取；null = 要重新訓練
+        this._cv = null; // 交叉驗證快取
+        this._last = null; // 最後分類的句子
+        this._win = null;
+        this._status = {key: 'st_ready'};
+    }
+
+    _setLocale () {
+        const locale = formatMessage.setup().locale;
+        return (locale === 'zh-tw' || locale === 'zh-cn') ? locale : 'en';
+    }
+
+    _t (key) {
+        const m = msg[key];
+        return m ? (m[theLocale] || m.en) : key;
+    }
+
+    _fmt (key, params) {
+        let s = this._t(key);
+        Object.keys(params || {}).forEach(k => {
+            s = s.split(`{${k}}`).join(params[k]);
+        });
+        return s;
+    }
+
+    _setStatus (key, params) {
+        this._status = {key, params: params || {}};
+    }
+
+    _window () {
+        return this._deps.win || (typeof window === 'undefined' ? null : window);
+    }
+
+    _document () {
+        return this._deps.doc || (typeof document === 'undefined' ? null : document);
+    }
+
+    _refreshToolbox () {
+        if (this.runtime && typeof this.runtime.requestToolboxExtensionsUpdate === 'function') {
+            this.runtime.requestToolboxExtensionsUpdate();
+        }
+    }
+
+    getInfo () {
+        theLocale = this._setLocale();
+        const s = k => this._t(k);
+        const text = {type: ArgumentType.STRING, defaultValue: s('defText')};
+        const label = {type: ArgumentType.STRING, menu: 'labels', defaultValue: this._firstLabel()};
+        const data = [
+            {
+                opcode: 'loadSample', blockType: BlockType.COMMAND, text: s('loadSample'),
+                arguments: {SAMPLE: {type: ArgumentType.STRING, menu: 'samples', defaultValue: 'mood'}}
+            },
+            {opcode: 'clearData', blockType: BlockType.COMMAND, text: s('clearData')},
+            {
+                opcode: 'addExample', blockType: BlockType.COMMAND, text: s('addExample'),
+                arguments: {TEXT: text, LABEL: label}
+            },
+            {
+                opcode: 'loadFromSheet', blockType: BlockType.COMMAND, text: s('loadFromSheet'),
+                arguments: {
+                    DATA: {type: ArgumentType.STRING, defaultValue: ' '},
+                    TEXTCOL: {type: ArgumentType.STRING, defaultValue: s('colText')},
+                    LABELCOL: {type: ArgumentType.STRING, defaultValue: s('colLabel')}
+                }
+            },
+            {opcode: 'dataCount', blockType: BlockType.REPORTER, text: s('dataCount')},
+            {
+                opcode: 'dataProp', blockType: BlockType.REPORTER, text: s('dataProp'),
+                arguments: {
+                    N: {type: ArgumentType.NUMBER, defaultValue: 1},
+                    PROP: {type: ArgumentType.STRING, menu: 'dataProps', defaultValue: 'text'}
+                }
+            },
+            {opcode: 'labelList', blockType: BlockType.REPORTER, text: s('labelList')},
+            {opcode: 'labelCount', blockType: BlockType.REPORTER, text: s('labelCount'), arguments: {LABEL: label}}
+        ];
+        const features = [
+            {
+                opcode: 'setSplit', blockType: BlockType.COMMAND, text: s('setSplit'),
+                arguments: {SPLIT: {type: ArgumentType.STRING, menu: 'splits', defaultValue: core.DEFAULT_SPLIT}}
+            },
+            {
+                opcode: 'setAuto', blockType: BlockType.COMMAND, text: s('setAuto'),
+                arguments: {ONOFF: {type: ArgumentType.STRING, menu: 'onoff', defaultValue: 'on'}}
+            },
+            {
+                opcode: 'addKeyword', blockType: BlockType.COMMAND, text: s('addKeyword'),
+                arguments: {
+                    NAME: {type: ArgumentType.STRING, defaultValue: s('defName')},
+                    KEYWORDS: {type: ArgumentType.STRING, defaultValue: s('defKeywords')}
+                }
+            },
+            {opcode: 'clearKeywords', blockType: BlockType.COMMAND, text: s('clearKeywords')},
+            {opcode: 'wordsOf', blockType: BlockType.REPORTER, text: s('wordsOf'), arguments: {TEXT: text}}
+        ];
+        const classify = [
+            {opcode: 'train', blockType: BlockType.COMMAND, text: s('train')},
+            {opcode: 'classify', blockType: BlockType.REPORTER, text: s('classify'), arguments: {TEXT: text}},
+            {
+                opcode: 'probability', blockType: BlockType.REPORTER, text: s('probability'),
+                arguments: {TEXT: text, LABEL: label}
+            },
+            {opcode: 'confidence', blockType: BlockType.REPORTER, text: s('confidence'), arguments: {TEXT: text}},
+            {
+                opcode: 'isLabel', blockType: BlockType.BOOLEAN, text: s('isLabel'),
+                arguments: {TEXT: text, LABEL: label}
+            },
+            {opcode: 'reasons', blockType: BlockType.REPORTER, text: s('reasons'), arguments: {TEXT: text}},
+            {
+                opcode: 'topWords', blockType: BlockType.REPORTER, text: s('topWords'),
+                arguments: {LABEL: label, N: {type: ArgumentType.NUMBER, defaultValue: 5}}
+            },
+            {opcode: 'accuracy', blockType: BlockType.REPORTER, text: s('accuracy')}
+        ];
+        const show = [
+            {opcode: 'showTable', blockType: BlockType.COMMAND, text: s('showTable')},
+            {opcode: 'closeTable', blockType: BlockType.COMMAND, text: s('closeTable')},
+            {opcode: 'getStatus', blockType: BlockType.REPORTER, text: s('status')}
+        ];
+        return {
+            id: 'textBayes',
+            name: s('title'),
+            color1: '#3A7BD5',
+            color2: '#2F66B3',
+            color3: '#244F8C',
+            menuIconURI,
+            blockIconURI,
+            blocks: data.concat(['---'], features, ['---'], classify, ['---'], show),
+            menus: {
+                samples: {
+                    acceptReporters: false,
+                    items: samples.SAMPLES.map(v => ({text: s(`sample_${v}`), value: v}))
+                },
+                labels: {acceptReporters: true, items: 'labelMenu'},
+                dataProps: {
+                    acceptReporters: true,
+                    items: [{text: s('prop_text'), value: 'text'}, {text: s('prop_label'), value: 'label'}]
+                },
+                splits: {
+                    acceptReporters: false,
+                    items: core.SPLITS.map(v => ({text: s(`split_${v}`), value: v}))
+                },
+                onoff: {
+                    acceptReporters: false,
+                    items: [{text: s('on'), value: 'on'}, {text: s('off'), value: 'off'}]
+                }
+            }
+        };
+    }
+
+    /* ---------- 選單 ---------- */
+
+    _labels () {
+        return core.labelsOf(this._data);
+    }
+
+    _firstLabel () {
+        const l = this._labels();
+        return l.length ? l[0] : core.parseKeywords(this._t('defLabels'))[0];
+    }
+
+    labelMenu () {
+        const l = this._labels();
+        return l.length ? l : core.parseKeywords(this._t('defLabels'));
+    }
+
+    /* ---------- 內部 ---------- */
+
+    _opt () {
+        return {split: this._split, auto: this._auto, keywords: this._keywords};
+    }
+
+    /** 訓練資料或設定改變：模型要重新訓練 */
+    _changed () {
+        this._model = null;
+        this._cv = null;
+        this._last = null;
+        this._render();
+    }
+
+    _getModel () {
+        if (!this._model) this._model = core.train(this._data, this._opt());
+        return this._model;
+    }
+
+    _getCv () {
+        if (!this._cv) this._cv = core.crossValidate(this._data, this._opt());
+        return this._cv;
+    }
+
+    /** 分類一句話；記成最後分類的句子並更新狀態。沒有訓練資料時回傳 null */
+    _classify (text) {
+        const t = String(text === undefined || text === null ? '' : text);
+        const model = this._getModel();
+        if (!model.n) {
+            this._setStatus('st_noData');
+            return null;
+        }
+        const r = core.classify(model, t, this._opt());
+        const same = this._last && this._last.text === t;
+        this._last = {text: t, result: r};
+        const p = core.round4(r.prob);
+        if (model.labels.length < 2) this._setStatus('st_oneLabel', {label: model.labels[0]});
+        else if (!r.tokens.length) this._setStatus('st_noWords', {label: r.label, p});
+        else this._setStatus('st_classified', {label: r.label, p});
+        if (!same) this._render();
+        return r;
+    }
+
+    _findLabel (label) {
+        const l = String(label === undefined || label === null ? '' : label).trim();
+        return this._labels().filter(x => core.sameLabel(x, l))[0];
+    }
+
+    /* ---------- 訓練資料 ---------- */
+
+    loadSample (args) {
+        const name = samples.SAMPLES.indexOf(String(args.SAMPLE)) >= 0 ? String(args.SAMPLE) : 'mood';
+        const s = samples.get(name, theLocale);
+        this._data = s.data;
+        this._changed();
+        this._setStatus('st_sample', {n: s.data.length, k: s.labels.length});
+        this._refreshToolbox();
+    }
+
+    clearData () {
+        this._data = [];
+        this._changed();
+        this._setStatus('st_noData');
+        this._refreshToolbox();
+    }
+
+    addExample (args) {
+        const text = String(args.TEXT === undefined ? '' : args.TEXT);
+        const label = String(args.LABEL === undefined ? '' : args.LABEL).trim();
+        if (!text.trim() || !label) return;
+        const isNew = !this._findLabel(label);
+        this._data.push({text, label});
+        this._changed();
+        if (isNew) this._refreshToolbox();
+    }
+
+    loadFromSheet (args) {
+        const r = core.parseSheetData(args.DATA === undefined ? '' : args.DATA, args.TEXTCOL || '', args.LABELCOL || '');
+        if (r.error === 'noColumn') {
+            this._setStatus('st_noColumn', {name: r.name, cols: r.columns.join('、')});
+            return;
+        }
+        if (r.error) {
+            this._setStatus('st_badData');
+            return;
+        }
+        this._data = r.rows.filter(d => d.label);
+        this._changed();
+        this._setStatus('st_sheet', {n: this._data.length});
+        this._refreshToolbox();
+    }
+
+    dataCount () {
+        return this._data.length;
+    }
+
+    dataProp (args) {
+        const d = this._data[Math.floor(Number(args.N)) - 1];
+        if (!d) return '';
+        return String(args.PROP) === 'label' ? d.label : d.text;
+    }
+
+    labelList () {
+        return this._labels().join('、');
+    }
+
+    labelCount (args) {
+        const l = this._findLabel(args.LABEL);
+        if (l === undefined) return 0;
+        return this._data.filter(d => core.sameLabel(d.label, l)).length;
+    }
+
+    /* ---------- 特徵 ---------- */
+
+    setSplit (args) {
+        const v = String(args.SPLIT === undefined ? '' : args.SPLIT).trim();
+        // 也接受選單上的文字
+        const m = core.SPLITS.filter(x => x === v || this._t(`split_${x}`) === v)[0];
+        if (!m) return;
+        this._split = m;
+        this._changed();
+    }
+
+    setAuto (args) {
+        const v = String(args.ONOFF === undefined ? '' : args.ONOFF).trim();
+        this._auto = !(v === 'off' || v === this._t('off'));
+        this._changed();
+    }
+
+    addKeyword (args) {
+        const name = String(args.NAME === undefined ? '' : args.NAME).trim();
+        const keywords = core.parseKeywords(args.KEYWORDS);
+        if (!name || !keywords.length) return;
+        const f = this._keywords.filter(k => core.sameLabel(k.name, name))[0];
+        if (f) f.keywords = keywords;
+        else this._keywords.push({name, keywords});
+        this._changed();
+    }
+
+    clearKeywords () {
+        this._keywords = [];
+        this._changed();
+    }
+
+    wordsOf (args) {
+        return core.tokenize(args.TEXT, this._opt()).join('、');
+    }
+
+    /* ---------- 訓練與分類 ---------- */
+
+    train () {
+        this._model = null;
+        this._cv = null;
+        const model = this._getModel();
+        if (!model.n) this._setStatus('st_noData');
+        else if (model.labels.length < 2) this._setStatus('st_oneLabel', {label: model.labels[0]});
+        else this._setStatus('st_trained', {n: model.n, k: model.labels.length, v: model.vocab.length});
+        this._render();
+    }
+
+    classify (args) {
+        const r = this._classify(args.TEXT);
+        return r ? r.label : '';
+    }
+
+    probability (args) {
+        const r = this._classify(args.TEXT);
+        const l = this._findLabel(args.LABEL);
+        if (!r || l === undefined) return 0;
+        return core.round4(r.probs[l] || 0);
+    }
+
+    confidence (args) {
+        const r = this._classify(args.TEXT);
+        return r ? core.round4(r.prob) : 0;
+    }
+
+    isLabel (args) {
+        const r = this._classify(args.TEXT);
+        return !!r && core.sameLabel(r.label, args.LABEL);
+    }
+
+    reasons (args) {
+        const r = this._classify(args.TEXT);
+        if (!r) return '';
+        return core.reasons(this._getModel(), r.tokens, r.label, 3).map(x => x.word).join('、');
+    }
+
+    topWords (args) {
+        const l = this._findLabel(args.LABEL);
+        if (l === undefined) return '';
+        const n = Math.max(1, Math.min(50, Math.floor(Number(args.N)) || 5));
+        return core.topWords(this._getModel(), l, n).map(x => x.word).join('、');
+    }
+
+    accuracy () {
+        const cv = this._getCv();
+        if (!cv.n) {
+            const model = this._getModel();
+            if (!model.n) this._setStatus('st_noData');
+            else this._setStatus('st_oneLabel', {label: model.labels[0]});
+            return '';
+        }
+        this._setStatus('st_accuracy', {c: cv.correct, n: cv.n});
+        this._render();
+        return core.round4(cv.accuracy);
+    }
+
+    getStatus () {
+        return this._fmt(this._status.key, this._status.params);
+    }
+
+    /* ---------- 模型表 ---------- */
+
+    _html () {
+        const model = this._getModel();
+        // 句子太多時交叉驗證很慢：超過 300 則只在算過正確率（有快取）時才顯示
+        const cv = this._cv || (this._data.length <= 300 ? this._getCv() : null);
+        return view.html({
+            t: k => this._t(k),
+            f: (k, p) => this._fmt(k, p),
+            model,
+            settings: {
+                split: this._t(`split_${this._split}`),
+                auto: this._t(this._auto ? 'on' : 'off'),
+                keywords: this._keywords
+            },
+            data: this._data,
+            cv,
+            last: this._last
+        });
+    }
+
+    _overlay () {
+        const doc = this._document();
+        return doc ? doc.getElementById(OVERLAY_ID) : null;
+    }
+
+    showTable () {
+        const win = this._window();
+        let w = this._win && !this._win.closed ? this._win : null;
+        if (!w && win && win.open) {
+            const sw = (win.screen && win.screen.availWidth) || 1280;
+            const sh = (win.screen && win.screen.availHeight) || 800;
+            const width = Math.round(Math.min(1100, sw * 0.7));
+            const height = Math.round(Math.min(860, sh * 0.8));
+            try {
+                w = win.open('', WINDOW_NAME, `width=${width},height=${height},resizable=yes,scrollbars=yes`);
+            } catch (e) {
+                w = null;
+            }
+        }
+        if (w && w.document) {
+            this._win = w;
+            this._removeOverlay();
+            this._writeWindow(w);
+            if (w.focus) w.focus();
+            return;
+        }
+        this._win = null;
+        this._showOverlay();
+        this._setStatus('st_popup');
+    }
+
+    _writeWindow (w) {
+        w.document.open();
+        w.document.write(this._html());
+        w.document.close();
+    }
+
+    /** 視窗開著時重畫（資料、設定改變或分類新句子後） */
+    _render () {
+        if (this._win && !this._win.closed) {
+            this._writeWindow(this._win);
+        } else if (this._overlay()) {
+            this._showOverlay();
+        }
+    }
+
+    _showOverlay () {
+        const doc = this._document();
+        if (!doc || !doc.body) return;
+        let ov = this._overlay();
+        if (!ov) {
+            ov = doc.createElement('div');
+            ov.id = OVERLAY_ID;
+            ov.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(20,30,70,.45);' +
+                'display:flex;align-items:center;justify-content:center;';
+            const panel = doc.createElement('div');
+            panel.style.cssText = 'width:88vw;height:84vh;background:#fff;border-radius:12px;overflow:hidden;' +
+                'display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35);';
+            const bar = doc.createElement('div');
+            bar.style.cssText = 'display:flex;justify-content:flex-end;padding:4px 8px;background:#244F8C;';
+            const btn = doc.createElement('button');
+            btn.textContent = `✕ ${this._t('close')}`;
+            btn.style.cssText = 'border:0;border-radius:14px;padding:4px 12px;cursor:pointer;' +
+                'background:rgba(255,255,255,.2);color:#fff;font-size:13px;';
+            btn.onclick = () => this._removeOverlay();
+            bar.appendChild(btn);
+            const frame = doc.createElement('iframe');
+            frame.style.cssText = 'flex:1;border:0;width:100%;';
+            panel.appendChild(bar);
+            panel.appendChild(frame);
+            ov.appendChild(panel);
+            ov.onclick = e => {
+                if (e.target === ov) this._removeOverlay();
+            };
+            doc.body.appendChild(ov);
+        }
+        ov.querySelector('iframe').srcdoc = this._html();
+    }
+
+    _removeOverlay () {
+        const ov = this._overlay();
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    }
+
+    closeTable () {
+        if (this._win && !this._win.closed) this._win.close();
+        this._win = null;
+        this._removeOverlay();
+    }
+}
+
+module.exports = Scratch3TextBayes;
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/bayes-core.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 文字分類（單純貝氏）：純計算（不依賴 Scratch，可在 Node 測）
+ *
+ * - 切詞：比對前 NFKC（全形轉半形）並轉小寫。
+ *   中日韓文字連在一起的一段，依設定切成「單字」「兩字一組」或兩者都要；英文、數字以單字為單位；標點、空白是分隔
+ * - 關鍵字特徵（可選）：句子包含任一關鍵字，就多一個特徵詞「#名稱」
+ * - 模型：多項式單純貝氏（multinomial naive Bayes），拉普拉斯平滑（每個詞的次數加 1）
+ *   P(類別) ＝ 該類別的句子數 ÷ 全部句子數
+ *   P(詞 | 類別) ＝ (詞在該類別出現的次數 + 1) ÷ (該類別的總詞數 + 詞彙數)
+ *   分數 ＝ log P(類別) + Σ log P(詞 | 類別)（訓練資料沒出現過的詞略過），再換成各類別的機率（加起來是 1）
+ * - 交叉驗證：留一法（每次拿掉一句，用其他句子訓練後猜這一句）
+ */
+'use strict';
+
+const SPLITS = ['char', 'bigram', 'both'];
+const DEFAULT_SPLIT = 'bigram';
+
+/** 比對用：全形轉半形（NFKC）、英文轉小寫 */
+const norm = s => {
+    let t = String(s === undefined || s === null ? '' : s);
+    if (typeof t.normalize === 'function') t = t.normalize('NFKC');
+    return t.toLowerCase();
+};
+
+const str = v => String(v === undefined || v === null ? '' : v);
+
+/** 中日韓文字（漢字、假名、韓文） */
+const isCjk = c => /[㐀-䶿一-鿿豈-﫿぀-ヿ가-힯]/.test(c);
+/** 英文、數字（含拉丁字母的變音字母） */
+const isWordChar = c => /[a-z0-9À-ɏ]/.test(c);
+
+const toSplit = s => (SPLITS.indexOf(str(s).trim()) >= 0 ? str(s).trim() : DEFAULT_SPLIT);
+
+/** 一段中文切成詞 */
+const cjkTokens = (run, split) => {
+    const out = [];
+    if (run.length === 1) return [run];
+    if (split !== 'bigram') for (let i = 0; i < run.length; i++) out.push(run[i]);
+    if (split !== 'char') for (let i = 0; i + 1 < run.length; i++) out.push(run.slice(i, i + 2));
+    return out;
+};
+
+/**
+ * 自動切詞（會重複：同一個詞出現兩次就有兩個）
+ * @param {string} text 句子
+ * @param {string} split char 單字、bigram 兩字一組、both 兩者
+ */
+const autoTokens = (text, split) => {
+    const t = norm(text);
+    const sp = toSplit(split);
+    const out = [];
+    let run = '';
+    let kind = '';
+    const flush = () => {
+        if (run) {
+            if (kind === 'cjk') cjkTokens(run, sp).forEach(w => out.push(w));
+            else out.push(run);
+        }
+        run = '';
+        kind = '';
+    };
+    Array.from(t).forEach(c => {
+        const k = isCjk(c) ? 'cjk' : (isWordChar(c) ? 'word' : '');
+        if (k !== kind) flush();
+        if (k) {
+            kind = k;
+            run += c;
+        }
+    });
+    flush();
+    return out;
+};
+
+/** 「連結、網址, 點擊」→ ['連結', '網址', '點擊']（頓號、逗號、分號、換行都可分隔；不重複） */
+const parseKeywords = s => {
+    const out = [];
+    str(s).split(/[、,，;；\n\r]+/).forEach(k => {
+        const w = k.trim();
+        if (w && out.indexOf(w) < 0) out.push(w);
+    });
+    return out;
+};
+
+const containsAny = (text, keywords) => {
+    const t = norm(text);
+    return (keywords || []).some(k => norm(k) && t.indexOf(norm(k)) >= 0);
+};
+
+/** 關鍵字特徵詞的寫法 */
+const featureToken = name => `#${str(name).trim()}`;
+
+/**
+ * 一句話的所有特徵詞
+ * @param {object} opt {split, auto: 是否自動切詞, keywords: [{name, keywords: []}]}
+ */
+const tokenize = (text, opt) => {
+    const o = opt || {};
+    const out = o.auto === false ? [] : autoTokens(text, o.split);
+    (o.keywords || []).forEach(f => {
+        if (containsAny(text, f.keywords)) out.push(featureToken(f.name));
+    });
+    return out;
+};
+
+const sameLabel = (a, b) => norm(a).trim() === norm(b).trim();
+
+/** 類別（依第一次出現的順序；寫法不同但比對相同的算同一類，用第一次的寫法） */
+const labelsOf = data => {
+    const out = [];
+    data.forEach(d => {
+        const l = str(d.label).trim();
+        if (l && !out.some(x => sameLabel(x, l))) out.push(l);
+    });
+    return out;
+};
+
+/**
+ * 訓練
+ * @param {[{text, label}]} data 訓練資料（類別空白的略過）
+ * @returns {{labels, docs: {類別: 句子數}, counts: {類別: {詞: 次數}}, totals: {類別: 總詞數}, vocab: [詞], n}}
+ */
+const train = (data, opt) => {
+    const labels = labelsOf(data);
+    const docs = {};
+    const counts = {};
+    const totals = {};
+    const vocabSet = {};
+    const vocab = [];
+    labels.forEach(l => {
+        docs[l] = 0;
+        counts[l] = {};
+        totals[l] = 0;
+    });
+    let n = 0;
+    data.forEach(d => {
+        const l = labels.filter(x => sameLabel(x, d.label))[0];
+        if (l === undefined) return;
+        n++;
+        docs[l]++;
+        tokenize(d.text, opt).forEach(w => {
+            counts[l][w] = (counts[l][w] || 0) + 1;
+            totals[l]++;
+            if (!vocabSet[w]) {
+                vocabSet[w] = true;
+                vocab.push(w);
+            }
+        });
+    });
+    return {labels, docs, counts, totals, vocab, vocabSet, n};
+};
+
+/** log P(詞 | 類別)（拉普拉斯平滑） */
+const logLik = (model, label, w) => Math.log(((model.counts[label][w] || 0) + 1) /
+    (model.totals[label] + model.vocab.length));
+
+/**
+ * 分類一句話
+ * @returns {{tokens: 認得的詞, unknown: 沒看過的詞, scores: {類別: log 分數}, probs: {類別: 機率},
+ *   label: 最可能的類別, prob: 它的機率}}；沒有訓練資料時 label 是 ''
+ */
+const classify = (model, text, opt) => {
+    const all = tokenize(text, opt);
+    const tokens = all.filter(w => model.vocabSet[w]);
+    const unknown = all.filter(w => !model.vocabSet[w]);
+    const scores = {};
+    const probs = {};
+    if (!model.n) return {tokens, unknown, scores, probs, label: '', prob: 0};
+    let best = '';
+    let max = -Infinity;
+    model.labels.forEach(l => {
+        let s = Math.log(model.docs[l] / model.n);
+        tokens.forEach(w => {
+            s += logLik(model, l, w);
+        });
+        scores[l] = s;
+        if (s > max) {
+            max = s;
+            best = l;
+        }
+    });
+    let sum = 0;
+    model.labels.forEach(l => {
+        probs[l] = Math.exp(scores[l] - max);
+        sum += probs[l];
+    });
+    model.labels.forEach(l => {
+        probs[l] /= sum;
+    });
+    return {tokens, unknown, scores, probs, label: best, prob: probs[best]};
+};
+
+/**
+ * 判斷的依據：句子裡最支持這個類別的詞（和其他類別的平均比，越偏向這一類越前面）
+ * @returns {[{word, weight}]} weight > 0 才列
+ */
+const reasons = (model, tokens, label, max) => {
+    const others = model.labels.filter(l => l !== label);
+    if (!others.length) return [];
+    const seen = {};
+    const out = [];
+    tokens.forEach(w => {
+        if (seen[w]) return;
+        seen[w] = true;
+        const mine = logLik(model, label, w);
+        const avg = others.reduce((a, l) => a + logLik(model, l, w), 0) / others.length;
+        const weight = mine - avg;
+        if (weight > 1e-9) out.push({word: w, weight});
+    });
+    out.sort((a, b) => b.weight - a.weight);
+    return out.slice(0, max === undefined ? 3 : max);
+};
+
+/**
+ * 某個類別最有代表性的詞：在這一類出現、而且比在其他類別更常出現
+ * @returns {[{word, count, weight}]}
+ */
+const topWords = (model, label, max) => {
+    if (!model.counts[label]) return [];
+    const others = model.labels.filter(l => l !== label);
+    const otherTotal = others.reduce((a, l) => a + model.totals[l], 0);
+    const V = model.vocab.length;
+    const out = Object.keys(model.counts[label]).map(w => {
+        const count = model.counts[label][w];
+        const p = (count + 1) / (model.totals[label] + V);
+        const otherCount = others.reduce((a, l) => a + (model.counts[l][w] || 0), 0);
+        const q = (otherCount + 1) / (otherTotal + V);
+        return {word: w, count, weight: Math.log(p / q)};
+    }).filter(x => x.weight > 1e-9);
+    out.sort((a, b) => (b.weight - a.weight) || (b.count - a.count));
+    return out.slice(0, max === undefined ? 5 : max);
+};
+
+/**
+ * 留一法交叉驗證
+ * @returns {{n, correct, accuracy, rows: [{text, label, guess, prob}]}}；少於 2 句或只有 1 類時 n = 0
+ */
+const crossValidate = (data, opt) => {
+    const usable = data.filter(d => str(d.label).trim());
+    if (usable.length < 2 || labelsOf(usable).length < 2) return {n: 0, correct: 0, accuracy: 0, rows: []};
+    let correct = 0;
+    const rows = usable.map((d, i) => {
+        const model = train(usable.filter((_, j) => j !== i), opt);
+        const r = classify(model, d.text, opt);
+        const ok = sameLabel(r.label, d.label);
+        if (ok) correct++;
+        return {text: d.text, label: d.label, guess: r.label, prob: r.prob, ok};
+    });
+    return {n: usable.length, correct, accuracy: correct / usable.length, rows};
+};
+
+/** 四捨五入到小數 4 位 */
+const round4 = x => Math.round(x * 10000) / 10000;
+
+/**
+ * 讀「讀寫 Google 試算表」擴充功能的資料（「讀取的 Google 資料」積木）
+ * 接受 JSON：[{欄名: 值}]（該擴充功能的格式），或 [[欄名...], [值...]]（第一列是欄名）
+ * 欄名比對忽略全形半形、大小寫、前後空白；欄名空白時句子用第 1 欄、類別用第 2 欄
+ * @returns {{rows: [{text, label}], columns}} 或 {error: 'badData'|'noColumn', name, columns}
+ */
+const parseSheetData = (raw, textCol, labelCol) => {
+    let parsed = raw;
+    if (typeof raw === 'string') {
+        try {
+            parsed = JSON.parse(raw);
+        } catch (e) {
+            return {error: 'badData'};
+        }
+    }
+    if (!Array.isArray(parsed)) return {error: 'badData'};
+    let columns = [];
+    let records = [];
+    if (parsed.length && Array.isArray(parsed[0])) {
+        columns = parsed[0].map(c => str(c));
+        records = parsed.slice(1).map(r => {
+            const o = {};
+            columns.forEach((c, i) => {
+                o[c] = Array.isArray(r) ? r[i] : undefined;
+            });
+            return o;
+        });
+    } else {
+        records = parsed.filter(r => r && typeof r === 'object');
+        if (records.length !== parsed.length) return {error: 'badData'};
+        records.forEach(r => Object.keys(r).forEach(k => {
+            if (columns.indexOf(k) < 0) columns.push(k);
+        }));
+    }
+    const key = s => norm(s).trim();
+    const pick = (name, fallback) => {
+        if (key(name) === '') return columns[fallback];
+        return columns.find(c => key(c) === key(name));
+    };
+    const shown = columns.map(c => str(c).trim()).filter(c => c);
+    const tc = pick(textCol, 0);
+    if (tc === undefined) return {error: 'noColumn', name: str(textCol).trim(), columns: shown};
+    const lc = pick(labelCol, 1);
+    if (lc === undefined) return {error: 'noColumn', name: str(labelCol).trim(), columns: shown};
+    const rows = [];
+    records.forEach(r => {
+        const text = str(r[tc]).trim();
+        if (text) rows.push({text, label: str(r[lc]).trim()});
+    });
+    return {rows, columns: shown};
+};
+
+module.exports = {
+    SPLITS, DEFAULT_SPLIT, norm, toSplit, autoTokens, parseKeywords, containsAny, featureToken, tokenize,
+    sameLabel, labelsOf, train, logLik, classify, reasons, topWords, crossValidate, round4, parseSheetData
+};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/bayes-view.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 單純貝氏模型表：產生一頁 HTML（在新視窗或本頁浮動視窗顯示）
+ * m = {t(key), f(key, params), model, settings: {split, auto, keywords}, data: [{text, label}],
+ *      cv: crossValidate 的結果, last: {text, result, reasons} 或 null}
+ */
+'use strict';
+
+const core = __webpack_require__(/*! ./bayes-core */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/bayes-core.js");
+
+const esc = s => String(s === undefined || s === null ? '' : s)
+    .replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+const CSS = [
+    'body{margin:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",Helvetica,Arial,sans-serif;',
+    'background:#EEF4FC;color:#1F2A44;}',
+    'header{background:linear-gradient(120deg,#2E1A78,#3A7BD5);color:#fff;padding:14px 20px;font-size:20px;',
+    'font-weight:700;}',
+    'main{padding:12px 20px 24px;}',
+    'h2{font-size:16px;margin:18px 0 6px;color:#244F8C;}',
+    'p.note{margin:4px 0 8px;font-size:13px;color:#4A5878;}',
+    'table{border-collapse:collapse;width:100%;background:#fff;font-size:14px;}',
+    'th,td{border:1px solid #CFDCF0;padding:5px 8px;text-align:left;vertical-align:top;}',
+    'th{background:#E1ECFA;color:#1F3F73;white-space:nowrap;}',
+    'td.n{text-align:center;white-space:nowrap;}',
+    'td.best{background:#FFF1C2;font-weight:700;}',
+    'tr.bad td{color:#C0262D;}',
+    '.big{font-size:18px;font-weight:700;}'
+].join('');
+
+const html = m => {
+    const t = m.t;
+    const f = m.f;
+    const r4 = core.round4;
+    const md = m.model;
+    const labels = md.labels;
+    const out = [];
+    out.push(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t('tbl_title'))}</title>`,
+        `<style>${CSS}</style></head><body><header>${esc(t('tbl_title'))}</header><main>`);
+
+    // 設定
+    const kw = m.settings.keywords.length ? m.settings.keywords.map(k => k.name).join('、') : t('tbl_none');
+    out.push(`<p class="note">${esc(f('tbl_settings', {split: m.settings.split, auto: m.settings.auto,
+        kw, v: md.vocab.length}))}</p>`);
+
+    // 類別
+    out.push(`<h2>${esc(t('tbl_labels'))}</h2><table><tr><th>${esc(t('tbl_label'))}</th>`,
+        `<th>${esc(t('tbl_docs'))}</th><th>${esc(t('tbl_prior'))}</th><th>${esc(t('tbl_words'))}</th>`,
+        `<th>${esc(t('tbl_top'))}</th></tr>`);
+    labels.forEach(l => {
+        const top = core.topWords(md, l, 8).map(x => `${x.word}(${x.count})`).join('、');
+        out.push(`<tr><td>${esc(l)}</td><td class="n">${md.docs[l]}</td>`,
+            `<td class="n">${md.docs[l]} ÷ ${md.n} = ${r4(md.docs[l] / md.n)}</td>`,
+            `<td class="n">${md.totals[l]}</td><td>${esc(top)}</td></tr>`);
+    });
+    if (!labels.length) out.push(`<tr><td colspan="5">${esc(t('tbl_none'))}</td></tr>`);
+    out.push('</table>', `<p class="note">${esc(t('tbl_formula'))}</p>`);
+
+    // 最後分類的句子
+    if (m.last && labels.length) {
+        const L = m.last;
+        const R = L.result;
+        const seen = {};
+        const words = [];
+        R.tokens.forEach(w => {
+            if (seen[w]) {
+                seen[w].n++;
+            } else {
+                seen[w] = {w, n: 1};
+                words.push(seen[w]);
+            }
+        });
+        out.push(`<h2>${esc(t('tbl_last'))}</h2><p class="big">${esc(L.text)}</p>`,
+            `<table><tr><th>${esc(t('tbl_word'))}</th>`,
+            labels.map(l => `<th>${esc(f('tbl_times', {label: l}))}</th>`).join(''), '</tr>');
+        words.forEach(x => {
+            const counts = labels.map(l => md.counts[l][x.w] || 0);
+            const max = Math.max.apply(null, counts);
+            out.push(`<tr><td>${esc(x.w)}${x.n > 1 ? ` ×${x.n}` : ''}</td>`,
+                counts.map(c => `<td class="n${c === max && c > 0 ? ' best' : ''}">${c}</td>`).join(''), '</tr>');
+        });
+        out.push(`<tr><th>${esc(t('tbl_prob'))}</th>`,
+            labels.map(l => `<td class="n${l === R.label ? ' best' : ''}"><b>${r4(R.probs[l])}</b></td>`).join(''),
+            '</tr></table>');
+        if (R.unknown.length) {
+            out.push(`<p class="note">${esc(f('tbl_unknown', {w: R.unknown.join('、')}))}</p>`);
+        }
+        out.push(`<p class="big">${esc(f('tbl_result', {label: R.label}))}</p>`);
+    }
+
+    // 交叉驗證
+    const cv = m.cv;
+    if (cv && cv.n) {
+        out.push(`<h2>${esc(f('tbl_cv', {c: cv.correct, n: cv.n, a: r4(cv.accuracy)}))}</h2>`,
+            `<p class="note">${esc(t('tbl_cvNote'))}</p>`);
+        // 混淆矩陣：列＝實際類別、欄＝猜的類別
+        out.push(`<table><tr><th>${esc(t('tbl_label'))} \\ ${esc(t('tbl_guess'))}</th>`,
+            labels.map(l => `<th>${esc(l)}</th>`).join(''), '</tr>');
+        labels.forEach(a => {
+            out.push(`<tr><th>${esc(a)}</th>`, labels.map(g => {
+                const c = cv.rows.filter(r => core.sameLabel(r.label, a) && core.sameLabel(r.guess, g)).length;
+                return `<td class="n${a === g ? ' best' : ''}">${c}</td>`;
+            }).join(''), '</tr>');
+        });
+        out.push('</table>');
+    }
+
+    // 訓練句子
+    out.push(`<h2>${esc(t('tbl_data'))}</h2><table><tr><th>${esc(t('tbl_no'))}</th><th>${esc(t('tbl_text'))}</th>`,
+        `<th>${esc(t('tbl_label'))}</th>`, cv && cv.n ? `<th>${esc(t('tbl_guess'))}</th>` : '', '</tr>');
+    const rows = cv && cv.n ? cv.rows : m.data.map(d => ({text: d.text, label: d.label, ok: true}));
+    rows.forEach((d, i) => {
+        out.push(`<tr${d.ok ? '' : ' class="bad"'}><td class="n">${i + 1}</td><td>${esc(d.text)}</td>`,
+            `<td class="n">${esc(d.label)}</td>`,
+            cv && cv.n ? `<td class="n">${esc(d.guess)}${d.ok ? '' : ' ✗'}</td>` : '', '</tr>');
+    });
+    if (!rows.length) out.push(`<tr><td colspan="4">${esc(t('tbl_none'))}</td></tr>`);
+    out.push('</table></main></body></html>');
+    return out.join('');
+};
+
+module.exports = {html, esc};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/samples.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 範例訓練資料
+ * - scam 防詐簡訊（詐騙／正常，30 則）：前 10 則是 116 年度新北市貓咪盃 國中生活 AI 互動組初賽題目
+ *   「智慧防詐訊息偵測員」的訓練簡訊，後 20 則是本擴充功能自己寫的
+ * - mood 心情（開心／難過／生氣，24 句）：本擴充功能自己寫的
+ * 每次回傳新的複本；介面是简体中文時用簡體版，英文時心情用英文版（防詐簡訊沒有英文版，用繁體）
+ */
+'use strict';
+
+const SCAM_TW = {
+    labels: ['詐騙', '正常'],
+    rows: [
+        ['銀行客服中心通知：您的帳戶異常，請立即點擊連結並提供密碼，否則帳戶將被凍結。', 0],
+        ['警察局來電通知您涉入刑案，要求立即匯款以撤銷通緝，否則將依法逮捕。', 0],
+        ['法院通知您的罰單已逾期，請立即點擊連結繳納，否則將強制執行。', 0],
+        ['您的網路帳單已逾期，請盡快提供身分證字號以核對身分。', 0],
+        ['提醒您，圖書館借閱的書籍已逾期，請盡快歸還。', 1],
+        ['媽，我今天晚上會晚點回家，先跟妳說一聲，晚餐不用等我。', 1],
+        ['這是我最近發現的好康連結，點擊連結看看吧，你一定會喜歡！', 0],
+        ['同學會的活動相簿連結在這裡，點擊連結就能看到大家的照片。', 1],
+        ['老師說明天要交作業，記得先把作業寫完再出門喔。', 1],
+        ['銀行APP更新通知：新版介面上線，操作更方便，歡迎多加使用。', 1],
+        ['您的帳戶已被凍結，請立即點擊連結輸入帳號密碼解鎖', 0],
+        ['中華郵政通知：包裹地址不完整，請點擊網址更新', 0],
+        ['我是警察局偵查隊，您的帳戶涉及洗錢，請轉帳到安全帳戶', 0],
+        ['您的信用卡積分即將逾期，請盡快點擊連結兌換', 0],
+        ['法院傳票：請立即匯款保證金，否則將拘提', 0],
+        ['客服中心：您重複扣款，請提供帳號以便退款', 0],
+        ['投資群組老師報明牌，保證獲利，點擊連結加入', 0],
+        ['朋友：我換手機號碼了，可以先借我轉帳兩萬嗎', 0],
+        ['恭喜您獲得iPhone，請點擊連結領取', 0],
+        ['你的帳號異常，請盡快更改密碼', 0],
+        ['明天八點校門口集合，記得帶水壺', 1],
+        ['這是畢業旅行的照片連結，大家自己下載', 1],
+        ['銀行營業時間調整為九點到三點半', 1],
+        ['作業逾期的同學請盡快交給老師', 1],
+        ['媽媽說晚餐要吃咖哩，早點回家', 1],
+        ['學校網站的報名連結點擊後填寫即可', 1],
+        ['提醒你密碼不要告訴別人喔', 1],
+        ['圖書館公告：逾期歸還請盡快處理', 1],
+        ['週末要不要一起去打球？', 1],
+        ['補習班通知：下週停課一次', 1]
+    ]
+};
+
+const SCAM_CN = {
+    labels: ['诈骗', '正常'],
+    rows: [
+        ['银行客服中心通知：您的账户异常，请立即点击链接并提供密码，否则账户将被冻结。', 0],
+        ['警察局来电通知您涉嫌刑事案件，要求立即汇款以撤销通缉，否则将依法逮捕。', 0],
+        ['法院通知您的罚单已逾期，请立即点击链接缴纳，否则将强制执行。', 0],
+        ['您的宽带账单已逾期，请尽快提供身份证号以核对身份。', 0],
+        ['提醒您，图书馆借阅的书籍已逾期，请尽快归还。', 1],
+        ['妈，我今天晚上会晚点回家，先跟你说一声，晚饭不用等我。', 1],
+        ['这是我最近发现的好东西链接，点击链接看看吧，你一定会喜欢！', 0],
+        ['同学会的活动相册链接在这里，点击链接就能看到大家的照片。', 1],
+        ['老师说明天要交作业，记得先把作业写完再出门哦。', 1],
+        ['银行APP更新通知：新版界面上线，操作更方便，欢迎多加使用。', 1],
+        ['您的账户已被冻结，请立即点击链接输入账号密码解锁', 0],
+        ['邮政通知：包裹地址不完整，请点击网址更新', 0],
+        ['我是警察局侦查队，您的账户涉嫌洗钱，请转账到安全账户', 0],
+        ['您的信用卡积分即将逾期，请尽快点击链接兑换', 0],
+        ['法院传票：请立即汇款保证金，否则将拘传', 0],
+        ['客服中心：您被重复扣款，请提供账号以便退款', 0],
+        ['投资群里老师推荐股票，保证获利，点击链接加入', 0],
+        ['朋友：我换手机号了，可以先借我转账两万吗', 0],
+        ['恭喜您获得iPhone，请点击链接领取', 0],
+        ['你的账号异常，请尽快更改密码', 0],
+        ['明天八点校门口集合，记得带水壶', 1],
+        ['这是毕业旅行的照片链接，大家自己下载', 1],
+        ['银行营业时间调整为九点到三点半', 1],
+        ['作业逾期的同学请尽快交给老师', 1],
+        ['妈妈说晚饭要吃咖喱，早点回家', 1],
+        ['学校网站的报名链接点击后填写即可', 1],
+        ['提醒你密码不要告诉别人哦', 1],
+        ['图书馆公告：逾期归还请尽快处理', 1],
+        ['周末要不要一起去打球？', 1],
+        ['培训班通知：下周停课一次', 1]
+    ]
+};
+
+const MOOD_TW = {
+    labels: ['開心', '難過', '生氣'],
+    rows: [
+        ['今天考了一百分，好開心', 0],
+        ['週末去遊樂園，玩得好開心', 0],
+        ['收到生日禮物，我好高興', 0],
+        ['我們班得到第一名，大家都很高興', 0],
+        ['媽媽煮了我最喜歡的咖哩飯', 0],
+        ['新買的球鞋好好看，我好喜歡', 0],
+        ['終於放暑假了，太棒了', 0],
+        ['老師說我的畫很棒，好開心', 0],
+        ['我的小狗生病了，好難過', 1],
+        ['考試沒考好，心情很難過', 1],
+        ['好朋友要轉學了，我好傷心', 1],
+        ['下雨不能去郊遊，好失望', 1],
+        ['弄丟了阿嬤送的鑰匙圈，好傷心', 1],
+        ['比賽輸了，大家都哭了', 1],
+        ['一個人在家，難過得想哭', 1],
+        ['期待很久的電影取消了，好失望', 1],
+        ['弟弟又弄濕我的作業，氣死我了', 2],
+        ['有人插隊還很兇，真的很過分', 2],
+        ['他說好要來卻放我鴿子，我好生氣', 2],
+        ['同學一直取笑我，真討厭', 2],
+        ['遊戲快贏的時候斷線，氣死了', 2],
+        ['他拿走我的鉛筆還不承認，太過分了', 2],
+        ['每次都是我打掃，好生氣', 2],
+        ['一直被吵醒，真的很討厭', 2]
+    ]
+};
+
+const MOOD_CN = {
+    labels: ['开心', '难过', '生气'],
+    rows: [
+        ['今天考了一百分，好开心', 0],
+        ['周末去游乐园，玩得好开心', 0],
+        ['收到生日礼物，我好高兴', 0],
+        ['我们班得到第一名，大家都很高兴', 0],
+        ['妈妈煮了我最喜欢的咖喱饭', 0],
+        ['新买的球鞋好好看，我好喜欢', 0],
+        ['终于放暑假了，太棒了', 0],
+        ['老师说我的画很棒，好开心', 0],
+        ['我的小狗生病了，好难过', 1],
+        ['考试没考好，心情很难过', 1],
+        ['好朋友要转学了，我好伤心', 1],
+        ['下雨不能去郊游，好失望', 1],
+        ['弄丢了奶奶送的钥匙扣，好伤心', 1],
+        ['比赛输了，大家都哭了', 1],
+        ['一个人在家，难过得想哭', 1],
+        ['期待很久的电影取消了，好失望', 1],
+        ['弟弟又弄湿我的作业，气死我了', 2],
+        ['有人插队还很凶，真的很过分', 2],
+        ['他说好要来却放我鸽子，我好生气', 2],
+        ['同学一直取笑我，真讨厌', 2],
+        ['游戏快赢的时候断线，气死了', 2],
+        ['他拿走我的铅笔还不承认，太过分了', 2],
+        ['每次都是我打扫，好生气', 2],
+        ['一直被吵醒，真的很讨厌', 2]
+    ]
+};
+
+const MOOD_EN = {
+    labels: ['happy', 'sad', 'angry'],
+    rows: [
+        ['I got full marks today, I am so happy', 0],
+        ['We went to the theme park and I was so happy', 0],
+        ['I got a birthday present, I love it', 0],
+        ['Our class won first place and everyone was happy', 0],
+        ['Mom cooked my favorite curry, I love it', 0],
+        ['My new shoes look great, I love them', 0],
+        ['Summer vacation is here, great', 0],
+        ['My teacher said my drawing is great, so happy', 0],
+        ['My puppy is sick and I am sad', 1],
+        ['I did badly on the test and feel sad', 1],
+        ['My best friend is moving away, I am so sad', 1],
+        ['It rained and the trip was cancelled, so disappointed', 1],
+        ['I lost the key ring grandma gave me and I cried', 1],
+        ['We lost the game and everyone cried', 1],
+        ['I am home alone and feel sad', 1],
+        ['The movie I waited for was cancelled, so disappointed', 1],
+        ['My brother got my homework wet again, I am so angry', 2],
+        ['Someone cut in line and was rude, so unfair', 2],
+        ['He stood me up and I am angry', 2],
+        ['My classmate keeps laughing at me, I hate it', 2],
+        ['The game disconnected just before I won, so mad', 2],
+        ['He took my pencil and will not admit it, so unfair', 2],
+        ['I always have to clean up, I am angry', 2],
+        ['I keep getting woken up, I hate it', 2]
+    ]
+};
+
+const SAMPLES = ['scam', 'mood'];
+
+const copy = s => ({labels: s.labels.slice(), data: s.rows.map(r => ({text: r[0], label: s.labels[r[1]]}))});
+
+/**
+ * @param {string} name scam 或 mood
+ * @param {string} [locale] 'zh-cn' 用簡體版、'en' 心情用英文版
+ */
+const get = (name, locale) => {
+    const cn = locale === 'zh-cn';
+    if (name === 'mood') return copy(cn ? MOOD_CN : (locale === 'en' ? MOOD_EN : MOOD_TW));
+    return copy(cn ? SCAM_CN : SCAM_TW);
+};
+
+module.exports = {SAMPLES, get};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/translation.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/* 中英文字（CommonJS，可直接在 Node 測試） */
+const t = (en, zh, cn) => ({'en': en, 'zh-tw': zh, 'zh-cn': cn});
+
+module.exports = {
+    title: t('Text Classifier (Naive Bayes)', '文字分類（單純貝氏）', '文本分类（朴素贝叶斯）'),
+
+    // 積木：訓練資料
+    loadSample: t('load sample [SAMPLE]', '載入範例 [SAMPLE]', '加载示例 [SAMPLE]'),
+    clearData: t('clear training data', '清除訓練資料', '清除训练数据'),
+    addExample: t('add training sentence [TEXT] label [LABEL]', '加入訓練句子 [TEXT] 類別 [LABEL]',
+        '加入训练句子 [TEXT] 类别 [LABEL]'),
+    loadFromSheet: t('load training data from Google data [DATA] sentence column [TEXTCOL] label column [LABELCOL]',
+        '從 Google 資料 [DATA] 讀入訓練資料，句子欄 [TEXTCOL] 類別欄 [LABELCOL]',
+        '从 Google 数据 [DATA] 读入训练数据，句子列 [TEXTCOL] 类别列 [LABELCOL]'),
+    dataCount: t('number of training sentences', '訓練句子數量', '训练句子数量'),
+    dataProp: t('training sentence [N] [PROP]', '第 [N] 則訓練句子的 [PROP]', '第 [N] 条训练句子的 [PROP]'),
+    labelList: t('all labels', '所有類別', '所有类别'),
+    labelCount: t('number of sentences labelled [LABEL]', '類別 [LABEL] 的句子數量', '类别 [LABEL] 的句子数量'),
+
+    // 積木：特徵
+    setSplit: t('split Chinese text into [SPLIT]', '中文切詞方式設為 [SPLIT]', '中文切词方式设为 [SPLIT]'),
+    setAuto: t('find words automatically [ONOFF]', '自動找詞 [ONOFF]', '自动找词 [ONOFF]'),
+    addKeyword: t('add keyword feature [NAME] keywords [KEYWORDS]', '加入關鍵字特徵 [NAME] 關鍵字 [KEYWORDS]',
+        '加入关键词特征 [NAME] 关键词 [KEYWORDS]'),
+    clearKeywords: t('clear keyword features', '清除關鍵字特徵', '清除关键词特征'),
+    wordsOf: t('words of [TEXT]', '[TEXT] 的詞', '[TEXT] 的词'),
+
+    // 積木：訓練與分類
+    train: t('train model', '訓練模型', '训练模型'),
+    classify: t('label of [TEXT]', '[TEXT] 的類別', '[TEXT] 的类别'),
+    probability: t('probability that [TEXT] is [LABEL]', '[TEXT] 是 [LABEL] 的機率', '[TEXT] 是 [LABEL] 的概率'),
+    confidence: t('confidence for [TEXT]', '[TEXT] 的信心', '[TEXT] 的置信度'),
+    isLabel: t('[TEXT] is [LABEL]?', '[TEXT] 是 [LABEL]？', '[TEXT] 是 [LABEL]？'),
+    reasons: t('key words for [TEXT]', '[TEXT] 的判斷依據', '[TEXT] 的判断依据'),
+    topWords: t('top [N] words of label [LABEL]', '類別 [LABEL] 最有代表性的 [N] 個詞', '类别 [LABEL] 最有代表性的 [N] 个词'),
+    accuracy: t('cross-validation accuracy', '交叉驗證正確率', '交叉验证准确率'),
+
+    // 積木：顯示
+    showTable: t('show model table', '顯示模型表', '显示模型表'),
+    closeTable: t('close model table', '關閉模型表', '关闭模型表'),
+    status: t('classifier status', '分類器狀態', '分类器状态'),
+
+    // 預設值
+    defText: t('I am so happy today', '今天好開心', '今天好开心'),
+    defLabel: t('happy', '開心', '开心'),
+    defLabels: t('happy、sad', '開心、難過', '开心、难过'),
+    defName: t('link', '連結', '链接'),
+    defKeywords: t('link、url、click', '連結、網址、點擊', '链接、网址、点击'),
+    colText: t('sentence', '句子', '句子'),
+    colLabel: t('label', '類別', '类别'),
+
+    // 選單
+    sample_scam: t('scam messages (scam / normal)', '防詐簡訊（詐騙／正常）', '防诈骗短信（诈骗/正常）'),
+    sample_mood: t('mood (happy / sad / angry)', '心情（開心／難過／生氣）', '心情（开心/难过/生气）'),
+    prop_text: t('sentence', '句子', '句子'),
+    prop_label: t('label', '類別', '类别'),
+    split_char: t('single characters', '單字', '单字'),
+    split_bigram: t('pairs of characters', '兩字一組', '两字一组'),
+    split_both: t('single characters and pairs', '單字和兩字一組', '单字和两字一组'),
+    on: t('on', '開啟', '开启'),
+    off: t('off', '關閉', '关闭'),
+
+    // 狀態
+    st_ready: t('ready: add training sentences', '準備好了：請加入訓練句子', '准备好了：请加入训练句子'),
+    st_sample: t('sample loaded: {n} sentences, {k} labels', '已載入範例：{n} 則句子、{k} 個類別',
+        '已加载示例：{n} 条句子、{k} 个类别'),
+    st_trained: t('trained on {n} sentences: {k} labels, {v} words', '已用 {n} 則句子訓練：{k} 個類別、{v} 個詞',
+        '已用 {n} 条句子训练：{k} 个类别、{v} 个词'),
+    st_noData: t('no training data yet', '還沒有訓練資料', '还没有训练数据'),
+    st_oneLabel: t('only one label "{label}": add sentences of another label', '只有一個類別「{label}」：請加入其他類別的句子',
+        '只有一个类别“{label}”：请加入其他类别的句子'),
+    st_sheet: t('loaded {n} training sentences from Google data', '從 Google 資料讀入 {n} 則訓練句子',
+        '从 Google 数据读入 {n} 条训练句子'),
+    st_badData: t('Google data is not readable: put the "Google data" block of the Google Sheets extension here',
+        'Google 資料格式不對：請放「讀寫 Google 試算表」的「讀取的 Google 資料」積木',
+        'Google 数据格式不对：请放“读写 Google 表格”的“读取的 Google 数据”积木'),
+    st_noColumn: t('Google data has no column "{name}" (columns: {cols})', 'Google 資料裡沒有「{name}」欄（有：{cols}）',
+        'Google 数据里没有“{name}”列（有：{cols}）'),
+    st_classified: t('{label} (probability {p})', '{label}（機率 {p}）', '{label}（概率 {p}）'),
+    st_noWords: t('{label} (probability {p}; no known words, only the share of each label was used)',
+        '{label}（機率 {p}；沒有認得的詞，只看各類別的比例）', '{label}（概率 {p}；没有认得的词，只看各类别的比例）'),
+    st_accuracy: t('cross-validation: {c} of {n} correct', '交叉驗證：{n} 則猜對 {c} 則', '交叉验证：{n} 条猜对 {c} 条'),
+    st_popup: t('pop-up blocked: showing the table on this page', '彈出視窗被擋住，改在本頁顯示', '弹出窗口被拦截，改在本页显示'),
+
+    // 模型表視窗
+    tbl_title: t('Naive Bayes model', '單純貝氏模型表', '朴素贝叶斯模型表'),
+    tbl_labels: t('Labels', '類別', '类别'),
+    tbl_label: t('Label', '類別', '类别'),
+    tbl_docs: t('Sentences', '句子數', '句子数'),
+    tbl_prior: t('P(label) = sentences ÷ all', 'P(類別) ＝ 句子數 ÷ 全部', 'P(类别) ＝ 句子数 ÷ 全部'),
+    tbl_words: t('Words', '總詞數', '总词数'),
+    tbl_top: t('Most typical words (times seen)', '最有代表性的詞（出現次數）', '最有代表性的词（出现次数）'),
+    tbl_settings: t('Settings: {split}; find words automatically: {auto}; keyword features: {kw}; vocabulary: {v} words',
+        '設定：{split}；自動找詞：{auto}；關鍵字特徵：{kw}；詞彙數：{v} 個',
+        '设置：{split}；自动找词：{auto}；关键词特征：{kw}；词汇数：{v} 个'),
+    tbl_formula: t('P(word | label) = (times the word appears in the label + 1) ÷ (words in the label + vocabulary). ' +
+        'Score = P(label) × P(word₁ | label) × P(word₂ | label) × …, then scaled so all labels add up to 1.',
+        'P(詞 | 類別) ＝（詞在這個類別出現的次數 + 1）÷（這個類別的總詞數 + 詞彙數）。' +
+        '分數 ＝ P(類別) × P(詞₁ | 類別) × P(詞₂ | 類別) × …，再換算成所有類別加起來是 1 的機率。',
+        'P(词 | 类别) ＝（词在这个类别出现的次数 + 1）÷（这个类别的总词数 + 词汇数）。' +
+        '分数 ＝ P(类别) × P(词₁ | 类别) × P(词₂ | 类别) × …，再换算成所有类别加起来是 1 的概率。'),
+    tbl_last: t('Last classified sentence', '最後分類的句子', '最后分类的句子'),
+    tbl_word: t('Word', '詞', '词'),
+    tbl_times: t('times in {label}', '在「{label}」出現次數', '在“{label}”出现次数'),
+    tbl_prob: t('Probability', '機率', '概率'),
+    tbl_unknown: t('Words not in the training data (skipped): {w}', '訓練資料沒出現過的詞（略過）：{w}',
+        '训练数据没出现过的词（略过）：{w}'),
+    tbl_result: t('Result: {label}', '結果：{label}', '结果：{label}'),
+    tbl_cv: t('Cross-validation (leave one out): {c} of {n} correct, accuracy {a}',
+        '交叉驗證（留一法）：{n} 則猜對 {c} 則，正確率 {a}', '交叉验证（留一法）：{n} 条猜对 {c} 条，准确率 {a}'),
+    tbl_cvNote: t('Each sentence is taken out in turn; the model is trained on the others and guesses it.',
+        '每次拿掉一句，用其他句子訓練後猜這一句。', '每次拿掉一句，用其他句子训练后猜这一句。'),
+    tbl_data: t('Training sentences', '訓練句子', '训练句子'),
+    tbl_no: t('No.', '編號', '编号'),
+    tbl_text: t('Sentence', '句子', '句子'),
+    tbl_guess: t('Cross-validation guess', '交叉驗證猜的類別', '交叉验证猜的类别'),
+    tbl_none: t('(none)', '（沒有）', '（没有）'),
+    close: t('Close', '關閉', '关闭')
 };
 
 
@@ -169537,6 +170869,23 @@ const translationMap = {
   description: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
     defaultMessage: "Program an Arduino Uno with blocks, see the C code and upload it to run on its own.",
     id: "gui.extension.arduinoUno.description"
+  }),
+  featured: true,
+  disabled: false,
+  internetConnectionRequired: false,
+  useAutoScan: false
+}, {
+  name: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
+    defaultMessage: "Text Classifier (Naive Bayes)",
+    id: "gui.extension.textBayes.title"
+  }),
+  extensionId: "textBayes",
+  collaborator: "Andrew Yang",
+  iconURL: "static/osep/textBayes.png",
+  insetIconURL: "static/osep/textBayes-small.svg",
+  description: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
+    defaultMessage: "Learn from labelled sentences and sort new text into categories with naive Bayes.",
+    id: "gui.extension.textBayes.description"
   }),
   featured: true,
   disabled: false,
@@ -463645,6 +464994,8 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.tmpose2scratchblocks.description":"识别自己的姿势",
     "gui.extension.arduinoUno.title":"Arduino Uno 烧录",
     "gui.extension.arduinoUno.description":"用积木编程，转成 Arduino 代码并烧录到 Uno 独立运行",
+    "gui.extension.textBayes.title":"文本分类（朴素贝叶斯）",
+    "gui.extension.textBayes.description":"用已标好类别的句子训练，把新的文字分到最可能的类别",
     "gui.alerts.lostPeripheralConnection": "Scratch与{extensionName}的连接已断开。",
     "gui.alerts.tryAgain": "重试",
     "gui.alerts.download": "下载",
@@ -465357,6 +466708,8 @@ __webpack_require__.r(__webpack_exports__);
     //osep add (claude/textSentiment/faceExpressionMediapipe)
     "gui.extension.arduinoUno.title":"Arduino Uno 燒錄",
     "gui.extension.arduinoUno.description":"用積木寫程式，轉成 Arduino 程式碼並燒進 Uno 獨立運行",
+    "gui.extension.textBayes.title":"文字分類（單純貝氏）",
+    "gui.extension.textBayes.description":"用已標好類別的句子訓練，把新的文字分到最可能的類別",
     "gui.extension.llmstudio.description":"使用LLM Studio AI的人工智慧模型進行自然語言處理任務",
     "gui.extension.llmstudio.title":"LLM Studio AI",
     "gui.extension.urltxt.description": "訪問網站和取得文字檔內容",

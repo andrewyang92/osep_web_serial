@@ -166,6 +166,8 @@ import keywordRiskImage from "./keywordRisk/keywordRisk.png";
 import keywordRiskIconURL from "./keywordRisk/keywordRisk-small.svg";
 import arduinoUnoImage from "./arduinoUno/arduinoUno.png";
 import arduinoUnoIconURL from "./arduinoUno/arduinoUno-small.svg";
+import textBayesImage from "./textBayes/textBayes.png";
+import textBayesIconURL from "./textBayes/textBayes-small.svg";
 
 const version = "v2-0.2.4";
 
@@ -1492,6 +1494,30 @@ const extensions = [
         defaultMessage="Program an Arduino Uno with blocks, see the C code and upload it to run on its own."
         description="Convert blocks to Arduino code and upload to an Arduino Uno."
         id="gui.extension.arduinoUno.description"
+      />
+    ),
+    featured: true,
+    disabled: false,
+    internetConnectionRequired: false,
+    useAutoScan: false,
+  },
+  {
+    name: (
+      <FormattedMessage
+        defaultMessage="Text Classifier (Naive Bayes)"
+        description="Text classifier with naive Bayes"
+        id="gui.extension.textBayes.title"
+      />
+    ),
+    extensionId: "textBayes",
+    collaborator: "Andrew Yang",
+    iconURL: textBayesImage,
+    insetIconURL: textBayesIconURL,
+    description: (
+      <FormattedMessage
+        defaultMessage="Learn from labelled sentences and sort new text into categories with naive Bayes."
+        description="Supervised text classification with naive Bayes."
+        id="gui.extension.textBayes.description"
       />
     ),
     featured: true,

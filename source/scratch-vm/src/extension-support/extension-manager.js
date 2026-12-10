@@ -66,6 +66,7 @@ const builtinExtensions = {
     yoloDetection: () => require('../extensions/scratch3_yoloDetection'),
     keywordRisk: () => require('../extensions/scratch3_keywordRisk'),
     arduinoUno: () => require('../extensions/scratch3_arduinoUno'),
+    textBayes: () => require('../extensions/scratch3_textBayes'),
     //tmpose2scratch: () => require('../extensions/scratch3_tmpose2scratch'),
     //qrcode: () => require('../extensions/scratch3_qrcode'),
 };
