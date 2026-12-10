@@ -15,6 +15,7 @@
 | OpenCC 字典（TSCharacters、TWVariantsRev） | `textSentiment/t2s.js`：繁體轉簡體對照表，由 opencc-js 1.4.2 產生 | Apache License 2.0 | https://github.com/BYVoid/OpenCC |
 | YOLOX-Nano、YOLOX-Tiny ONNX 模型（Megvii，release 0.1.1rc0，未修改） | `yoloDetection`：`static/osep/yolox/`（同資料夾附 LICENSE 與 NOTICE.txt） | Apache License 2.0 | https://github.com/Megvii-BaseDetection/YOLOX |
 | AVR-LibC（含數學函式庫 libm）、libgcc | `arduinoUno/fw-hex.js`：直譯韌體 `firmware/osep_uno_fw.c` 用 avr-gcc 7.3.0（Arduino 的 `7.3.0-atmel3.6.1-arduino7` 工具鏈）編譯時連結進去，以編譯後的 Intel HEX 形式散布，也會燒進學生的 Arduino Uno | AVR-LibC：Modified BSD License（條文見 `source/scratch-vm/src/extensions/scratch3_arduinoUno/firmware/LICENSE-avr-libc.txt`）；libgcc：GPL v3 加 GCC Runtime Library Exception（編譯產物不受 GPL 限制） | https://github.com/avrdudes/avr-libc<br>https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html |
+| scratch-blocks 的積木文字與參數定義（`blocks_vertical/*.js`、`msg/messages.js`、`msg/scratch_msgs.js` 的 en／zh-tw／zh-cn） | `claude/core-blocks.js`：由 `scratch3_claude/tools/make-core-blocks.js` 從 node_modules 的 scratch-blocks 產生，「讓 Claude 看程式」把內建積木轉成文字時用 | Apache License 2.0（Copyright Massachusetts Institute of Technology；翻譯來自 Scratch 的 Transifex 社群） | https://github.com/scratchfoundation/scratch-blocks |
 | scratchblocks 3.6.4（`build/scratchblocks.min.js` 與 `locales/zh-tw.json`，未修改） | 積木小幫手（`static/osep/block-helper/`）：把回答裡的積木程式畫成積木圖；放在 `static/osep/block-helper/vendor/`，同資料夾附 `scratchblocks-LICENSE.txt` | MIT License | https://github.com/scratchblocks/scratchblocks |
 
 ## 執行時從網路載入（不包含在本 repo 內）
@@ -35,7 +36,7 @@
 
 ## 其他說明
 
-- **claude**：透過 Anthropic Messages API（經 Google Apps Script 中繼）連線，沒有包含 Anthropic 的程式碼；使用時須遵守 Anthropic 的使用條款。
+- **claude**：用使用者自己輸入的 API 金鑰直接連 Anthropic Messages API，沒有包含 Anthropic 的程式碼；使用時須遵守 Anthropic 的使用條款。
 - **yoloDetection**：COCO 80 類的類別名稱（英文）依 YOLOX 原專案；中文名稱為自行翻譯。
 - **decisionTree**：沒有使用第三方套件。範例資料「打網球」是 Quinlan 的經典決策樹教材資料。
 - **LASS（gasoLASS／lassAirbox）與 airbox 網站**：空氣盒子資料由 `source/scratch-vm/src/extensions/scratch3_lass/gas/Code.gs` 從 Edimax 空氣盒子網站（airbox.edimaxcloud.com）的公開地圖資料轉存，Edimax 沒有公開這個資料介面的文件與授權條款。`airbox/index.html` 內嵌的設備清單（名稱、設備編號、經緯度）是某個時間點的快照。

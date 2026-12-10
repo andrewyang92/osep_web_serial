@@ -61,6 +61,34 @@ export const ask_stage = {
     'zh-tw': '讓 Claude 看舞台並問 [QUESTION] 並等待',
     'zh-cn': '让 Claude 看舞台并问 [QUESTION] 并等待'
 };
+export const ask_code = {
+    'en': 'show code of [TARGET] to Claude and ask [QUESTION] and wait',
+    'zh-tw': '讓 Claude 看 [TARGET] 的程式並問 [QUESTION] 並等待',
+    'zh-cn': '让 Claude 看 [TARGET] 的程序并问 [QUESTION] 并等待'
+};
+export const get_code = {
+    'en': 'code of [TARGET]',
+    'zh-tw': '[TARGET] 的程式',
+    'zh-cn': '[TARGET] 的程序'
+};
+export const target_menu = {
+    'en': ['this sprite', 'Stage', 'all sprites'],
+    'zh-tw': ['這個角色', '舞台', '全部角色'],
+    'zh-cn': ['这个角色', '舞台', '全部角色']
+};
+// 送給 Claude 的問題：{CODE} 換成程式文字，{QUESTION} 換成學生的問題
+export const code_prompt = {
+    'en': 'Below is the code of a Scratch 3.0 project, written as text (scratchblocks style: ' +
+        '(round) is a number or reporter, [square] is text or a dropdown, <hexagon> is a condition, ' +
+        'indented lines are inside the block above, "end" closes a C block, lines starting with // are notes).\n\n' +
+        '```\n{CODE}\n```\n\nQuestion: {QUESTION}',
+    'zh-tw': '以下是一個 Scratch 3.0 專案的程式，已轉成文字（scratchblocks 寫法：(圓框) 是數字或報告積木、' +
+        '[方框] 是文字或下拉選單、<六角形> 是條件、縮排的積木包在上一塊積木裡面、end 是 C 型積木的結尾、// 開頭是說明）。\n\n' +
+        '```\n{CODE}\n```\n\n問題：{QUESTION}',
+    'zh-cn': '以下是一个 Scratch 3.0 项目的程序，已转成文字（scratchblocks 写法：(圆框) 是数字或报告积木、' +
+        '[方框] 是文字或下拉菜单、<六边形> 是条件、缩进的积木包在上一块积木里面、end 是 C 形积木的结尾、// 开头是说明）。\n\n' +
+        '```\n{CODE}\n```\n\n问题：{QUESTION}'
+};
 export const ask_reporter = {
     'en': 'answer from Claude to [QUESTION]',
     'zh-tw': 'Claude 對 [QUESTION] 的回答',
@@ -98,6 +126,11 @@ export const default_question = {
     'zh-tw': '你好！用一句話介紹你自己。',
     'zh-cn': '你好！用一句话介绍你自己。'
 };
+export const default_code_question = {
+    'en': 'Explain what this program does',
+    'zh-tw': '這段程式在做什麼？',
+    'zh-cn': '这段程序在做什么？'
+};
 export const default_stage_question = {
     'en': 'What do you see on the stage?',
     'zh-tw': '舞台上有什麼？',
@@ -133,6 +166,11 @@ export const status_truncated = {
 
 // 錯誤（key = ClaudeClient 的錯誤 code）
 export const errors = {
+    NO_TARGET: {
+        'en': 'Cannot find that sprite',
+        'zh-tw': '找不到這個角色',
+        'zh-cn': '找不到这个角色'
+    },
     NO_KEY: {
         'en': 'Please set your Claude API key first (Claude API key block)',
         'zh-tw': '請先用「Claude金鑰」積木設定你的 Claude API 金鑰',
