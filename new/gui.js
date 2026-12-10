@@ -75010,6 +75010,7 @@ const formatMessage = __webpack_require__(/*! format-message */ "./node_modules/
 const msg = __webpack_require__(/*! ./translation */ "./node_modules/scratch-vm/src/extensions/scratch3_claude/translation.js");
 const {ClaudeClient, MODELS, DEFAULT_MODEL, DEFAULT_MAX_TOKENS, KEY_PLACEHOLDER} = __webpack_require__(/*! ./claude-core */ "./node_modules/scratch-vm/src/extensions/scratch3_claude/claude-core.js");
 const config = __webpack_require__(/*! ./claude-config */ "./node_modules/scratch-vm/src/extensions/scratch3_claude/claude-config.js");
+const {CodeToText} = __webpack_require__(/*! ./code-to-text */ "./node_modules/scratch-vm/src/extensions/scratch3_claude/code-to-text.js");
 
 // 簡單的對話泡泡 + 星芒圖示（原創，非官方商標）
 const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">' +
@@ -75151,6 +75152,24 @@ class Scratch3Claude {
                         QUESTION: {type: ArgumentType.STRING, defaultValue: msg.default_stage_question[L]}
                     }
                 },
+                {
+                    opcode: 'askCode',
+                    blockType: BlockType.COMMAND,
+                    text: msg.ask_code[L],
+                    arguments: {
+                        TARGET: {type: ArgumentType.STRING, menu: 'targetMenu', defaultValue: '_myself_'},
+                        QUESTION: {type: ArgumentType.STRING, defaultValue: msg.default_code_question[L]}
+                    }
+                },
+                {
+                    opcode: 'getCode',
+                    blockType: BlockType.REPORTER,
+                    text: msg.get_code[L],
+                    disableMonitor: true,
+                    arguments: {
+                        TARGET: {type: ArgumentType.STRING, menu: 'targetMenu', defaultValue: '_myself_'}
+                    }
+                },
                 '---',
                 {
                     opcode: 'getAnswer',
@@ -75182,6 +75201,10 @@ class Scratch3Claude {
                 }
             ],
             menus: {
+                targetMenu: {
+                    acceptReporters: true,
+                    items: '_targetMenu'
+                },
                 modelMenu: {
                     acceptReporters: true,
                     items: MODELS.slice()
@@ -75284,6 +75307,91 @@ class Scratch3Claude {
     askStage (args) {
         return this._snapshot().then(url => this._ask(args.QUESTION, url || ''))
             .then(() => {});
+    }
+
+    /* ---------- 看程式 ---------- */
+
+    /** 角色選單：這個角色、舞台、全部角色、各角色名稱 */
+    _targetMenu () {
+        const L = this.locale;
+        const names = msg.target_menu[L] || msg.target_menu.en;
+        const items = [
+            {text: names[0], value: '_myself_'},
+            {text: names[1], value: '_stage_'},
+            {text: names[2], value: '_all_'}
+        ];
+        const targets = (this.runtime && this.runtime.targets) || [];
+        targets.forEach(t => {
+            if (t && t.isOriginal && !t.isStage) {
+                const name = t.getName();
+                items.push({text: name, value: name});
+            }
+        });
+        return items;
+    }
+
+    /** 依選單值找出要看的角色（clone 用自己的程式，和原角色相同） */
+    _codeTargets (which, util) {
+        const rt = this.runtime;
+        const targets = (rt && rt.targets) || [];
+        const stage = targets.find(t => t && t.isStage);
+        const v = String(which === null || typeof which === 'undefined' ? '' : which).trim();
+        const L = this.locale;
+        const names = msg.target_menu[L] || msg.target_menu.en;
+        if (v === '_myself_' || v === '' || v === names[0]) return util && util.target ? [util.target] : [];
+        if (v === '_stage_' || v === names[1]) return stage ? [stage] : [];
+        if (v === '_all_' || v === names[2]) {
+            return (stage ? [stage] : []).concat(targets.filter(t => t && t.isOriginal && !t.isStage));
+        }
+        const hit = targets.find(t => t && t.isOriginal && !t.isStage && t.getName() === v);
+        return hit ? [hit] : [];
+    }
+
+    /** 程式轉文字；找不到角色時回傳 null */
+    _codeText (which, util) {
+        const list = this._codeTargets(which, util);
+        if (!list.length) return null;
+        const rt = this.runtime;
+        const stage = (rt.targets || []).find(t => t && t.isStage);
+        const single = list.length === 1 && !list[0].isStage;
+        const data = list.map(t => ({
+            name: t.getName(),
+            isStage: !!t.isStage,
+            blocks: (t.blocks && t.blocks._blocks) || {},
+            topIds: t.blocks && typeof t.blocks.getScripts === 'function' ? t.blocks.getScripts() : null,
+            variables: t.variables || {},
+            // 只看一個角色時，也附上全域變數（存在舞台上）
+            globalVariables: single && stage ? stage.variables : null
+        }));
+        const conv = new CodeToText({
+            lang: this.locale,
+            blockInfo: rt._blockInfo,
+            isHat: op => (typeof rt.getIsHat === 'function' ? rt.getIsHat(op) : false)
+        });
+        const askingTop = util && util.thread ? util.thread.topBlock : null;
+        return conv.toText(data, askingTop);
+    }
+
+    askCode (args, util) {
+        const L = this.locale;
+        const question = String(args.QUESTION === null || typeof args.QUESTION === 'undefined' ? '' : args.QUESTION).trim();
+        if (!question) return this._ask('').then(() => {});
+        const code = this._codeText(args.TARGET, util);
+        if (code === null) {
+            const text = this._errorText({code: 'NO_TARGET'});
+            this.answerText = text;
+            this.statusText = text;
+            return Promise.resolve();
+        }
+        const prompt = (msg.code_prompt[L] || msg.code_prompt.en)
+            .replace('{CODE}', () => code)
+            .replace('{QUESTION}', () => question);
+        return this._ask(prompt).then(() => {});
+    }
+
+    getCode (args, util) {
+        const code = this._codeText(args.TARGET, util);
+        return code === null ? '' : code;
     }
 
     /** 取得舞台截圖（data URL）；失敗回傳 '' */
@@ -75404,6 +75512,34 @@ exports.ask_stage = {
     'zh-tw': '讓 Claude 看舞台並問 [QUESTION] 並等待',
     'zh-cn': '让 Claude 看舞台并问 [QUESTION] 并等待'
 };
+exports.ask_code = {
+    'en': 'show code of [TARGET] to Claude and ask [QUESTION] and wait',
+    'zh-tw': '讓 Claude 看 [TARGET] 的程式並問 [QUESTION] 並等待',
+    'zh-cn': '让 Claude 看 [TARGET] 的程序并问 [QUESTION] 并等待'
+};
+exports.get_code = {
+    'en': 'code of [TARGET]',
+    'zh-tw': '[TARGET] 的程式',
+    'zh-cn': '[TARGET] 的程序'
+};
+exports.target_menu = {
+    'en': ['this sprite', 'Stage', 'all sprites'],
+    'zh-tw': ['這個角色', '舞台', '全部角色'],
+    'zh-cn': ['这个角色', '舞台', '全部角色']
+};
+// 送給 Claude 的問題：{CODE} 換成程式文字，{QUESTION} 換成學生的問題
+exports.code_prompt = {
+    'en': 'Below is the code of a Scratch 3.0 project, written as text (scratchblocks style: ' +
+        '(round) is a number or reporter, [square] is text or a dropdown, <hexagon> is a condition, ' +
+        'indented lines are inside the block above, "end" closes a C block, lines starting with // are notes).\n\n' +
+        '```\n{CODE}\n```\n\nQuestion: {QUESTION}',
+    'zh-tw': '以下是一個 Scratch 3.0 專案的程式，已轉成文字（scratchblocks 寫法：(圓框) 是數字或報告積木、' +
+        '[方框] 是文字或下拉選單、<六角形> 是條件、縮排的積木包在上一塊積木裡面、end 是 C 型積木的結尾、// 開頭是說明）。\n\n' +
+        '```\n{CODE}\n```\n\n問題：{QUESTION}',
+    'zh-cn': '以下是一个 Scratch 3.0 项目的程序，已转成文字（scratchblocks 写法：(圆框) 是数字或报告积木、' +
+        '[方框] 是文字或下拉菜单、<六边形> 是条件、缩进的积木包在上一块积木里面、end 是 C 形积木的结尾、// 开头是说明）。\n\n' +
+        '```\n{CODE}\n```\n\n问题：{QUESTION}'
+};
 exports.ask_reporter = {
     'en': 'answer from Claude to [QUESTION]',
     'zh-tw': 'Claude 對 [QUESTION] 的回答',
@@ -75441,6 +75577,11 @@ exports.default_question = {
     'zh-tw': '你好！用一句話介紹你自己。',
     'zh-cn': '你好！用一句话介绍你自己。'
 };
+exports.default_code_question = {
+    'en': 'Explain what this program does',
+    'zh-tw': '這段程式在做什麼？',
+    'zh-cn': '这段程序在做什么？'
+};
 exports.default_stage_question = {
     'en': 'What do you see on the stage?',
     'zh-tw': '舞台上有什麼？',
@@ -75476,6 +75617,11 @@ exports.status_truncated = {
 
 // 錯誤（key = ClaudeClient 的錯誤 code）
 exports.errors = {
+    NO_TARGET: {
+        'en': 'Cannot find that sprite',
+        'zh-tw': '找不到這個角色',
+        'zh-cn': '找不到这个角色'
+    },
     NO_KEY: {
         'en': 'Please set your Claude API key first (Claude API key block)',
         'zh-tw': '請先用「Claude金鑰」積木設定你的 Claude API 金鑰',
@@ -82407,6 +82553,462 @@ class ScratchLinkDeviceAdapter {
   }
 }
 module.exports = ScratchLinkDeviceAdapter;
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_claude/code-to-text.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * 把 Scratch 程式區的積木轉成文字（類似 scratchblocks 的寫法），給 Claude 看。
+ * 不依賴 Scratch 執行環境，可在 Node 測試。
+ *
+ * 輸入的「角色」是單純的物件（由 index.js 從 VM 的 target 整理出來）：
+ *   {name, isStage, blocks: {id: VM 積木}, variables: {id: {name, type, value}}, topIds: [id...]}
+ * VM 積木格式：{id, opcode, next, parent, inputs: {NAME: {block, shadow}}, fields: {NAME: {value}},
+ *              shadow, topLevel, x, y, mutation}
+ */
+const CORE = __webpack_require__(/*! ./core-blocks */ "./node_modules/scratch-vm/src/extensions/scratch3_claude/core-blocks.js");
+
+const MAX_CHARS = 20000;
+const MAX_DEPTH = 60;
+const INDENT = '    ';
+
+const TEXT = {
+    'en': {
+        sprite: name => `=== Sprite "${name}" ===`,
+        stage: '=== Stage ===',
+        vars: 'Variables: ',
+        globals: 'Global variables: ',
+        lists: 'Lists: ',
+        noScripts: '(no scripts)',
+        unattached: '// (not under a hat block, will not run by itself)',
+        asking: '// <- the question was asked from this script',
+        items: n => `… ${n} items`,
+        cut: '… (too long, the rest is left out)',
+        sep: ', ',
+        define: 'define'
+    },
+    'zh-tw': {
+        sprite: name => `=== 角色「${name}」 ===`,
+        stage: '=== 舞台 ===',
+        vars: '變數：',
+        globals: '全域變數：',
+        lists: '清單：',
+        noScripts: '（沒有程式）',
+        unattached: '// （沒有接在事件積木下面，不會自己執行）',
+        asking: '// ← 從這段程式發問',
+        items: n => `…共 ${n} 項`,
+        cut: '…（程式太長，後面省略）',
+        sep: '、',
+        define: '定義'
+    },
+    'zh-cn': {
+        sprite: name => `=== 角色“${name}” ===`,
+        stage: '=== 舞台 ===',
+        vars: '变量：',
+        globals: '全局变量：',
+        lists: '列表：',
+        noScripts: '（没有程序）',
+        unattached: '// （没有接在事件积木下面，不会自己运行）',
+        asking: '// ← 从这段程序提问',
+        items: n => `…共 ${n} 项`,
+        cut: '…（程序太长，后面省略）',
+        sep: '、',
+        define: '定义'
+    }
+};
+
+const HAT_OPCODES = /^(event_when|control_start_as_clone|procedures_definition)/;
+const NUMBER_SHADOWS = {
+    math_number: 'NUM', math_positive_number: 'NUM', math_whole_number: 'NUM',
+    math_integer: 'NUM', math_angle: 'NUM', note: 'NOTE'
+};
+
+// 看起來像 API 金鑰的字串一律遮掉（例如「Claude金鑰 [sk-ant-…]」積木），不要送給 Claude
+const SECRET_RE = /\b(sk-ant-|sk-proj-|sk-|AIza|ghp_|xox[bp]-)[A-Za-z0-9_-]{6,}/g;
+const redact = s => s.replace(SECRET_RE, '$1***');
+
+const short = (v, n) => {
+    const s = redact(String(v === null || typeof v === 'undefined' ? '' : v).replace(/\s+/g, ' '));
+    return s.length > n ? `${s.slice(0, n)}…` : s;
+};
+
+/**
+ * 整理擴充功能的積木資訊（從 runtime._blockInfo）：
+ * 回傳 {[`${extId}_${opcode}`]: {text, args, type, menus}}，以及選單積木 `${extId}_menu_${menu}`
+ */
+function indexExtensions (blockInfo) {
+    const blocks = {};
+    const menus = {};
+    (blockInfo || []).forEach(cat => {
+        if (!cat || !cat.id) return;
+        const menuInfo = cat.menuInfo || {};
+        Object.keys(menuInfo).forEach(name => {
+            let items = menuInfo[name].items;
+            // 動態選單：VM 已把它包成函式（回傳 [[文字, 值], …]）
+            if (typeof items === 'function') {
+                try {
+                    items = items();
+                } catch (e) {
+                    items = [];
+                }
+            }
+            if (!Array.isArray(items)) items = [];
+            const map = {};
+            items.forEach(it => {
+                if (typeof it === 'string') map[it] = it;
+                else if (Array.isArray(it)) map[String(it[1])] = String(it[0]);
+                else if (it && typeof it === 'object') map[String(it.value)] = typeof it.text === 'string' ? it.text : String(it.value);
+            });
+            menus[`${cat.id}_menu_${name}`] = {field: name, map};
+        });
+        (cat.blocks || []).forEach(b => {
+            const info = b && b.info;
+            if (!info || !info.opcode || typeof info.text === 'undefined') return;
+            const text = Array.isArray(info.text) ? info.text.join(' … ') : String(info.text);
+            const args = {};
+            Object.keys(info.arguments || {}).forEach(a => {
+                const ai = info.arguments[a] || {};
+                const m = ai.menu && menuInfo[ai.menu];
+                args[a] = {
+                    type: ai.type,
+                    field: !!(m && !m.acceptReporters),
+                    map: m && menus[`${cat.id}_menu_${ai.menu}`] ? menus[`${cat.id}_menu_${ai.menu}`].map : null
+                };
+            });
+            blocks[`${cat.id}_${info.opcode}`] = {text, args, type: String(info.blockType || 'command')};
+        });
+    });
+    return {blocks, menus};
+}
+
+class CodeToText {
+    /**
+     * @param {object} opts
+     * @param {string} opts.lang 'en' | 'zh-tw' | 'zh-cn'
+     * @param {Array} [opts.blockInfo] runtime._blockInfo（擴充功能積木的文字）
+     * @param {Function} [opts.isHat] (opcode) => boolean
+     */
+    constructor (opts) {
+        const o = opts || {};
+        this.lang = TEXT[o.lang] ? o.lang : 'en';
+        this.t = TEXT[this.lang];
+        this.msg = CORE.MSG[this.lang] || CORE.MSG.en;
+        this.ext = indexExtensions(o.blockInfo);
+        this.isHatFn = typeof o.isHat === 'function' ? o.isHat : null;
+        this.maxChars = o.maxChars || MAX_CHARS;
+    }
+
+    _msg (m) {
+        if (m && typeof m === 'object' && m.k) return this.msg[m.k] || CORE.MSG.en[m.k] || m.k;
+        return String(m || '');
+    }
+
+    _isHat (opcode) {
+        if (this.isHatFn) {
+            try {
+                if (this.isHatFn(opcode)) return true;
+            } catch (e) { /* 忽略 */ }
+        }
+        if (HAT_OPCODES.test(opcode)) return true;
+        const e = this.ext.blocks[opcode];
+        return !!(e && (e.type === 'hat' || e.type === 'event'));
+    }
+
+    /* ---------- 值（參數格子） ---------- */
+
+    /** 參數格子裡的東西 → 文字，例如 (10)、[你好]、[滑鼠游標 v]、(x 座標) */
+    _input (blocks, input, boolean, depth) {
+        if (!input) return boolean ? '<>' : '[]';
+        const realId = input.block && input.block !== input.shadow ? input.block : null;
+        if (realId && blocks[realId]) return this._reporter(blocks, realId, depth + 1);
+        const sh = input.shadow && blocks[input.shadow];
+        if (!sh) return boolean ? '<>' : '[]';
+        return this._shadow(sh);
+    }
+
+    _shadow (sh) {
+        const f = sh.fields || {};
+        const first = () => {
+            const k = Object.keys(f)[0];
+            return k ? f[k].value : '';
+        };
+        if (NUMBER_SHADOWS[sh.opcode]) return `(${short(first(), 200)})`;
+        if (sh.opcode === 'text') return `[${short(first(), 500)}]`;
+        if (sh.opcode === 'colour_picker') return `[${first()}]`;
+        if (sh.opcode === 'event_broadcast_menu') return `[${short(first(), 100)} v]`;
+        // 擴充功能的選單
+        const em = this.ext.menus[sh.opcode];
+        if (em) {
+            const v = f[em.field] ? f[em.field].value : first();
+            const label = Object.prototype.hasOwnProperty.call(em.map, String(v)) ? em.map[String(v)] : v;
+            return `[${short(label, 100)} v]`;
+        }
+        // 內建選單積木（只有一個下拉欄位）
+        const core = CORE.BLOCKS[sh.opcode];
+        if (core) {
+            const k = Object.keys(f)[0];
+            return `[${short(this._fieldLabel(core, k, k ? f[k].value : ''), 100)} v]`;
+        }
+        return `[${short(first(), 100)}]`;
+    }
+
+    /** 下拉欄位的值 → 顯示文字（找得到選項就用選項文字） */
+    _fieldLabel (core, name, value) {
+        for (const line of core.l) {
+            for (const a of line[1]) {
+                if (a.f === name && Array.isArray(a.o)) {
+                    const hit = a.o.find(o => String(o[1]) === String(value));
+                    if (hit) return this._msg(hit[0]);
+                }
+            }
+        }
+        return value;
+    }
+
+    /** 報告／布林積木 → (…) 或 <…> */
+    _reporter (blocks, id, depth) {
+        const b = blocks[id];
+        if (!b) return '()';
+        const shape = this._shape(b.opcode);
+        const inner = depth > MAX_DEPTH ? '…' : this._line(blocks, b, depth);
+        return shape === 'b' ? `<${inner}>` : `(${inner})`;
+    }
+
+    _shape (opcode) {
+        if (opcode === 'argument_reporter_boolean') return 'b';
+        const core = CORE.BLOCKS[opcode];
+        if (core) return core.o || '';
+        const e = this.ext.blocks[opcode];
+        if (e) return e.type === 'Boolean' ? 'b' : (e.type === 'reporter' ? 'r' : '');
+        return 'r';
+    }
+
+    /* ---------- 單一積木的文字（不含下面接的積木與 C 型裡面的積木） ---------- */
+
+    _line (blocks, b, depth) {
+        const f = b.fields || {};
+        const inputs = b.inputs || {};
+        switch (b.opcode) {
+        case 'data_variable': return short(f.VARIABLE && f.VARIABLE.value, 100);
+        case 'data_listcontents': return `${short(f.LIST && f.LIST.value, 100)} :: list`;
+        case 'argument_reporter_string_number':
+        case 'argument_reporter_boolean':
+            return short(f.VALUE && f.VALUE.value, 100);
+        case 'procedures_call':
+            return this._procCall(blocks, b, depth);
+        case 'procedures_definition': {
+            const proto = inputs.custom_block && blocks[inputs.custom_block.shadow || inputs.custom_block.block];
+            return `${this.t.define} ${proto ? this._procProto(proto) : '?'}`;
+        }
+        }
+        const core = CORE.BLOCKS[b.opcode];
+        if (core) return this._coreHeader(blocks, b, core, depth);
+        const e = this.ext.blocks[b.opcode];
+        if (e) {
+            return e.text.replace(/\[([^\]]+)\]/g, (all, name) => {
+                const a = e.args[name];
+                if (!a) return all;
+                if (a.type === 'image') return '';
+                if (a.field || (f[name] && !inputs[name])) {
+                    const v = f[name] ? f[name].value : '';
+                    const label = a.map && Object.prototype.hasOwnProperty.call(a.map, String(v)) ? a.map[String(v)] : v;
+                    return `[${short(label, 100)} v]`;
+                }
+                return this._input(blocks, inputs[name], a.type === 'Boolean', depth);
+            }).replace(/\s+/g, ' ').trim();
+        }
+        // 不認得的積木：opcode(參數: 值, …)
+        const parts = [];
+        Object.keys(inputs).filter(k => k.indexOf('SUBSTACK') !== 0)
+            .forEach(k => parts.push(`${k}: ${this._input(blocks, inputs[k], false, depth)}`));
+        Object.keys(f).forEach(k => parts.push(`${k}: [${short(f[k].value, 100)}]`));
+        return parts.length ? `${b.opcode}(${parts.join(', ')})` : b.opcode;
+    }
+
+    /** 內建積木：只組出第一段（C 型積木裡的其他段由 _stack 處理） */
+    _coreSegment (blocks, b, seg, depth) {
+        const args = seg[1];
+        let i = 0;
+        const text = this._msg(seg[0]).replace(/%(\d+)/g, () => {
+            const a = args[i++];
+            if (!a) return '';
+            if (a.img !== undefined) return a.img;
+            if (a.s) return '';
+            if (a.skip) return '';
+            if (a.i) return this._input(blocks, (b.inputs || {})[a.i], !!a.b, depth);
+            if (a.f) {
+                const fv = (b.fields || {})[a.f];
+                const v = fv ? fv.value : '';
+                if (b.opcode === 'data_variable' || b.opcode === 'data_listcontents') return short(v, 100);
+                return `[${short(this._fieldLabel(CORE.BLOCKS[b.opcode], a.f, v), 100)} v]`;
+            }
+            return '';
+        });
+        return text.replace(/\s+/g, ' ').trim();
+    }
+
+    _coreHeader (blocks, b, core, depth) {
+        return this._coreSegment(blocks, b, core.l[0], depth);
+    }
+
+    _mutation (b) {
+        const m = b.mutation || {};
+        const parse = v => {
+            if (Array.isArray(v)) return v;
+            try {
+                return JSON.parse(v || '[]');
+            } catch (e) {
+                return [];
+            }
+        };
+        return {proccode: String(m.proccode || ''), ids: parse(m.argumentids), names: parse(m.argumentnames)};
+    }
+
+    _procProto (proto) {
+        const {proccode, names} = this._mutation(proto);
+        let i = 0;
+        return proccode.replace(/%([snb])/g, (all, t) => {
+            const name = names[i++] || '';
+            return t === 'b' ? `<${name}>` : `(${name})`;
+        }).replace(/\s+/g, ' ').trim();
+    }
+
+    _procCall (blocks, b, depth) {
+        const {proccode, ids} = this._mutation(b);
+        let i = 0;
+        return proccode.replace(/%([snb])/g, (all, t) => {
+            const id = ids[i++];
+            return this._input(blocks, (b.inputs || {})[id], t === 'b', depth);
+        }).replace(/\s+/g, ' ').trim();
+    }
+
+    /* ---------- 一串積木（含 C 型裡面） ---------- */
+
+    _stack (blocks, startId, indent, out, depth, seen) {
+        let id = startId;
+        while (id && blocks[id] && !seen[id]) {
+            seen[id] = true;
+            const b = blocks[id];
+            if (depth > MAX_DEPTH) {
+                out.push(`${indent}…`);
+                return;
+            }
+            const core = CORE.BLOCKS[b.opcode];
+            const e = this.ext.blocks[b.opcode];
+            if (core && core.l.some(seg => seg[1].some(a => a.s)) && b.opcode !== 'procedures_definition') {
+                // C 型積木：依段落輸出（如果…／否則…）
+                core.l.forEach((seg, n) => {
+                    const st = seg[1].find(a => a.s);
+                    if (st) {
+                        const inner = (b.inputs || {})[st.s];
+                        if (inner && inner.block) this._stack(blocks, inner.block, indent + INDENT, out, depth + 1, seen);
+                    } else if (n === 0 || seg[1].every(a => a.img === undefined)) {
+                        const text = this._coreSegment(blocks, b, seg, depth);
+                        if (text) out.push(indent + text);
+                    }
+                });
+                out.push(`${indent}end`);
+            } else if (e && (e.type === 'conditional' || e.type === 'loop')) {
+                out.push(indent + this._line(blocks, b, depth));
+                ['SUBSTACK', 'SUBSTACK2', 'SUBSTACK3'].forEach(k => {
+                    const inner = (b.inputs || {})[k];
+                    if (inner && inner.block) this._stack(blocks, inner.block, indent + INDENT, out, depth + 1, seen);
+                });
+                out.push(`${indent}end`);
+            } else {
+                const shape = this._shape(b.opcode);
+                const text = this._line(blocks, b, depth);
+                out.push(indent + (shape === 'b' ? `<${text}>` : (shape === 'r' && b.topLevel ? `(${text})` : text)));
+            }
+            id = b.next;
+        }
+    }
+
+    /* ---------- 角色 ---------- */
+
+    _vars (target) {
+        const out = this._varLines(target.variables, this.t.vars, this.t.lists);
+        if (target.globalVariables) this._varLines(target.globalVariables, this.t.globals, this.t.globals).forEach(l => out.push(l));
+        return out;
+    }
+
+    _varLines (all0, varLabel, listLabel) {
+        const vars = [];
+        const lists = [];
+        const all = all0 || {};
+        Object.keys(all).forEach(id => {
+            const v = all[id];
+            if (!v || v.type === 'broadcast_msg') return;
+            if (v.type === 'list') {
+                const arr = Array.isArray(v.value) ? v.value : [];
+                const shown = arr.slice(0, 10).map(x => short(x, 40)).join(', ');
+                lists.push(`${v.name} = [${shown}${arr.length > 10 ? ` ${this.t.items(arr.length)}` : ''}]`);
+            } else {
+                vars.push(`${v.name} = ${short(v.value, 60)}`);
+            }
+        });
+        const out = [];
+        if (vars.length) out.push(varLabel + vars.join(this.t.sep));
+        if (lists.length) out.push(listLabel + lists.join(this.t.sep));
+        return out;
+    }
+
+    /**
+     * 一個角色的程式文字
+     * @param {object} target 見檔案開頭
+     * @param {string} [askingTopId] 發問的那段程式最上面的積木 id（加註記）
+     */
+    targetToLines (target, askingTopId) {
+        const blocks = target.blocks || {};
+        const out = [target.isStage ? this.t.stage : this.t.sprite(target.name)];
+        this._vars(target).forEach(l => out.push(l));
+        const tops = (target.topIds || Object.keys(blocks).filter(id => blocks[id] && blocks[id].topLevel))
+            .filter(id => blocks[id] && !blocks[id].shadow)
+            .sort((a, b) => ((blocks[a].y || 0) - (blocks[b].y || 0)) || ((blocks[a].x || 0) - (blocks[b].x || 0)));
+        if (!tops.length) out.push(this.t.noScripts);
+        tops.forEach(id => {
+            out.push('');
+            if (!this._isHat(blocks[id].opcode)) out.push(this.t.unattached);
+            if (id === askingTopId) out.push(this.t.asking);
+            this._stack(blocks, id, '', out, 0, {});
+        });
+        return out;
+    }
+
+    /** 多個角色 → 一段文字（超過長度上限會截斷） */
+    toText (targets, askingTopId) {
+        const lines = [];
+        (targets || []).forEach((t, i) => {
+            if (i) lines.push('');
+            this.targetToLines(t, askingTopId).forEach(l => lines.push(l));
+        });
+        let text = redact(lines.join('\n'));
+        if (text.length > this.maxChars) text = `${text.slice(0, this.maxChars)}\n${this.t.cut}`;
+        return text;
+    }
+}
+
+module.exports = {CodeToText, indexExtensions, MAX_CHARS};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_claude/core-blocks.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+// 自動產生，請勿手改：node source/scratch-vm/src/extensions/scratch3_claude/tools/make-core-blocks.js
+// 內建積木的文字與參數取自 scratch-blocks（Apache-2.0，Copyright MIT / Scratch Foundation）。
+/* eslint-disable */
+module.exports = {"MSG":{"en":{"CONTROL_ALLATONCE":"all at once","CONTROL_CLEARCOUNTER":"clear counter","CONTROL_COUNTER":"counter","CONTROL_CREATECLONEOF":"create clone of %1","CONTROL_CREATECLONEOF_MYSELF":"myself","CONTROL_DELETETHISCLONE":"delete this clone","CONTROL_ELSE":"else","CONTROL_FOREACH":"for each %1 in %2","CONTROL_FOREVER":"forever","CONTROL_IF":"if %1 then","CONTROL_INCRCOUNTER":"increment counter","CONTROL_REPEAT":"repeat %1","CONTROL_REPEATUNTIL":"repeat until %1","CONTROL_STARTASCLONE":"when I start as a clone","CONTROL_WAIT":"wait %1 seconds","CONTROL_WAITUNTIL":"wait until %1","CONTROL_WHILE":"while %1","DATA_ADDTOLIST":"add %1 to %2","DATA_CHANGEVARIABLEBY":"change %1 by %2","DATA_DELETEALLOFLIST":"delete all of %1","DATA_DELETEOFLIST":"delete %1 of %2","DATA_HIDELIST":"hide list %1","DATA_HIDEVARIABLE":"hide variable %1","DATA_INSERTATLIST":"insert %1 at %2 of %3","DATA_ITEMNUMOFLIST":"item # of %1 in %2","DATA_ITEMOFLIST":"item %1 of %2","DATA_LENGTHOFLIST":"length of %1","DATA_LISTCONTAINSITEM":"%1 contains %2?","DATA_REPLACEITEMOFLIST":"replace item %1 of %2 with %3","DATA_SETVARIABLETO":"set %1 to %2","DATA_SHOWLIST":"show list %1","DATA_SHOWVARIABLE":"show variable %1","EVENT_BROADCAST":"broadcast %1","EVENT_BROADCASTANDWAIT":"broadcast %1 and wait","EVENT_WHENBACKDROPSWITCHESTO":"when backdrop switches to %1","EVENT_WHENBROADCASTRECEIVED":"when I receive %1","EVENT_WHENFLAGCLICKED":"when %1 clicked","EVENT_WHENGREATERTHAN":"when %1 > %2","EVENT_WHENGREATERTHAN_LOUDNESS":"loudness","EVENT_WHENGREATERTHAN_TIMER":"timer","EVENT_WHENKEYPRESSED":"when %1 key pressed","EVENT_WHENKEYPRESSED_ANY":"any","EVENT_WHENKEYPRESSED_DOWN":"down arrow","EVENT_WHENKEYPRESSED_LEFT":"left arrow","EVENT_WHENKEYPRESSED_RIGHT":"right arrow","EVENT_WHENKEYPRESSED_SPACE":"space","EVENT_WHENKEYPRESSED_UP":"up arrow","EVENT_WHENSTAGECLICKED":"when stage clicked","EVENT_WHENTHISSPRITECLICKED":"when this sprite clicked","EVENT_WHENTOUCHINGOBJECT":"when this sprite touches %1","LOOKS_BACKDROPNUMBERNAME":"backdrop %1","LOOKS_CHANGEEFFECTBY":"change %1 effect by %2","LOOKS_CHANGESIZEBY":"change size by %1","LOOKS_CHANGESTRETCHBY":"change stretch by %1","LOOKS_CLEARGRAPHICEFFECTS":"clear graphic effects","LOOKS_COSTUMENUMBERNAME":"costume %1","LOOKS_EFFECT_BRIGHTNESS":"brightness","LOOKS_EFFECT_COLOR":"color","LOOKS_EFFECT_FISHEYE":"fisheye","LOOKS_EFFECT_GHOST":"ghost","LOOKS_EFFECT_MOSAIC":"mosaic","LOOKS_EFFECT_PIXELATE":"pixelate","LOOKS_EFFECT_WHIRL":"whirl","LOOKS_GOFORWARDBACKWARDLAYERS":"go %1 %2 layers","LOOKS_GOFORWARDBACKWARDLAYERS_BACKWARD":"backward","LOOKS_GOFORWARDBACKWARDLAYERS_FORWARD":"forward","LOOKS_GOTOFRONTBACK":"go to %1 layer","LOOKS_GOTOFRONTBACK_BACK":"back","LOOKS_GOTOFRONTBACK_FRONT":"front","LOOKS_HIDE":"hide","LOOKS_HIDEALLSPRITES":"hide all sprites","LOOKS_NEXTBACKDROP_BLOCK":"next backdrop","LOOKS_NEXTCOSTUME":"next costume","LOOKS_NUMBERNAME_NAME":"name","LOOKS_NUMBERNAME_NUMBER":"number","LOOKS_SAY":"say %1","LOOKS_SAYFORSECS":"say %1 for %2 seconds","LOOKS_SETEFFECTTO":"set %1 effect to %2","LOOKS_SETSIZETO":"set size to %1 %","LOOKS_SETSTRETCHTO":"set stretch to %1 %","LOOKS_SHOW":"show","LOOKS_SIZE":"size","LOOKS_SWITCHBACKDROPTO":"switch backdrop to %1","LOOKS_SWITCHBACKDROPTOANDWAIT":"switch backdrop to %1 and wait","LOOKS_SWITCHCOSTUMETO":"switch costume to %1","LOOKS_THINK":"think %1","LOOKS_THINKFORSECS":"think %1 for %2 seconds","MOTION_ALIGNSCENE":"align scene %1","MOTION_ALIGNSCENE_BOTTOMLEFT":"bottom-left","MOTION_ALIGNSCENE_BOTTOMRIGHT":"bottom-right","MOTION_ALIGNSCENE_MIDDLE":"middle","MOTION_ALIGNSCENE_TOPLEFT":"top-left","MOTION_ALIGNSCENE_TOPRIGHT":"top-right","MOTION_CHANGEXBY":"change x by %1","MOTION_CHANGEYBY":"change y by %1","MOTION_DIRECTION":"direction","MOTION_GLIDESECSTOXY":"glide %1 secs to x: %2 y: %3","MOTION_GLIDETO":"glide %1 secs to %2","MOTION_GLIDETO_POINTER":"mouse-pointer","MOTION_GLIDETO_RANDOM":"random position","MOTION_GOTO":"go to %1","MOTION_GOTOXY":"go to x: %1 y: %2","MOTION_GOTO_POINTER":"mouse-pointer","MOTION_GOTO_RANDOM":"random position","MOTION_IFONEDGEBOUNCE":"if on edge, bounce","MOTION_MOVESTEPS":"move %1 steps","MOTION_POINTINDIRECTION":"point in direction %1","MOTION_POINTTOWARDS":"point towards %1","MOTION_POINTTOWARDS_POINTER":"mouse-pointer","MOTION_POINTTOWARDS_RANDOM":"random direction","MOTION_SCROLLRIGHT":"scroll right %1","MOTION_SCROLLUP":"scroll up %1","MOTION_SETROTATIONSTYLE":"set rotation style %1","MOTION_SETROTATIONSTYLE_ALLAROUND":"all around","MOTION_SETROTATIONSTYLE_DONTROTATE":"don't rotate","MOTION_SETROTATIONSTYLE_LEFTRIGHT":"left-right","MOTION_SETX":"set x to %1","MOTION_SETY":"set y to %1","MOTION_TURNLEFT":"turn %1 %2 degrees","MOTION_TURNRIGHT":"turn %1 %2 degrees","MOTION_XPOSITION":"x position","MOTION_XSCROLL":"x scroll","MOTION_YPOSITION":"y position","MOTION_YSCROLL":"y scroll","OPERATORS_ADD":"%1 + %2","OPERATORS_AND":"%1 and %2","OPERATORS_CONTAINS":"%1 contains %2?","OPERATORS_DIVIDE":"%1 / %2","OPERATORS_EQUALS":"%1 = %2","OPERATORS_GT":"%1 > %2","OPERATORS_JOIN":"join %1 %2","OPERATORS_LENGTH":"length of %1","OPERATORS_LETTEROF":"letter %1 of %2","OPERATORS_LT":"%1 < %2","OPERATORS_MATHOP":"%1 of %2","OPERATORS_MATHOP_10EXP":"10 ^","OPERATORS_MATHOP_ABS":"abs","OPERATORS_MATHOP_ACOS":"acos","OPERATORS_MATHOP_ASIN":"asin","OPERATORS_MATHOP_ATAN":"atan","OPERATORS_MATHOP_CEILING":"ceiling","OPERATORS_MATHOP_COS":"cos","OPERATORS_MATHOP_EEXP":"e ^","OPERATORS_MATHOP_FLOOR":"floor","OPERATORS_MATHOP_LN":"ln","OPERATORS_MATHOP_LOG":"log","OPERATORS_MATHOP_SIN":"sin","OPERATORS_MATHOP_SQRT":"sqrt","OPERATORS_MATHOP_TAN":"tan","OPERATORS_MOD":"%1 mod %2","OPERATORS_MULTIPLY":"%1 * %2","OPERATORS_NOT":"not %1","OPERATORS_OR":"%1 or %2","OPERATORS_RANDOM":"pick random %1 to %2","OPERATORS_ROUND":"round %1","OPERATORS_SUBTRACT":"%1 - %2","PROCEDURES_DEFINITION":"define %1","SENSING_ANSWER":"answer","SENSING_ASKANDWAIT":"ask %1 and wait","SENSING_COLORISTOUCHINGCOLOR":"color %1 is touching %2?","SENSING_CURRENT":"current %1","SENSING_CURRENT_DATE":"date","SENSING_CURRENT_DAYOFWEEK":"day of week","SENSING_CURRENT_HOUR":"hour","SENSING_CURRENT_MINUTE":"minute","SENSING_CURRENT_MONTH":"month","SENSING_CURRENT_SECOND":"second","SENSING_CURRENT_YEAR":"year","SENSING_DAYSSINCE2000":"days since 2000","SENSING_DISTANCETO":"distance to %1","SENSING_DISTANCETO_POINTER":"mouse-pointer","SENSING_KEYPRESSED":"key %1 pressed?","SENSING_LOUD":"loud?","SENSING_LOUDNESS":"loudness","SENSING_MOUSEDOWN":"mouse down?","SENSING_MOUSEX":"mouse x","SENSING_MOUSEY":"mouse y","SENSING_OF":"%1 of %2","SENSING_OF_BACKDROPNAME":"backdrop name","SENSING_OF_BACKDROPNUMBER":"backdrop #","SENSING_OF_COSTUMENAME":"costume name","SENSING_OF_COSTUMENUMBER":"costume #","SENSING_OF_DIRECTION":"direction","SENSING_OF_SIZE":"size","SENSING_OF_VOLUME":"volume","SENSING_OF_XPOSITION":"x position","SENSING_OF_YPOSITION":"y position","SENSING_RESETTIMER":"reset timer","SENSING_SETDRAGMODE":"set drag mode %1","SENSING_SETDRAGMODE_DRAGGABLE":"draggable","SENSING_SETDRAGMODE_NOTDRAGGABLE":"not draggable","SENSING_TIMER":"timer","SENSING_TOUCHINGCOLOR":"touching color %1?","SENSING_TOUCHINGOBJECT":"touching %1?","SENSING_TOUCHINGOBJECT_EDGE":"edge","SENSING_TOUCHINGOBJECT_POINTER":"mouse-pointer","SENSING_USERID":"user id","SENSING_USERNAME":"username","SOUND_CHANGEEFFECTBY":"change %1 effect by %2","SOUND_CHANGEVOLUMEBY":"change volume by %1","SOUND_CLEAREFFECTS":"clear sound effects","SOUND_EFFECTS_PAN":"pan left/right","SOUND_EFFECTS_PITCH":"pitch","SOUND_PLAY":"start sound %1","SOUND_PLAYUNTILDONE":"play sound %1 until done","SOUND_SETEFFECTO":"set %1 effect to %2","SOUND_SETVOLUMETO":"set volume to %1%","SOUND_STOPALLSOUNDS":"stop all sounds","SOUND_VOLUME":"volume"},"zh-tw":{"CONTROL_ALLATONCE":"全部一起","CONTROL_CLEARCOUNTER":"計數器重置","CONTROL_COUNTER":"計數器","CONTROL_CREATECLONEOF":"建立 %1 的分身","CONTROL_CREATECLONEOF_MYSELF":"自己","CONTROL_DELETETHISCLONE":"分身刪除","CONTROL_ELSE":"否則","CONTROL_FOREACH":"計數 %1 於 %2","CONTROL_FOREVER":"重複無限次","CONTROL_IF":"如果 %1 那麼","CONTROL_INCRCOUNTER":"計數器累計","CONTROL_REPEAT":"重複 %1 次","CONTROL_REPEATUNTIL":"重複直到 %1","CONTROL_STARTASCLONE":"當分身產生","CONTROL_WAIT":"等待 %1 秒","CONTROL_WAITUNTIL":"等待直到 %1","CONTROL_WHILE":"當 %1","DATA_ADDTOLIST":"添加 %1 到 %2","DATA_CHANGEVARIABLEBY":"變數 %1 改變 %2","DATA_DELETEALLOFLIST":"刪除 %1 的所有項目","DATA_DELETEOFLIST":"刪除 %2 的第 %1 項","DATA_HIDELIST":"清單 %1 隱藏","DATA_HIDEVARIABLE":"變數 %1 隱藏","DATA_INSERTATLIST":"插入 %1 到 %3 的第 %2 項","DATA_ITEMNUMOFLIST":"%1 在 %2 裡的項目編號","DATA_ITEMOFLIST":"%2 的第 %1 項","DATA_LENGTHOFLIST":"清單 %1 的長度","DATA_LISTCONTAINSITEM":"清單 %1 包含 %2？","DATA_REPLACEITEMOFLIST":"替換 %2 的第 %1 項為 %3","DATA_SETVARIABLETO":"變數 %1 設為 %2","DATA_SHOWLIST":"清單 %1 顯示","DATA_SHOWVARIABLE":"變數 %1 顯示","EVENT_BROADCAST":"廣播訊息 %1","EVENT_BROADCASTANDWAIT":"廣播訊息 %1 並等待","EVENT_WHENBACKDROPSWITCHESTO":"當背景換成 %1","EVENT_WHENBROADCASTRECEIVED":"當收到訊息 %1","EVENT_WHENFLAGCLICKED":"當 %1 被點擊","EVENT_WHENGREATERTHAN":"當 %1 > %2","EVENT_WHENGREATERTHAN_LOUDNESS":"聲音響度","EVENT_WHENGREATERTHAN_TIMER":"計時器","EVENT_WHENKEYPRESSED":"當 %1 鍵被按下","EVENT_WHENKEYPRESSED_ANY":"任何","EVENT_WHENKEYPRESSED_DOWN":"向下","EVENT_WHENKEYPRESSED_LEFT":"向左","EVENT_WHENKEYPRESSED_RIGHT":"向右","EVENT_WHENKEYPRESSED_SPACE":"空白","EVENT_WHENKEYPRESSED_UP":"向上","EVENT_WHENSTAGECLICKED":"當舞台被點擊","EVENT_WHENTHISSPRITECLICKED":"當角色被點擊","EVENT_WHENTOUCHINGOBJECT":"當角色碰到 %1","LOOKS_BACKDROPNUMBERNAME":"背景 %1","LOOKS_CHANGEEFFECTBY":"圖像效果 %1 改變 %2","LOOKS_CHANGESIZEBY":"尺寸改變 %1","LOOKS_CHANGESTRETCHBY":"伸縮改變 %1","LOOKS_CLEARGRAPHICEFFECTS":"圖像效果清除","LOOKS_COSTUMENUMBERNAME":"造型 %1","LOOKS_EFFECT_BRIGHTNESS":"亮度","LOOKS_EFFECT_COLOR":"顏色","LOOKS_EFFECT_FISHEYE":"魚眼","LOOKS_EFFECT_GHOST":"幻影","LOOKS_EFFECT_MOSAIC":"馬賽克","LOOKS_EFFECT_PIXELATE":"像素化","LOOKS_EFFECT_WHIRL":"漩渦","LOOKS_GOFORWARDBACKWARDLAYERS":"圖層 %1 移 %2 層","LOOKS_GOFORWARDBACKWARDLAYERS_BACKWARD":"下","LOOKS_GOFORWARDBACKWARDLAYERS_FORWARD":"上","LOOKS_GOTOFRONTBACK":"圖層移到 %1 層","LOOKS_GOTOFRONTBACK_BACK":"最下","LOOKS_GOTOFRONTBACK_FRONT":"最上","LOOKS_HIDE":"隱藏","LOOKS_HIDEALLSPRITES":"隱藏所有角色","LOOKS_NEXTBACKDROP_BLOCK":"背景換成下一個","LOOKS_NEXTCOSTUME":"造型換成下一個","LOOKS_NUMBERNAME_NAME":"名稱","LOOKS_NUMBERNAME_NUMBER":"編號","LOOKS_SAY":"說出 %1","LOOKS_SAYFORSECS":"說出 %1 持續 %2 秒","LOOKS_SETEFFECTTO":"圖像效果 %1 設為 %2","LOOKS_SETSIZETO":"尺寸設為 %1 %","LOOKS_SETSTRETCHTO":"伸縮設為 %1 %","LOOKS_SHOW":"顯示","LOOKS_SIZE":"尺寸","LOOKS_SWITCHBACKDROPTO":"背景換成 %1","LOOKS_SWITCHBACKDROPTOANDWAIT":"背景換成 %1 並等待","LOOKS_SWITCHCOSTUMETO":"造型換成 %1","LOOKS_THINK":"想著 %1","LOOKS_THINKFORSECS":"想著 %1 持續 %2 秒","MOTION_ALIGNSCENE":"場景 %1 對齊","MOTION_ALIGNSCENE_BOTTOMLEFT":"左下","MOTION_ALIGNSCENE_BOTTOMRIGHT":"右下","MOTION_ALIGNSCENE_MIDDLE":"中間","MOTION_ALIGNSCENE_TOPLEFT":"左上","MOTION_ALIGNSCENE_TOPRIGHT":"右上","MOTION_CHANGEXBY":"x 改變 %1","MOTION_CHANGEYBY":"y 改變 %1","MOTION_DIRECTION":"方向","MOTION_GLIDESECSTOXY":"滑行 %1 秒到 x:%2 y:%3","MOTION_GLIDETO":"滑行 %1 秒到 %2 位置","MOTION_GLIDETO_POINTER":"鼠標","MOTION_GLIDETO_RANDOM":"隨機","MOTION_GOTO":"定位到 %1 位置","MOTION_GOTOXY":"定位到 x:%1 y:%2","MOTION_GOTO_POINTER":"鼠標","MOTION_GOTO_RANDOM":"隨機","MOTION_IFONEDGEBOUNCE":"碰到邊緣就反彈","MOTION_MOVESTEPS":"移動 %1 點","MOTION_POINTINDIRECTION":"面朝 %1 度","MOTION_POINTTOWARDS":"面朝 %1 向","MOTION_POINTTOWARDS_POINTER":"鼠標","MOTION_POINTTOWARDS_RANDOM":"隨機","MOTION_SCROLLRIGHT":"滾動向右 %1","MOTION_SCROLLUP":"滾動向上 %1","MOTION_SETROTATIONSTYLE":"迴轉方式設為 %1","MOTION_SETROTATIONSTYLE_ALLAROUND":"不設限","MOTION_SETROTATIONSTYLE_DONTROTATE":"不旋轉","MOTION_SETROTATIONSTYLE_LEFTRIGHT":"左-右","MOTION_SETX":"x 設為 %1","MOTION_SETY":"y 設為 %1","MOTION_TURNLEFT":"左轉 %1 %2 度","MOTION_TURNRIGHT":"右轉 %1 %2 度","MOTION_XPOSITION":"x 座標","MOTION_XSCROLL":"x 捲軸","MOTION_YPOSITION":"y 座標","MOTION_YSCROLL":"y 捲軸","OPERATORS_ADD":"%1 + %2","OPERATORS_AND":"%1 且 %2","OPERATORS_CONTAINS":"字串 %1 包含 %2？","OPERATORS_DIVIDE":"%1 / %2","OPERATORS_EQUALS":"%1 = %2","OPERATORS_GT":"%1 > %2","OPERATORS_JOIN":"字串組合 %1 %2","OPERATORS_LENGTH":"字串 %1 的長度","OPERATORS_LETTEROF":"字串 %2 的第 %1 字","OPERATORS_LT":"%1 < %2","OPERATORS_MATHOP":"%1 數值 %2","OPERATORS_MATHOP_10EXP":"10 ^","OPERATORS_MATHOP_ABS":"絕對值","OPERATORS_MATHOP_ACOS":"acos","OPERATORS_MATHOP_ASIN":"asin","OPERATORS_MATHOP_ATAN":"atan","OPERATORS_MATHOP_CEILING":"無條件進位","OPERATORS_MATHOP_COS":"cos","OPERATORS_MATHOP_EEXP":"e ^","OPERATORS_MATHOP_FLOOR":"無條件捨去","OPERATORS_MATHOP_LN":"ln","OPERATORS_MATHOP_LOG":"log","OPERATORS_MATHOP_SIN":"sin","OPERATORS_MATHOP_SQRT":"平方根","OPERATORS_MATHOP_TAN":"tan","OPERATORS_MOD":"%1 除以 %2 的餘數","OPERATORS_MULTIPLY":"%1 * %2","OPERATORS_NOT":"%1 不成立","OPERATORS_OR":"%1 或 %2","OPERATORS_RANDOM":"隨機取數 %1 到 %2","OPERATORS_ROUND":"四捨五入數值 %1","OPERATORS_SUBTRACT":"%1 - %2","PROCEDURES_DEFINITION":"定義 %1","SENSING_ANSWER":"詢問的答案","SENSING_ASKANDWAIT":"詢問 %1 並等待","SENSING_COLORISTOUCHINGCOLOR":"顏色 %1 碰到 顏色 %2？","SENSING_CURRENT":"目前時間的 %1","SENSING_CURRENT_DATE":"日","SENSING_CURRENT_DAYOFWEEK":"週","SENSING_CURRENT_HOUR":"時","SENSING_CURRENT_MINUTE":"分","SENSING_CURRENT_MONTH":"月","SENSING_CURRENT_SECOND":"秒","SENSING_CURRENT_YEAR":"年","SENSING_DAYSSINCE2000":"2000年迄今日數","SENSING_DISTANCETO":"與 %1 的間距","SENSING_DISTANCETO_POINTER":"鼠標","SENSING_KEYPRESSED":"%1 鍵被按下？","SENSING_LOUD":"大聲？","SENSING_LOUDNESS":"聲音響度","SENSING_MOUSEDOWN":"滑鼠鍵被按下？","SENSING_MOUSEX":"鼠標的 x","SENSING_MOUSEY":"鼠標的 y","SENSING_OF":"%2 的 %1","SENSING_OF_BACKDROPNAME":"背景名稱","SENSING_OF_BACKDROPNUMBER":"背景編號","SENSING_OF_COSTUMENAME":"造型名稱","SENSING_OF_COSTUMENUMBER":"造型編號","SENSING_OF_DIRECTION":"方向","SENSING_OF_SIZE":"尺寸","SENSING_OF_VOLUME":"音量","SENSING_OF_XPOSITION":"x 座標","SENSING_OF_YPOSITION":"y 座標","SENSING_RESETTIMER":"計時器重置","SENSING_SETDRAGMODE":"拖曳方式設為 %1","SENSING_SETDRAGMODE_DRAGGABLE":"可拖曳","SENSING_SETDRAGMODE_NOTDRAGGABLE":"不可拖曳","SENSING_TIMER":"計時器","SENSING_TOUCHINGCOLOR":"碰到顏色 %1？","SENSING_TOUCHINGOBJECT":"碰到 %1？","SENSING_TOUCHINGOBJECT_EDGE":"邊緣","SENSING_TOUCHINGOBJECT_POINTER":"鼠標","SENSING_USERID":"用戶 ID","SENSING_USERNAME":"用戶名稱","SOUND_CHANGEEFFECTBY":"聲音效果 %1 改變 %2","SOUND_CHANGEVOLUMEBY":"音量改變 %1","SOUND_CLEAREFFECTS":"聲音效果清除","SOUND_EFFECTS_PAN":"聲道左/右","SOUND_EFFECTS_PITCH":"音高","SOUND_PLAY":"播放音效 %1","SOUND_PLAYUNTILDONE":"播放音效 %1 直到結束","SOUND_SETEFFECTO":"聲音效果 %1 設為 %2","SOUND_SETVOLUMETO":"音量設為 %1%","SOUND_STOPALLSOUNDS":"停播所有音效","SOUND_VOLUME":"音量"},"zh-cn":{"CONTROL_ALLATONCE":"所有脚本","CONTROL_CLEARCOUNTER":"计数器归零","CONTROL_COUNTER":"计数器","CONTROL_CREATECLONEOF":"克隆 %1","CONTROL_CREATECLONEOF_MYSELF":"自己","CONTROL_DELETETHISCLONE":"删除此克隆体","CONTROL_ELSE":"否则","CONTROL_FOREACH":"对于 %2 中的每个 %1","CONTROL_FOREVER":"重复执行","CONTROL_IF":"如果 %1 那么","CONTROL_INCRCOUNTER":"计数器加一","CONTROL_REPEAT":"重复执行 %1 次","CONTROL_REPEATUNTIL":"重复执行直到 %1","CONTROL_STARTASCLONE":"当作为克隆体启动时","CONTROL_WAIT":"等待 %1 秒","CONTROL_WAITUNTIL":"等待 %1","CONTROL_WHILE":"当 %1 重复执行","DATA_ADDTOLIST":"将 %1 加入 %2","DATA_CHANGEVARIABLEBY":"将 %1 增加 %2","DATA_DELETEALLOFLIST":"删除 %1 的全部项目","DATA_DELETEOFLIST":"删除 %2 的第 %1 项","DATA_HIDELIST":"隐藏列表 %1","DATA_HIDEVARIABLE":"隐藏变量 %1","DATA_INSERTATLIST":"在 %3 的第 %2 项前插入 %1","DATA_ITEMNUMOFLIST":"%2 中第一个 %1 的编号","DATA_ITEMOFLIST":"%2 的第 %1 项","DATA_LENGTHOFLIST":"%1 的项目数","DATA_LISTCONTAINSITEM":"%1 包含 %2 ?","DATA_REPLACEITEMOFLIST":"将 %2 的第 %1 项替换为 %3","DATA_SETVARIABLETO":"将 %1 设为 %2","DATA_SHOWLIST":"显示列表 %1","DATA_SHOWVARIABLE":"显示变量 %1","EVENT_BROADCAST":"广播 %1","EVENT_BROADCASTANDWAIT":"广播 %1 并等待","EVENT_WHENBACKDROPSWITCHESTO":"当背景换成 %1","EVENT_WHENBROADCASTRECEIVED":"当接收到 %1","EVENT_WHENFLAGCLICKED":"当 %1 被点击","EVENT_WHENGREATERTHAN":"当 %1 > %2","EVENT_WHENGREATERTHAN_LOUDNESS":"响度","EVENT_WHENGREATERTHAN_TIMER":"计时器","EVENT_WHENKEYPRESSED":"当按下 %1 键","EVENT_WHENKEYPRESSED_ANY":"任意","EVENT_WHENKEYPRESSED_DOWN":"↓","EVENT_WHENKEYPRESSED_LEFT":"←","EVENT_WHENKEYPRESSED_RIGHT":"→","EVENT_WHENKEYPRESSED_SPACE":"空格","EVENT_WHENKEYPRESSED_UP":"↑","EVENT_WHENSTAGECLICKED":"当舞台被点击","EVENT_WHENTHISSPRITECLICKED":"当角色被点击","EVENT_WHENTOUCHINGOBJECT":"当该角色碰到 %1","LOOKS_BACKDROPNUMBERNAME":"背景 %1","LOOKS_CHANGEEFFECTBY":"将 %1 特效增加 %2","LOOKS_CHANGESIZEBY":"将大小增加 %1","LOOKS_CHANGESTRETCHBY":"伸缩%1","LOOKS_CLEARGRAPHICEFFECTS":"清除图形特效","LOOKS_COSTUMENUMBERNAME":"造型 %1","LOOKS_EFFECT_BRIGHTNESS":"亮度","LOOKS_EFFECT_COLOR":"颜色","LOOKS_EFFECT_FISHEYE":"鱼眼","LOOKS_EFFECT_GHOST":"虚像","LOOKS_EFFECT_MOSAIC":"马赛克","LOOKS_EFFECT_PIXELATE":"像素化","LOOKS_EFFECT_WHIRL":"漩涡","LOOKS_GOFORWARDBACKWARDLAYERS":"%1 %2 层","LOOKS_GOFORWARDBACKWARDLAYERS_BACKWARD":"后移","LOOKS_GOFORWARDBACKWARDLAYERS_FORWARD":"前移","LOOKS_GOTOFRONTBACK":"移到最 %1 ","LOOKS_GOTOFRONTBACK_BACK":"后面","LOOKS_GOTOFRONTBACK_FRONT":"前面","LOOKS_HIDE":"隐藏","LOOKS_HIDEALLSPRITES":"隐藏所有角色","LOOKS_NEXTBACKDROP_BLOCK":"下一个背景","LOOKS_NEXTCOSTUME":"下一个造型","LOOKS_NUMBERNAME_NAME":"名称","LOOKS_NUMBERNAME_NUMBER":"编号","LOOKS_SAY":"说 %1","LOOKS_SAYFORSECS":"说 %1 %2 秒","LOOKS_SETEFFECTTO":"将 %1 特效设定为 %2","LOOKS_SETSIZETO":"将大小设为 %1","LOOKS_SETSTRETCHTO":"设置伸缩为%1 %","LOOKS_SHOW":"显示","LOOKS_SIZE":"大小","LOOKS_SWITCHBACKDROPTO":"换成 %1 背景","LOOKS_SWITCHBACKDROPTOANDWAIT":"换成 %1 背景并等待","LOOKS_SWITCHCOSTUMETO":"换成 %1 造型","LOOKS_THINK":"思考 %1","LOOKS_THINKFORSECS":"思考 %1 %2 秒","MOTION_ALIGNSCENE":"和场景 %1 对齐","MOTION_ALIGNSCENE_BOTTOMLEFT":"左下角","MOTION_ALIGNSCENE_BOTTOMRIGHT":"右下角","MOTION_ALIGNSCENE_MIDDLE":"中间","MOTION_ALIGNSCENE_TOPLEFT":"左上角","MOTION_ALIGNSCENE_TOPRIGHT":"右上角","MOTION_CHANGEXBY":"将x坐标增加 %1","MOTION_CHANGEYBY":"将y坐标增加 %1","MOTION_DIRECTION":"方向","MOTION_GLIDESECSTOXY":"在 %1 秒内滑行到 x: %2 y: %3","MOTION_GLIDETO":"在 %1 秒内滑行到 %2","MOTION_GLIDETO_POINTER":"鼠标指针","MOTION_GLIDETO_RANDOM":"随机位置","MOTION_GOTO":"移到 %1","MOTION_GOTOXY":"移到 x: %1 y: %2","MOTION_GOTO_POINTER":"鼠标指针","MOTION_GOTO_RANDOM":"随机位置","MOTION_IFONEDGEBOUNCE":"碰到边缘就反弹","MOTION_MOVESTEPS":"移动 %1 步","MOTION_POINTINDIRECTION":"面向 %1 方向","MOTION_POINTTOWARDS":"面向 %1","MOTION_POINTTOWARDS_POINTER":"鼠标指针","MOTION_POINTTOWARDS_RANDOM":"随机方向","MOTION_SCROLLRIGHT":"向右滚动 %1","MOTION_SCROLLUP":"向上滚动 %1","MOTION_SETROTATIONSTYLE":"将旋转方式设为 %1","MOTION_SETROTATIONSTYLE_ALLAROUND":"任意旋转","MOTION_SETROTATIONSTYLE_DONTROTATE":"不可旋转","MOTION_SETROTATIONSTYLE_LEFTRIGHT":"左右翻转","MOTION_SETX":"将x坐标设为 %1","MOTION_SETY":"将y坐标设为 %1","MOTION_TURNLEFT":"左转 %1 %2 度","MOTION_TURNRIGHT":"右转 %1 %2 度","MOTION_XPOSITION":"x 坐标","MOTION_XSCROLL":"x滚动位置","MOTION_YPOSITION":"y 坐标","MOTION_YSCROLL":"y滚动位置","OPERATORS_ADD":"%1 + %2","OPERATORS_AND":"%1 与 %2","OPERATORS_CONTAINS":"%1 包含 %2 ?","OPERATORS_DIVIDE":"%1 / %2","OPERATORS_EQUALS":"%1 = %2","OPERATORS_GT":"%1 > %2","OPERATORS_JOIN":"连接 %1 和 %2","OPERATORS_LENGTH":"%1 的字符数","OPERATORS_LETTEROF":"%2 的第 %1 个字符","OPERATORS_LT":"%1 < %2","OPERATORS_MATHOP":"%1 %2","OPERATORS_MATHOP_10EXP":"10 ^","OPERATORS_MATHOP_ABS":"绝对值","OPERATORS_MATHOP_ACOS":"acos","OPERATORS_MATHOP_ASIN":"asin","OPERATORS_MATHOP_ATAN":"atan","OPERATORS_MATHOP_CEILING":"向上取整","OPERATORS_MATHOP_COS":"cos","OPERATORS_MATHOP_EEXP":"e ^","OPERATORS_MATHOP_FLOOR":"向下取整","OPERATORS_MATHOP_LN":"ln","OPERATORS_MATHOP_LOG":"log","OPERATORS_MATHOP_SIN":"sin","OPERATORS_MATHOP_SQRT":"平方根","OPERATORS_MATHOP_TAN":"tan","OPERATORS_MOD":"%1 除以 %2 的余数","OPERATORS_MULTIPLY":"%1 * %2","OPERATORS_NOT":"%1 不成立","OPERATORS_OR":"%1 或 %2","OPERATORS_RANDOM":"在 %1 和 %2 之间取随机数","OPERATORS_ROUND":"四舍五入 %1","OPERATORS_SUBTRACT":"%1 - %2","PROCEDURES_DEFINITION":"定义 %1","SENSING_ANSWER":"回答","SENSING_ASKANDWAIT":"询问 %1 并等待","SENSING_COLORISTOUCHINGCOLOR":"颜色 %1 碰到 %2 ?","SENSING_CURRENT":"当前时间的 %1","SENSING_CURRENT_DATE":"日","SENSING_CURRENT_DAYOFWEEK":"星期","SENSING_CURRENT_HOUR":"时","SENSING_CURRENT_MINUTE":"分","SENSING_CURRENT_MONTH":"月","SENSING_CURRENT_SECOND":"秒","SENSING_CURRENT_YEAR":"年","SENSING_DAYSSINCE2000":"2000年至今的天数","SENSING_DISTANCETO":"到 %1 的距离","SENSING_DISTANCETO_POINTER":"鼠标指针","SENSING_KEYPRESSED":"按下 %1 键?","SENSING_LOUD":"响声？","SENSING_LOUDNESS":"响度","SENSING_MOUSEDOWN":"按下鼠标?","SENSING_MOUSEX":"鼠标的x坐标","SENSING_MOUSEY":"鼠标的y坐标","SENSING_OF":"%2 的 %1","SENSING_OF_BACKDROPNAME":"背景名称","SENSING_OF_BACKDROPNUMBER":"背景编号","SENSING_OF_COSTUMENAME":"造型名称","SENSING_OF_COSTUMENUMBER":"造型编号","SENSING_OF_DIRECTION":"方向","SENSING_OF_SIZE":"大小","SENSING_OF_VOLUME":"音量","SENSING_OF_XPOSITION":"x 坐标","SENSING_OF_YPOSITION":"y 坐标","SENSING_RESETTIMER":"计时器归零","SENSING_SETDRAGMODE":"将拖动模式设为 %1","SENSING_SETDRAGMODE_DRAGGABLE":"可拖动","SENSING_SETDRAGMODE_NOTDRAGGABLE":"不可拖动","SENSING_TIMER":"计时器","SENSING_TOUCHINGCOLOR":"碰到颜色 %1 ?","SENSING_TOUCHINGOBJECT":"碰到 %1 ?","SENSING_TOUCHINGOBJECT_EDGE":"舞台边缘","SENSING_TOUCHINGOBJECT_POINTER":"鼠标指针","SENSING_USERID":"用户id","SENSING_USERNAME":"用户名","SOUND_CHANGEEFFECTBY":"将 %1 音效增加 %2","SOUND_CHANGEVOLUMEBY":"将音量增加 %1","SOUND_CLEAREFFECTS":"清除音效","SOUND_EFFECTS_PAN":"左右平衡","SOUND_EFFECTS_PITCH":"音调","SOUND_PLAY":"播放声音 %1","SOUND_PLAYUNTILDONE":"播放声音 %1 等待播完","SOUND_SETEFFECTO":"将 %1 音效设为 %2","SOUND_SETVOLUMETO":"将音量设为 %1%","SOUND_STOPALLSOUNDS":"停止所有声音","SOUND_VOLUME":"音量"}},"BLOCKS":{"control_forever":{"l":[[{"k":"CONTROL_FOREVER"},[]],["%1",[{"s":"SUBSTACK"}]],["%1",[{"img":""}]]]},"control_repeat":{"l":[[{"k":"CONTROL_REPEAT"},[{"i":"TIMES"}]],["%1",[{"s":"SUBSTACK"}]],["%1",[{"img":""}]]]},"control_if":{"l":[[{"k":"CONTROL_IF"},[{"i":"CONDITION","b":1}]],["%1",[{"s":"SUBSTACK"}]]]},"control_if_else":{"l":[[{"k":"CONTROL_IF"},[{"i":"CONDITION","b":1}]],["%1",[{"s":"SUBSTACK"}]],[{"k":"CONTROL_ELSE"},[]],["%1",[{"s":"SUBSTACK2"}]]]},"control_wait":{"l":[[{"k":"CONTROL_WAIT"},[{"i":"DURATION"}]]]},"control_wait_until":{"l":[[{"k":"CONTROL_WAITUNTIL"},[{"i":"CONDITION","b":1}]]]},"control_repeat_until":{"l":[[{"k":"CONTROL_REPEATUNTIL"},[{"i":"CONDITION","b":1}]],["%1",[{"s":"SUBSTACK"}]],["%1",[{"img":""}]]]},"control_while":{"l":[[{"k":"CONTROL_WHILE"},[{"i":"CONDITION","b":1}]],["%1",[{"s":"SUBSTACK"}]],["%1",[{"img":""}]]]},"control_for_each":{"l":[[{"k":"CONTROL_FOREACH"},[{"f":"VARIABLE"},{"i":"VALUE"}]],["%1",[{"s":"SUBSTACK"}]]]},"control_start_as_clone":{"l":[[{"k":"CONTROL_STARTASCLONE"},[]]]},"control_create_clone_of_menu":{"l":[["%1",[{"f":"CLONE_OPTION","o":[[{"k":"CONTROL_CREATECLONEOF_MYSELF"},"_myself_"]]}]]],"o":"r"},"control_create_clone_of":{"l":[[{"k":"CONTROL_CREATECLONEOF"},[{"i":"CLONE_OPTION"}]]]},"control_delete_this_clone":{"l":[[{"k":"CONTROL_DELETETHISCLONE"},[]]]},"control_get_counter":{"l":[[{"k":"CONTROL_COUNTER"},[]]],"o":"r"},"control_incr_counter":{"l":[[{"k":"CONTROL_INCRCOUNTER"},[]]]},"control_clear_counter":{"l":[[{"k":"CONTROL_CLEARCOUNTER"},[]]]},"control_all_at_once":{"l":[[{"k":"CONTROL_ALLATONCE"},[]],["%1",[{"s":"SUBSTACK"}]]]},"data_variable":{"l":[["%1",[{"f":"VARIABLE"}]]],"o":"r"},"data_setvariableto":{"l":[[{"k":"DATA_SETVARIABLETO"},[{"f":"VARIABLE"},{"i":"VALUE"}]]]},"data_changevariableby":{"l":[[{"k":"DATA_CHANGEVARIABLEBY"},[{"f":"VARIABLE"},{"i":"VALUE"}]]]},"data_showvariable":{"l":[[{"k":"DATA_SHOWVARIABLE"},[{"f":"VARIABLE"}]]]},"data_hidevariable":{"l":[[{"k":"DATA_HIDEVARIABLE"},[{"f":"VARIABLE"}]]]},"data_listcontents":{"l":[["%1",[{"f":"LIST"}]]],"o":"r"},"data_listindexall":{"l":[["%1",[{"skip":"field_numberdropdown"}]]],"o":"r"},"data_listindexrandom":{"l":[["%1",[{"skip":"field_numberdropdown"}]]],"o":"r"},"data_addtolist":{"l":[[{"k":"DATA_ADDTOLIST"},[{"i":"ITEM"},{"f":"LIST"}]]]},"data_deleteoflist":{"l":[[{"k":"DATA_DELETEOFLIST"},[{"i":"INDEX"},{"f":"LIST"}]]]},"data_deletealloflist":{"l":[[{"k":"DATA_DELETEALLOFLIST"},[{"f":"LIST"}]]]},"data_insertatlist":{"l":[[{"k":"DATA_INSERTATLIST"},[{"i":"ITEM"},{"i":"INDEX"},{"f":"LIST"}]]]},"data_replaceitemoflist":{"l":[[{"k":"DATA_REPLACEITEMOFLIST"},[{"i":"INDEX"},{"f":"LIST"},{"i":"ITEM"}]]]},"data_itemoflist":{"l":[[{"k":"DATA_ITEMOFLIST"},[{"i":"INDEX"},{"f":"LIST"}]]],"o":"r"},"data_itemnumoflist":{"l":[[{"k":"DATA_ITEMNUMOFLIST"},[{"i":"ITEM"},{"f":"LIST"}]]],"o":"r"},"data_lengthoflist":{"l":[[{"k":"DATA_LENGTHOFLIST"},[{"f":"LIST"}]]],"o":"r"},"data_listcontainsitem":{"l":[[{"k":"DATA_LISTCONTAINSITEM"},[{"f":"LIST"},{"i":"ITEM"}]]],"o":"b"},"data_showlist":{"l":[[{"k":"DATA_SHOWLIST"},[{"f":"LIST"}]]]},"data_hidelist":{"l":[[{"k":"DATA_HIDELIST"},[{"f":"LIST"}]]]},"event_whentouchingobject":{"l":[[{"k":"EVENT_WHENTOUCHINGOBJECT"},[{"i":"TOUCHINGOBJECTMENU"}]]]},"event_touchingobjectmenu":{"l":[["%1",[{"f":"TOUCHINGOBJECTMENU","o":[[{"k":"SENSING_TOUCHINGOBJECT_POINTER"},"_mouse_"],[{"k":"SENSING_TOUCHINGOBJECT_EDGE"},"_edge_"]]}]]],"o":"r"},"event_whenflagclicked":{"l":[[{"k":"EVENT_WHENFLAGCLICKED"},[{"img":"🏁"}]]]},"event_whenthisspriteclicked":{"l":[[{"k":"EVENT_WHENTHISSPRITECLICKED"},[]]]},"event_whenstageclicked":{"l":[[{"k":"EVENT_WHENSTAGECLICKED"},[]]]},"event_whenbroadcastreceived":{"l":[[{"k":"EVENT_WHENBROADCASTRECEIVED"},[{"f":"BROADCAST_OPTION"}]]]},"event_whenbackdropswitchesto":{"l":[[{"k":"EVENT_WHENBACKDROPSWITCHESTO"},[{"f":"BACKDROP","o":[["backdrop1","BACKDROP1"]]}]]]},"event_whengreaterthan":{"l":[[{"k":"EVENT_WHENGREATERTHAN"},[{"f":"WHENGREATERTHANMENU","o":[[{"k":"EVENT_WHENGREATERTHAN_LOUDNESS"},"LOUDNESS"],[{"k":"EVENT_WHENGREATERTHAN_TIMER"},"TIMER"]]},{"i":"VALUE"}]]]},"event_broadcast_menu":{"l":[["%1",[{"f":"BROADCAST_OPTION"}]]],"o":"r"},"event_broadcast":{"l":[[{"k":"EVENT_BROADCAST"},[{"i":"BROADCAST_INPUT"}]]]},"event_broadcastandwait":{"l":[[{"k":"EVENT_BROADCASTANDWAIT"},[{"i":"BROADCAST_INPUT"}]]]},"event_whenkeypressed":{"l":[[{"k":"EVENT_WHENKEYPRESSED"},[{"f":"KEY_OPTION","o":[[{"k":"EVENT_WHENKEYPRESSED_SPACE"},"space"],[{"k":"EVENT_WHENKEYPRESSED_UP"},"up arrow"],[{"k":"EVENT_WHENKEYPRESSED_DOWN"},"down arrow"],[{"k":"EVENT_WHENKEYPRESSED_RIGHT"},"right arrow"],[{"k":"EVENT_WHENKEYPRESSED_LEFT"},"left arrow"],[{"k":"EVENT_WHENKEYPRESSED_ANY"},"any"],["a","a"],["b","b"],["c","c"],["d","d"],["e","e"],["f","f"],["g","g"],["h","h"],["i","i"],["j","j"],["k","k"],["l","l"],["m","m"],["n","n"],["o","o"],["p","p"],["q","q"],["r","r"],["s","s"],["t","t"],["u","u"],["v","v"],["w","w"],["x","x"],["y","y"],["z","z"],["0","0"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["6","6"],["7","7"],["8","8"],["9","9"]]}]]]},"looks_sayforsecs":{"l":[[{"k":"LOOKS_SAYFORSECS"},[{"i":"MESSAGE"},{"i":"SECS"}]]]},"looks_say":{"l":[[{"k":"LOOKS_SAY"},[{"i":"MESSAGE"}]]]},"looks_thinkforsecs":{"l":[[{"k":"LOOKS_THINKFORSECS"},[{"i":"MESSAGE"},{"i":"SECS"}]]]},"looks_think":{"l":[[{"k":"LOOKS_THINK"},[{"i":"MESSAGE"}]]]},"looks_show":{"l":[[{"k":"LOOKS_SHOW"},[]]]},"looks_hide":{"l":[[{"k":"LOOKS_HIDE"},[]]]},"looks_hideallsprites":{"l":[[{"k":"LOOKS_HIDEALLSPRITES"},[]]]},"looks_changeeffectby":{"l":[[{"k":"LOOKS_CHANGEEFFECTBY"},[{"f":"EFFECT","o":[[{"k":"LOOKS_EFFECT_COLOR"},"COLOR"],[{"k":"LOOKS_EFFECT_FISHEYE"},"FISHEYE"],[{"k":"LOOKS_EFFECT_WHIRL"},"WHIRL"],[{"k":"LOOKS_EFFECT_PIXELATE"},"PIXELATE"],[{"k":"LOOKS_EFFECT_MOSAIC"},"MOSAIC"],[{"k":"LOOKS_EFFECT_BRIGHTNESS"},"BRIGHTNESS"],[{"k":"LOOKS_EFFECT_GHOST"},"GHOST"]]},{"i":"CHANGE"}]]]},"looks_seteffectto":{"l":[[{"k":"LOOKS_SETEFFECTTO"},[{"f":"EFFECT","o":[[{"k":"LOOKS_EFFECT_COLOR"},"COLOR"],[{"k":"LOOKS_EFFECT_FISHEYE"},"FISHEYE"],[{"k":"LOOKS_EFFECT_WHIRL"},"WHIRL"],[{"k":"LOOKS_EFFECT_PIXELATE"},"PIXELATE"],[{"k":"LOOKS_EFFECT_MOSAIC"},"MOSAIC"],[{"k":"LOOKS_EFFECT_BRIGHTNESS"},"BRIGHTNESS"],[{"k":"LOOKS_EFFECT_GHOST"},"GHOST"]]},{"i":"VALUE"}]]]},"looks_cleargraphiceffects":{"l":[[{"k":"LOOKS_CLEARGRAPHICEFFECTS"},[]]]},"looks_changesizeby":{"l":[[{"k":"LOOKS_CHANGESIZEBY"},[{"i":"CHANGE"}]]]},"looks_setsizeto":{"l":[[{"k":"LOOKS_SETSIZETO"},[{"i":"SIZE"}]]]},"looks_size":{"l":[[{"k":"LOOKS_SIZE"},[]]],"o":"r"},"looks_changestretchby":{"l":[[{"k":"LOOKS_CHANGESTRETCHBY"},[{"i":"CHANGE"}]]]},"looks_setstretchto":{"l":[[{"k":"LOOKS_SETSTRETCHTO"},[{"i":"STRETCH"}]]]},"looks_costume":{"l":[["%1",[{"f":"COSTUME","o":[["costume1","COSTUME1"],["costume2","COSTUME2"]]}]]],"o":"r"},"looks_switchcostumeto":{"l":[[{"k":"LOOKS_SWITCHCOSTUMETO"},[{"i":"COSTUME"}]]]},"looks_nextcostume":{"l":[[{"k":"LOOKS_NEXTCOSTUME"},[]]]},"looks_switchbackdropto":{"l":[[{"k":"LOOKS_SWITCHBACKDROPTO"},[{"i":"BACKDROP"}]]]},"looks_backdrops":{"l":[["%1",[{"f":"BACKDROP","o":[["backdrop1","BACKDROP1"]]}]]],"o":"r"},"looks_gotofrontback":{"l":[[{"k":"LOOKS_GOTOFRONTBACK"},[{"f":"FRONT_BACK","o":[[{"k":"LOOKS_GOTOFRONTBACK_FRONT"},"front"],[{"k":"LOOKS_GOTOFRONTBACK_BACK"},"back"]]}]]]},"looks_goforwardbackwardlayers":{"l":[[{"k":"LOOKS_GOFORWARDBACKWARDLAYERS"},[{"f":"FORWARD_BACKWARD","o":[[{"k":"LOOKS_GOFORWARDBACKWARDLAYERS_FORWARD"},"forward"],[{"k":"LOOKS_GOFORWARDBACKWARDLAYERS_BACKWARD"},"backward"]]},{"i":"NUM"}]]]},"looks_backdropnumbername":{"l":[[{"k":"LOOKS_BACKDROPNUMBERNAME"},[{"f":"NUMBER_NAME","o":[[{"k":"LOOKS_NUMBERNAME_NUMBER"},"number"],[{"k":"LOOKS_NUMBERNAME_NAME"},"name"]]}]]],"o":"r"},"looks_costumenumbername":{"l":[[{"k":"LOOKS_COSTUMENUMBERNAME"},[{"f":"NUMBER_NAME","o":[[{"k":"LOOKS_NUMBERNAME_NUMBER"},"number"],[{"k":"LOOKS_NUMBERNAME_NAME"},"name"]]}]]],"o":"r"},"looks_switchbackdroptoandwait":{"l":[[{"k":"LOOKS_SWITCHBACKDROPTOANDWAIT"},[{"i":"BACKDROP"}]]]},"looks_nextbackdrop":{"l":[[{"k":"LOOKS_NEXTBACKDROP_BLOCK"},[]]]},"motion_movesteps":{"l":[[{"k":"MOTION_MOVESTEPS"},[{"i":"STEPS"}]]]},"motion_turnright":{"l":[[{"k":"MOTION_TURNRIGHT"},[{"img":"↻"},{"i":"DEGREES"}]]]},"motion_turnleft":{"l":[[{"k":"MOTION_TURNLEFT"},[{"img":"↺"},{"i":"DEGREES"}]]]},"motion_pointindirection":{"l":[[{"k":"MOTION_POINTINDIRECTION"},[{"i":"DIRECTION"}]]]},"motion_pointtowards_menu":{"l":[["%1",[{"f":"TOWARDS","o":[[{"k":"MOTION_POINTTOWARDS_POINTER"},"_mouse_"],[{"k":"MOTION_POINTTOWARDS_RANDOM"},"_random_"]]}]]],"o":"r"},"motion_pointtowards":{"l":[[{"k":"MOTION_POINTTOWARDS"},[{"i":"TOWARDS"}]]]},"motion_goto_menu":{"l":[["%1",[{"f":"TO","o":[[{"k":"MOTION_GOTO_POINTER"},"_mouse_"],[{"k":"MOTION_GOTO_RANDOM"},"_random_"]]}]]],"o":"r"},"motion_gotoxy":{"l":[[{"k":"MOTION_GOTOXY"},[{"i":"X"},{"i":"Y"}]]]},"motion_goto":{"l":[[{"k":"MOTION_GOTO"},[{"i":"TO"}]]]},"motion_glidesecstoxy":{"l":[[{"k":"MOTION_GLIDESECSTOXY"},[{"i":"SECS"},{"i":"X"},{"i":"Y"}]]]},"motion_glideto_menu":{"l":[["%1",[{"f":"TO","o":[[{"k":"MOTION_GLIDETO_POINTER"},"_mouse_"],[{"k":"MOTION_GLIDETO_RANDOM"},"_random_"]]}]]],"o":"r"},"motion_glideto":{"l":[[{"k":"MOTION_GLIDETO"},[{"i":"SECS"},{"i":"TO"}]]]},"motion_changexby":{"l":[[{"k":"MOTION_CHANGEXBY"},[{"i":"DX"}]]]},"motion_setx":{"l":[[{"k":"MOTION_SETX"},[{"i":"X"}]]]},"motion_changeyby":{"l":[[{"k":"MOTION_CHANGEYBY"},[{"i":"DY"}]]]},"motion_sety":{"l":[[{"k":"MOTION_SETY"},[{"i":"Y"}]]]},"motion_ifonedgebounce":{"l":[[{"k":"MOTION_IFONEDGEBOUNCE"},[]]]},"motion_setrotationstyle":{"l":[[{"k":"MOTION_SETROTATIONSTYLE"},[{"f":"STYLE","o":[[{"k":"MOTION_SETROTATIONSTYLE_LEFTRIGHT"},"left-right"],[{"k":"MOTION_SETROTATIONSTYLE_DONTROTATE"},"don't rotate"],[{"k":"MOTION_SETROTATIONSTYLE_ALLAROUND"},"all around"]]}]]]},"motion_xposition":{"l":[[{"k":"MOTION_XPOSITION"},[]]],"o":"r"},"motion_yposition":{"l":[[{"k":"MOTION_YPOSITION"},[]]],"o":"r"},"motion_direction":{"l":[[{"k":"MOTION_DIRECTION"},[]]],"o":"r"},"motion_scroll_right":{"l":[[{"k":"MOTION_SCROLLRIGHT"},[{"i":"DISTANCE"}]]]},"motion_scroll_up":{"l":[[{"k":"MOTION_SCROLLUP"},[{"i":"DISTANCE"}]]]},"motion_align_scene":{"l":[[{"k":"MOTION_ALIGNSCENE"},[{"f":"ALIGNMENT","o":[[{"k":"MOTION_ALIGNSCENE_BOTTOMLEFT"},"bottom-left"],[{"k":"MOTION_ALIGNSCENE_BOTTOMRIGHT"},"bottom-right"],[{"k":"MOTION_ALIGNSCENE_MIDDLE"},"middle"],[{"k":"MOTION_ALIGNSCENE_TOPLEFT"},"top-left"],[{"k":"MOTION_ALIGNSCENE_TOPRIGHT"},"top-right"]]}]]]},"motion_xscroll":{"l":[[{"k":"MOTION_XSCROLL"},[]]],"o":"r"},"motion_yscroll":{"l":[[{"k":"MOTION_YSCROLL"},[]]],"o":"r"},"operator_add":{"l":[[{"k":"OPERATORS_ADD"},[{"i":"NUM1"},{"i":"NUM2"}]]],"o":"r"},"operator_subtract":{"l":[[{"k":"OPERATORS_SUBTRACT"},[{"i":"NUM1"},{"i":"NUM2"}]]],"o":"r"},"operator_multiply":{"l":[[{"k":"OPERATORS_MULTIPLY"},[{"i":"NUM1"},{"i":"NUM2"}]]],"o":"r"},"operator_divide":{"l":[[{"k":"OPERATORS_DIVIDE"},[{"i":"NUM1"},{"i":"NUM2"}]]],"o":"r"},"operator_random":{"l":[[{"k":"OPERATORS_RANDOM"},[{"i":"FROM"},{"i":"TO"}]]],"o":"r"},"operator_lt":{"l":[[{"k":"OPERATORS_LT"},[{"i":"OPERAND1"},{"i":"OPERAND2"}]]],"o":"b"},"operator_equals":{"l":[[{"k":"OPERATORS_EQUALS"},[{"i":"OPERAND1"},{"i":"OPERAND2"}]]],"o":"b"},"operator_gt":{"l":[[{"k":"OPERATORS_GT"},[{"i":"OPERAND1"},{"i":"OPERAND2"}]]],"o":"b"},"operator_and":{"l":[[{"k":"OPERATORS_AND"},[{"i":"OPERAND1","b":1},{"i":"OPERAND2","b":1}]]],"o":"b"},"operator_or":{"l":[[{"k":"OPERATORS_OR"},[{"i":"OPERAND1","b":1},{"i":"OPERAND2","b":1}]]],"o":"b"},"operator_not":{"l":[[{"k":"OPERATORS_NOT"},[{"i":"OPERAND","b":1}]]],"o":"b"},"operator_join":{"l":[[{"k":"OPERATORS_JOIN"},[{"i":"STRING1"},{"i":"STRING2"}]]],"o":"r"},"operator_letter_of":{"l":[[{"k":"OPERATORS_LETTEROF"},[{"i":"LETTER"},{"i":"STRING"}]]],"o":"r"},"operator_length":{"l":[[{"k":"OPERATORS_LENGTH"},[{"i":"STRING"}]]],"o":"r"},"operator_contains":{"l":[[{"k":"OPERATORS_CONTAINS"},[{"i":"STRING1"},{"i":"STRING2"}]]],"o":"b"},"operator_mod":{"l":[[{"k":"OPERATORS_MOD"},[{"i":"NUM1"},{"i":"NUM2"}]]],"o":"r"},"operator_round":{"l":[[{"k":"OPERATORS_ROUND"},[{"i":"NUM"}]]],"o":"r"},"operator_mathop":{"l":[[{"k":"OPERATORS_MATHOP"},[{"f":"OPERATOR","o":[[{"k":"OPERATORS_MATHOP_ABS"},"abs"],[{"k":"OPERATORS_MATHOP_FLOOR"},"floor"],[{"k":"OPERATORS_MATHOP_CEILING"},"ceiling"],[{"k":"OPERATORS_MATHOP_SQRT"},"sqrt"],[{"k":"OPERATORS_MATHOP_SIN"},"sin"],[{"k":"OPERATORS_MATHOP_COS"},"cos"],[{"k":"OPERATORS_MATHOP_TAN"},"tan"],[{"k":"OPERATORS_MATHOP_ASIN"},"asin"],[{"k":"OPERATORS_MATHOP_ACOS"},"acos"],[{"k":"OPERATORS_MATHOP_ATAN"},"atan"],[{"k":"OPERATORS_MATHOP_LN"},"ln"],[{"k":"OPERATORS_MATHOP_LOG"},"log"],[{"k":"OPERATORS_MATHOP_EEXP"},"e ^"],[{"k":"OPERATORS_MATHOP_10EXP"},"10 ^"]]},{"i":"NUM"}]]],"o":"r"},"procedures_definition":{"l":[[{"k":"PROCEDURES_DEFINITION"},[{"s":"custom_block"}]]]},"argument_reporter_boolean":{"l":[[" %1",[{"skip":"field_label_serializable"}]]],"o":"b"},"argument_reporter_string_number":{"l":[[" %1",[{"skip":"field_label_serializable"}]]],"o":"r"},"argument_editor_boolean":{"l":[[" %1",[{"skip":"field_input_removable"}]]],"o":"b"},"argument_editor_string_number":{"l":[[" %1",[{"skip":"field_input_removable"}]]],"o":"r"},"sensing_touchingobject":{"l":[[{"k":"SENSING_TOUCHINGOBJECT"},[{"i":"TOUCHINGOBJECTMENU"}]]],"o":"b"},"sensing_touchingobjectmenu":{"l":[["%1",[{"f":"TOUCHINGOBJECTMENU","o":[[{"k":"SENSING_TOUCHINGOBJECT_POINTER"},"_mouse_"],[{"k":"SENSING_TOUCHINGOBJECT_EDGE"},"_edge_"]]}]]],"o":"r"},"sensing_touchingcolor":{"l":[[{"k":"SENSING_TOUCHINGCOLOR"},[{"i":"COLOR"}]]],"o":"b"},"sensing_coloristouchingcolor":{"l":[[{"k":"SENSING_COLORISTOUCHINGCOLOR"},[{"i":"COLOR"},{"i":"COLOR2"}]]],"o":"b"},"sensing_distanceto":{"l":[[{"k":"SENSING_DISTANCETO"},[{"i":"DISTANCETOMENU"}]]],"o":"r"},"sensing_distancetomenu":{"l":[["%1",[{"f":"DISTANCETOMENU","o":[[{"k":"SENSING_DISTANCETO_POINTER"},"_mouse_"]]}]]],"o":"r"},"sensing_askandwait":{"l":[[{"k":"SENSING_ASKANDWAIT"},[{"i":"QUESTION"}]]]},"sensing_answer":{"l":[[{"k":"SENSING_ANSWER"},[]]],"o":"r"},"sensing_keypressed":{"l":[[{"k":"SENSING_KEYPRESSED"},[{"i":"KEY_OPTION"}]]],"o":"b"},"sensing_keyoptions":{"l":[["%1",[{"f":"KEY_OPTION","o":[[{"k":"EVENT_WHENKEYPRESSED_SPACE"},"space"],[{"k":"EVENT_WHENKEYPRESSED_UP"},"up arrow"],[{"k":"EVENT_WHENKEYPRESSED_DOWN"},"down arrow"],[{"k":"EVENT_WHENKEYPRESSED_RIGHT"},"right arrow"],[{"k":"EVENT_WHENKEYPRESSED_LEFT"},"left arrow"],[{"k":"EVENT_WHENKEYPRESSED_ANY"},"any"],["a","a"],["b","b"],["c","c"],["d","d"],["e","e"],["f","f"],["g","g"],["h","h"],["i","i"],["j","j"],["k","k"],["l","l"],["m","m"],["n","n"],["o","o"],["p","p"],["q","q"],["r","r"],["s","s"],["t","t"],["u","u"],["v","v"],["w","w"],["x","x"],["y","y"],["z","z"],["0","0"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["6","6"],["7","7"],["8","8"],["9","9"]]}]]],"o":"r"},"sensing_mousedown":{"l":[[{"k":"SENSING_MOUSEDOWN"},[]]],"o":"b"},"sensing_mousex":{"l":[[{"k":"SENSING_MOUSEX"},[]]],"o":"r"},"sensing_mousey":{"l":[[{"k":"SENSING_MOUSEY"},[]]],"o":"r"},"sensing_setdragmode":{"l":[[{"k":"SENSING_SETDRAGMODE"},[{"f":"DRAG_MODE","o":[[{"k":"SENSING_SETDRAGMODE_DRAGGABLE"},"draggable"],[{"k":"SENSING_SETDRAGMODE_NOTDRAGGABLE"},"not draggable"]]}]]]},"sensing_loudness":{"l":[[{"k":"SENSING_LOUDNESS"},[]]],"o":"r"},"sensing_loud":{"l":[[{"k":"SENSING_LOUD"},[]]],"o":"b"},"sensing_timer":{"l":[[{"k":"SENSING_TIMER"},[]]],"o":"r"},"sensing_resettimer":{"l":[[{"k":"SENSING_RESETTIMER"},[]]]},"sensing_of_object_menu":{"l":[["%1",[{"f":"OBJECT","o":[["Sprite1","Sprite1"],["Stage","_stage_"]]}]]],"o":"r"},"sensing_of":{"l":[[{"k":"SENSING_OF"},[{"f":"PROPERTY","o":[[{"k":"SENSING_OF_XPOSITION"},"x position"],[{"k":"SENSING_OF_YPOSITION"},"y position"],[{"k":"SENSING_OF_DIRECTION"},"direction"],[{"k":"SENSING_OF_COSTUMENUMBER"},"costume #"],[{"k":"SENSING_OF_COSTUMENAME"},"costume name"],[{"k":"SENSING_OF_SIZE"},"size"],[{"k":"SENSING_OF_VOLUME"},"volume"],[{"k":"SENSING_OF_BACKDROPNUMBER"},"backdrop #"],[{"k":"SENSING_OF_BACKDROPNAME"},"backdrop name"]]},{"i":"OBJECT"}]]],"o":"r"},"sensing_current":{"l":[[{"k":"SENSING_CURRENT"},[{"f":"CURRENTMENU","o":[[{"k":"SENSING_CURRENT_YEAR"},"YEAR"],[{"k":"SENSING_CURRENT_MONTH"},"MONTH"],[{"k":"SENSING_CURRENT_DATE"},"DATE"],[{"k":"SENSING_CURRENT_DAYOFWEEK"},"DAYOFWEEK"],[{"k":"SENSING_CURRENT_HOUR"},"HOUR"],[{"k":"SENSING_CURRENT_MINUTE"},"MINUTE"],[{"k":"SENSING_CURRENT_SECOND"},"SECOND"]]}]]],"o":"r"},"sensing_dayssince2000":{"l":[[{"k":"SENSING_DAYSSINCE2000"},[]]],"o":"r"},"sensing_username":{"l":[[{"k":"SENSING_USERNAME"},[]]],"o":"r"},"sensing_userid":{"l":[[{"k":"SENSING_USERID"},[]]],"o":"r"},"sound_sounds_menu":{"l":[["%1",[{"f":"SOUND_MENU","o":[["1","0"],["2","1"],["3","2"],["4","3"],["5","4"],["6","5"],["7","6"],["8","7"],["9","8"],["10","9"],["call a function",null]]}]]],"o":"r"},"sound_play":{"l":[[{"k":"SOUND_PLAY"},[{"i":"SOUND_MENU"}]]]},"sound_playuntildone":{"l":[[{"k":"SOUND_PLAYUNTILDONE"},[{"i":"SOUND_MENU"}]]]},"sound_stopallsounds":{"l":[[{"k":"SOUND_STOPALLSOUNDS"},[]]]},"sound_seteffectto":{"l":[[{"k":"SOUND_SETEFFECTO"},[{"f":"EFFECT","o":[[{"k":"SOUND_EFFECTS_PITCH"},"PITCH"],[{"k":"SOUND_EFFECTS_PAN"},"PAN"]]},{"i":"VALUE"}]]]},"sound_changeeffectby":{"l":[[{"k":"SOUND_CHANGEEFFECTBY"},[{"f":"EFFECT","o":[[{"k":"SOUND_EFFECTS_PITCH"},"PITCH"],[{"k":"SOUND_EFFECTS_PAN"},"PAN"]]},{"i":"VALUE"}]]]},"sound_cleareffects":{"l":[[{"k":"SOUND_CLEAREFFECTS"},[]]]},"sound_changevolumeby":{"l":[[{"k":"SOUND_CHANGEVOLUMEBY"},[{"i":"VOLUME"}]]]},"sound_setvolumeto":{"l":[[{"k":"SOUND_SETVOLUMETO"},[{"i":"VOLUME"}]]]},"sound_volume":{"l":[[{"k":"SOUND_VOLUME"},[]]],"o":"r"}}};
+
 
 /***/ },
 
