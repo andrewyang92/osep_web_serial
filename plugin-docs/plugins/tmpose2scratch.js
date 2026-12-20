@@ -18,6 +18,10 @@ OSEP.addPlugin({
     "網路",
     "攝影機"
   ],
+  "categories": [
+    "ml",
+    "vision"
+  ],
   "color": {
     "primary": "#4C97FF",
     "secondary": "#4C97FF",

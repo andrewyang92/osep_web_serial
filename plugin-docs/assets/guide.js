@@ -35,7 +35,8 @@ window.OSEP_GUIDE_HTML = `
 <div class="prose"><table>
 <thead><tr><th>欄位</th><th>說明</th></tr></thead><tbody>
 <tr><td><code>tagline</code></td><td>一句話介紹，顯示在卡片和擴充功能頁最上方</td></tr>
-<tr><td><code>tags</code></td><td>分類標籤，例如 <code>['人工智慧', '影像']</code>，首頁可以用標籤篩選</td></tr>
+<tr><td><code>tags</code></td><td>分類標籤，例如 <code>['人工智慧', '影像']</code>，顯示在首頁的卡片上，也可以搜尋</td></tr>
+<tr><td><code>categories</code></td><td>首頁的大類別（可以好幾個），用代號：<code>hardware</code> 硬體、<code>ml</code> 機器學習、<code>vision</code> 圖像辨識、<code>ai</code> 生成式 AI、<code>language</code> 文字與語音、<code>data</code> 資料與圖表、<code>iot</code> 網路與物聯網。沒有標 <code>hardware</code> 的都算「軟體」，中英文共用</td></tr>
 <tr><td><code>needs</code></td><td>使用需求，例如 <code>['網路', '攝影機']</code></td></tr>
 <tr><td><code>overview</code></td><td>「這個擴充功能可以做什麼？」的內容</td></tr>
 <tr><td><code>highlights</code></td><td>重點卡片：<code>{icon: '💬', title: '…', text: '…'}</code></td></tr>
@@ -174,7 +175,8 @@ window.OSEP_GUIDE_HTML_EN = `
 <div class="prose"><table>
 <thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>tagline</code></td><td>One sentence shown on the card and at the top of the plugin page</td></tr>
-<tr><td><code>tags</code></td><td>Category tags. The home page can filter by tag</td></tr>
+<tr><td><code>tags</code></td><td>Short tags shown on the home page card; also searchable</td></tr>
+<tr><td><code>categories</code></td><td>Broad categories on the home page (one or more codes): <code>hardware</code>, <code>ml</code> (machine learning), <code>vision</code> (image recognition), <code>ai</code> (generative AI), <code>language</code> (text and speech), <code>data</code> (data and charts), <code>iot</code> (web and IoT). Anything without <code>hardware</code> counts as Software. Shared by both languages</td></tr>
 <tr><td><code>needs</code></td><td>What the plugin needs, for example internet or a camera</td></tr>
 <tr><td><code>overview</code></td><td>The "What does this plugin do?" section</td></tr>
 <tr><td><code>highlights</code></td><td>Feature cards: <code>{icon: '💬', title: '…', text: '…'}</code></td></tr>

@@ -34,7 +34,7 @@
             addTitle: '新增擴充功能說明',
             addText: '照著步驟，幾分鐘就能把新擴充功能加進來',
             noPlugin: '沒有符合的擴充功能',
-            all: '全部',
+            all: '全部', categories: '擴充功能類別',
             matchBlocks: '符合的積木',
             nBlocks: n => `${n} 塊`,
             noBlock: '沒有符合的積木，換個關鍵字試試',
@@ -90,7 +90,7 @@
             addTitle: 'Add a plugin page',
             addText: 'Follow the steps to add a new plugin in a few minutes',
             noPlugin: 'No matching plugins',
-            all: 'All',
+            all: 'All', categories: 'Extension categories',
             matchBlocks: 'Matching blocks',
             nBlocks: n => `${n} block${n === 1 ? '' : 's'}`,
             noBlock: 'No matching blocks. Try another word.',
@@ -296,7 +296,11 @@
     const AUTHOR_LINKS = {
         'Andrew Yang': 'https://github.com/andrewyang92',
         'gasolin': 'https://github.com/gasolin',
-        'Sugiura Lab': 'https://github.com/sugiura-lab'
+        'Sugiura Lab': 'https://github.com/sugiura-lab',
+        'estea chen': 'https://github.com/estea8968',
+        'champierre': 'https://github.com/champierre',
+        'Champierre': 'https://github.com/champierre',
+        'Yengawa Lab': 'https://github.com/microbit-more'
     };
     const authorHtml = author => String(author).split(/(\s*[、,]\s*)/).map(part => {
         const url = AUTHOR_LINKS[part.trim()];
@@ -338,15 +342,26 @@
         document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
     };
     const totalBlocks = () => OSEP.plugins.reduce((n, p) => n + OSEP.blocksOf(p).length, 0);
-    const allTags = () => {
-        const set = [];
-        OSEP.plugins.forEach(p => p.tags.forEach(t => {
-            if (!isTodo(t) && set.indexOf(t) < 0) set.push(t);
-        }));
-        return set;
+    /**
+     * 首頁的大類別。資料檔用 categories 標明屬於哪些類別（可以好幾個）；
+     * 「軟體」不用標，沒有標 hardware 的都算。
+     */
+    const CATEGORIES = [
+        {id: 'software', icon: '💻', zh: '軟體', en: 'Software'},
+        {id: 'hardware', icon: '🔌', zh: '硬體', en: 'Hardware'},
+        {id: 'ml', icon: '🧠', zh: '機器學習', en: 'Machine learning'},
+        {id: 'vision', icon: '👁️', zh: '圖像辨識', en: 'Image recognition'},
+        {id: 'ai', icon: '💬', zh: '生成式 AI', en: 'Generative AI'},
+        {id: 'language', icon: '🗣️', zh: '文字與語音', en: 'Text and speech'},
+        {id: 'data', icon: '📊', zh: '資料與圖表', en: 'Data and charts'},
+        {id: 'iot', icon: '🌐', zh: '網路與物聯網', en: 'Web and IoT'}
+    ];
+    const inCategory = (p, id) => {
+        const cats = p.categories || [];
+        return id === 'software' ? cats.indexOf('hardware') < 0 : cats.indexOf(id) >= 0;
     };
 
-    let homeState = {q: '', tag: ''};
+    let homeState = {q: '', cat: ''};
 
     const renderHome = () => {
         setNav('home');
@@ -373,38 +388,39 @@
         const draw = () => {
             body.innerHTML = '';
             const q = homeState.q.trim().toLowerCase();
-            const tags = allTags();
             const list = OSEP.plugins.filter(p => {
-                if (homeState.tag && p.tags.indexOf(homeState.tag) < 0) return false;
+                if (homeState.cat && !inCategory(p, homeState.cat)) return false;
                 if (!q) return true;
                 const hay = [p.name, p.subName, p.tagline, p.overview, p.tags.join(' ')].join(' ').toLowerCase();
                 return hay.indexOf(q) >= 0;
             });
 
+            const chips = h(`<div class="cats" role="group" aria-label="${esc(T('categories'))}"></div>`);
+            [{id: '', icon: '✦', zh: T('all'), en: T('all')}].concat(CATEGORIES).forEach(c => {
+                const n = c.id ? OSEP.plugins.filter(p => inCategory(p, c.id)).length : OSEP.plugins.length;
+                const on = homeState.cat === c.id;
+                const b = h(`<button class="cat${on ? ' on' : ''}" aria-pressed="${on}"><span class="cat-icon">${c.icon}</span>${esc(c[LANG])}<span class="cat-n">${n}</span></button>`);
+                b.onclick = () => {
+                    homeState.cat = c.id;
+                    draw();
+                    const now = $('.cat.on', body);
+                    if (now) now.focus({preventScroll: true});
+                };
+                chips.appendChild(b);
+            });
+            body.appendChild(chips);
+
             const grid = h('<div class="grid"></div>');
             list.forEach(p => grid.appendChild(pluginCard(p)));
-            if (!q && !homeState.tag) {
+            if (!q && !homeState.cat) {
                 grid.appendChild(h(`<a class="pcard add" href="#/guide"><div><div class="plus">＋</div><b>${esc(T('addTitle'))}</b><br><span>${esc(T('addText'))}</span></div></a>`));
             }
             body.appendChild(grid);
             if (!list.length) body.appendChild(h(`<div class="empty">${esc(T('noPlugin'))}</div>`));
 
-            if (tags.length > 1 && !q) {
-                const chips = h(`<div class="chips" style="margin-top:22px"></div>`);
-                [''].concat(tags).forEach(t => {
-                    const c = h(`<button class="chip${homeState.tag === t ? ' on' : ''}">${t ? esc(t) : esc(T('all'))}</button>`);
-                    c.onclick = () => {
-                        homeState.tag = t;
-                        draw();
-                    };
-                    chips.appendChild(c);
-                });
-                body.insertBefore(chips, grid.nextSibling);
-            }
-
             if (q) {
                 const hits = [];
-                OSEP.plugins.forEach(p => OSEP.blocksOf(p, true).forEach(b => {
+                OSEP.plugins.filter(p => !homeState.cat || inCategory(p, homeState.cat)).forEach(p => OSEP.blocksOf(p, true).forEach(b => {
                     const hay = [b.text, b.otherText, b.opcode, b.summary, plainText(b.detail),
                         Object.keys(b.args || {}).map(k => [(b.args[k].options || []).join(' '), b.args[k].desc].join(' ')).join(' ')]
                         .join(' ').toLowerCase();

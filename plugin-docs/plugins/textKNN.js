@@ -17,6 +17,10 @@ OSEP.addPlugin({
     "離線"
   ],
   "needs": [],
+  "categories": [
+    "ml",
+    "language"
+  ],
   "color": {
     "primary": "#1FA38A",
     "secondary": "#178A74",
