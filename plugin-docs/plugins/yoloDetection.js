@@ -19,7 +19,7 @@ OSEP.addPlugin({
     "攝影機（辨識視訊時）"
   ],
   "categories": [
-    "vision"
+    "perception"
   ],
   "color": {
     "primary": "#6A35D9",

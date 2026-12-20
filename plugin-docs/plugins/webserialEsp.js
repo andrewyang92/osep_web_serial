@@ -21,8 +21,7 @@ OSEP.addPlugin({
     "USB 傳輸線"
   ],
   "categories": [
-    "hardware",
-    "iot"
+    "hardware"
   ],
   "color": {
     "primary": "#0C5986",

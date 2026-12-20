@@ -19,7 +19,7 @@ OSEP.addPlugin({
     "OpenAI 金鑰（付費）"
   ],
   "categories": [
-    "ai"
+    "genai"
   ],
   "color": {
     "primary": "#f95834",

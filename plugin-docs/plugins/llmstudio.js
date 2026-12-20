@@ -18,7 +18,7 @@ OSEP.addPlugin({
     "LM Studio 軟體"
   ],
   "categories": [
-    "ai"
+    "genai"
   ],
   "color": {
     "primary": "#f95834",

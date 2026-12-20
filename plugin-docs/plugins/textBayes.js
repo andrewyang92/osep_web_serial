@@ -18,8 +18,7 @@ OSEP.addPlugin({
   ],
   "needs": [],
   "categories": [
-    "ml",
-    "language"
+    "ml"
   ],
   "color": {
     "primary": "#3A7BD5",

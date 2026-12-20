@@ -342,24 +342,28 @@
         document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
     };
     const totalBlocks = () => OSEP.plugins.reduce((n, p) => n + OSEP.blocksOf(p).length, 0);
-    /**
-     * 首頁的大類別。資料檔用 categories 標明屬於哪些類別（可以好幾個）；
-     * 「軟體」不用標，沒有標 hardware 的都算。
-     */
+    /** 首頁的六大類（依使用者的「擴充功能分類清單」）。資料檔的 categories 填代號，每個擴充功能歸一類 */
     const CATEGORIES = [
-        {id: 'software', icon: '💻', zh: '軟體', en: 'Software'},
-        {id: 'hardware', icon: '🔌', zh: '硬體', en: 'Hardware'},
-        {id: 'ml', icon: '🧠', zh: '機器學習', en: 'Machine learning'},
-        {id: 'vision', icon: '👁️', zh: '圖像辨識', en: 'Image recognition'},
-        {id: 'ai', icon: '💬', zh: '生成式 AI', en: 'Generative AI'},
-        {id: 'language', icon: '🗣️', zh: '文字與語音', en: 'Text and speech'},
-        {id: 'data', icon: '📊', zh: '資料與圖表', en: 'Data and charts'},
-        {id: 'iot', icon: '🌐', zh: '網路與物聯網', en: 'Web and IoT'}
+        {id: 'hardware', icon: '🔌', zh: '硬體控制', en: 'Hardware control',
+            descZh: '連接開發板，用積木控制 LED、馬達、感測器。',
+            descEn: 'Connect a board and control LEDs, motors and sensors with blocks.'},
+        {id: 'iot', icon: '🌐', zh: '物聯網', en: 'Internet of Things',
+            descZh: '讓裝置連上網路收送訊息、觸發通知。',
+            descEn: 'Send and receive messages over the internet and trigger notifications.'},
+        {id: 'data', icon: '📊', zh: '資料處理', en: 'Data processing',
+            descZh: '讀取網路上的資料，再整理、轉換、畫成圖表。',
+            descEn: 'Read data from the web, then organize, convert and chart it.'},
+        {id: 'perception', icon: '👁️', zh: 'AI 感知辨識', en: 'AI recognition',
+            descZh: '使用已訓練好的模型，辨識影像、聲音或文字。',
+            descEn: 'Use ready-trained models to recognize images, sound or text.'},
+        {id: 'ml', icon: '🧠', zh: '機器學習', en: 'Machine learning',
+            descZh: '在 Scratch 裡用自己的資料訓練模型，看得到演算法怎麼運作。',
+            descEn: 'Train models with your own data in Scratch and see how the algorithms work.'},
+        {id: 'genai', icon: '💬', zh: '生成式 AI', en: 'Generative AI',
+            descZh: '串接大型語言模型，做對話、寫作等自然語言任務。',
+            descEn: 'Use large language models for chatting, writing and other language tasks.'}
     ];
-    const inCategory = (p, id) => {
-        const cats = p.categories || [];
-        return id === 'software' ? cats.indexOf('hardware') < 0 : cats.indexOf(id) >= 0;
-    };
+    const inCategory = (p, id) => (p.categories || []).indexOf(id) >= 0;
 
     let homeState = {q: '', cat: ''};
 
@@ -410,12 +414,26 @@
             });
             body.appendChild(chips);
 
-            const grid = h('<div class="grid"></div>');
-            list.forEach(p => grid.appendChild(pluginCard(p)));
-            if (!q && !homeState.cat) {
-                grid.appendChild(h(`<a class="pcard add" href="#/guide"><div><div class="plus">＋</div><b>${esc(T('addTitle'))}</b><br><span>${esc(T('addText'))}</span></div></a>`));
+            const addCard = () => h(`<a class="pcard add" href="#/guide"><div><div class="plus">＋</div><b>${esc(T('addTitle'))}</b><br><span>${esc(T('addText'))}</span></div></a>`);
+            const showGrid = (items, withAdd) => {
+                const grid = h('<div class="grid"></div>');
+                items.forEach(p => grid.appendChild(pluginCard(p)));
+                if (withAdd) grid.appendChild(addCard());
+                body.appendChild(grid);
+            };
+            if (q) {
+                showGrid(list);
+            } else {
+                // 沒有搜尋時分區顯示，每一類有標題和說明；選了類別就只剩那一區
+                CATEGORIES.filter(c => !homeState.cat || homeState.cat === c.id).forEach(c => {
+                    const items = list.filter(p => inCategory(p, c.id));
+                    if (!items.length) return;
+                    body.appendChild(h(`<div class="cat-head"><h2>${c.icon} ${esc(c[LANG])}</h2><p>${esc(EN ? c.descEn : c.descZh)}</p></div>`));
+                    showGrid(items);
+                });
+                // 忘了填類別的也要看得到；「新增擴充功能」卡片放在最後
+                if (!homeState.cat) showGrid(list.filter(p => !CATEGORIES.some(c => inCategory(p, c.id))), true);
             }
-            body.appendChild(grid);
             if (!list.length) body.appendChild(h(`<div class="empty">${esc(T('noPlugin'))}</div>`));
 
             if (q) {

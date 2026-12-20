@@ -209,6 +209,13 @@ img { max-width: 100%; }
 .cat:focus-visible { outline: 3px solid var(--lilac); outline-offset: 2px; }
 .cat.on { background: var(--purple-deep); border-color: var(--purple-deep); color: #fff; }
 .cat-n { font-size: 13px; opacity: .7; }
+.pcard-foot { gap: 12px; }
+.pcard-foot span:first-child { white-space: nowrap; }
+.cat-head { margin: 40px 0 18px; }
+.cats + .cat-head { margin-top: 0; }
+.cat-head h2 { margin: 0 0 4px; font-size: 25px; }
+.cat-head p { margin: 0; color: var(--ink-2); font-size: 16.5px; }
+.grid + .grid { margin-top: 24px; }
 
 .tag {
     display: inline-block;

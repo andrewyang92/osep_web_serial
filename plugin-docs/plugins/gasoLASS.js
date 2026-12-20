@@ -18,7 +18,6 @@ OSEP.addPlugin({
     "網路"
   ],
   "categories": [
-    "data",
     "iot"
   ],
   "color": {

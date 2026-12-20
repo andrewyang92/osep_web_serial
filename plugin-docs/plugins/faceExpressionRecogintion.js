@@ -19,7 +19,7 @@ OSEP.addPlugin({
     "攝影機"
   ],
   "categories": [
-    "vision"
+    "perception"
   ],
   "color": {
     "primary": "#3AACFD",

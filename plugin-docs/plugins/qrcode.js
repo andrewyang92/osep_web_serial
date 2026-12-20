@@ -17,7 +17,7 @@ OSEP.addPlugin({
     "攝影機（掃相機時）"
   ],
   "categories": [
-    "vision"
+    "perception"
   ],
   "color": {
     "primary": "#4C97FF",

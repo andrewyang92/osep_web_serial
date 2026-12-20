@@ -20,8 +20,7 @@ OSEP.addPlugin({
     "Gemini 金鑰"
   ],
   "categories": [
-    "ai",
-    "vision"
+    "genai"
   ],
   "color": {
     "primary": "#0000CD",

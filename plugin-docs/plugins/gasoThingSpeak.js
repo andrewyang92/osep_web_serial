@@ -18,7 +18,6 @@ OSEP.addPlugin({
     "ThingSpeak 帳號"
   ],
   "categories": [
-    "data",
     "iot"
   ],
   "color": {

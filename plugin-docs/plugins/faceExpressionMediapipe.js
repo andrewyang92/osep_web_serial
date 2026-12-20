@@ -19,7 +19,7 @@ OSEP.addPlugin({
     "網路"
   ],
   "categories": [
-    "vision"
+    "perception"
   ],
   "color": {
     "primary": "#1E9E8F",

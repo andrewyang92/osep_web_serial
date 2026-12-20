@@ -20,8 +20,7 @@ OSEP.addPlugin({
     "Google 試算表"
   ],
   "categories": [
-    "data",
-    "iot"
+    "data"
   ],
   "color": {
     "primary": "#08086E",

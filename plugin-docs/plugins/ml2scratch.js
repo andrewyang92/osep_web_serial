@@ -20,8 +20,7 @@ OSEP.addPlugin({
     "網路"
   ],
   "categories": [
-    "ml",
-    "vision"
+    "ml"
   ],
   "color": {
     "primary": "#4C97FF",

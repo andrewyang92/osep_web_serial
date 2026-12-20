@@ -21,8 +21,7 @@ OSEP.addPlugin({
     "麥克風（聲音模型）"
   ],
   "categories": [
-    "ml",
-    "vision"
+    "perception"
   ],
   "color": {
     "primary": "#4C97FF",
