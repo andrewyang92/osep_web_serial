@@ -421,19 +421,10 @@
                 if (withAdd) grid.appendChild(addCard());
                 body.appendChild(grid);
             };
-            if (q) {
-                showGrid(list);
-            } else {
-                // 沒有搜尋時分區顯示，每一類有標題和說明；選了類別就只剩那一區
-                CATEGORIES.filter(c => !homeState.cat || homeState.cat === c.id).forEach(c => {
-                    const items = list.filter(p => inCategory(p, c.id));
-                    if (!items.length) return;
-                    body.appendChild(h(`<div class="cat-head"><h2>${c.icon} ${esc(c[LANG])}</h2><p>${esc(EN ? c.descEn : c.descZh)}</p></div>`));
-                    showGrid(items);
-                });
-                // 忘了填類別的也要看得到；「新增擴充功能」卡片放在最後
-                if (!homeState.cat) showGrid(list.filter(p => !CATEGORIES.some(c => inCategory(p, c.id))), true);
-            }
+            // 選了類別時，上面顯示那一類的標題和說明；順序都照 plugins/list.js（和 OSEP Scratch 的「選擇擴充功能」相同）
+            const cat = CATEGORIES.find(c => c.id === homeState.cat);
+            if (cat) body.appendChild(h(`<div class="cat-head"><h2>${cat.icon} ${esc(cat[LANG])}</h2><p>${esc(EN ? cat.descEn : cat.descZh)}</p></div>`));
+            showGrid(list, !q && !cat);
             if (!list.length) body.appendChild(h(`<div class="empty">${esc(T('noPlugin'))}</div>`));
 
             if (q) {

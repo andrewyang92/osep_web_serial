@@ -211,11 +211,9 @@ img { max-width: 100%; }
 .cat-n { font-size: 13px; opacity: .7; }
 .pcard-foot { gap: 12px; }
 .pcard-foot span:first-child { white-space: nowrap; }
-.cat-head { margin: 40px 0 18px; }
-.cats + .cat-head { margin-top: 0; }
+.cat-head { margin: 0 0 18px; }
 .cat-head h2 { margin: 0 0 4px; font-size: 25px; }
 .cat-head p { margin: 0; color: var(--ink-2); font-size: 16.5px; }
-.grid + .grid { margin-top: 24px; }
 
 .tag {
     display: inline-block;
