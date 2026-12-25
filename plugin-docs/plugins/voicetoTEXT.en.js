@@ -14,7 +14,7 @@ OSEP.addText('voicetoTEXT', 'en', {
     "Microphone",
     "Internet"
   ],
-  overview: "Control Scratch with your voice. It understands Traditional Chinese, English, Japanese, Korean, Simplified Chinese and Cantonese.\n\n### Three ways to use it\n- **One question, one answer**: [[listenAndWait]] stops after one sentence; the result is in [[voicetoTEXT]]\n- **React to keywords**: run [[beginVoice]], then use [[whenHeard]]\n- **Keep a transcript**: run [[beginVoice]], then read [[allText]]\n\n> ! It only works in **Chrome or Edge**, and you must allow the microphone the first time. Sound is sent to the browser maker's servers for recognition (Google for Chrome), so do not say personal information.\n\n> The newer blocks (such as [[listenAndWait]] and [[whenHeard]]) exist only in the **new** OSEP. The old version has 5 blocks: start, pause, language, text and clear.",
+  overview: "Control Scratch with your voice. It understands Traditional Chinese, English, Japanese, Korean, Simplified Chinese, Cantonese and Taiwanese (Hokkien).\n\n### Three ways to use it\n- **One question, one answer**: [[listenAndWait]] stops after one sentence; the result is in [[voicetoTEXT]]\n- **React to keywords**: run [[beginVoice]], then use [[whenHeard]]\n- **Keep a transcript**: run [[beginVoice]], then read [[allText]]\n\n### Speaking Taiwanese\nChoose \"Taiwanese (Hokkien)\" in [[setLang]]; the other blocks work the same way.\n- The result is written in **Mandarin words**, not Taiwanese writing, so [[whenHeard]] needs Mandarin words too.\n- Each sentence takes over 10 seconds to recognize, longer when a whole class uses it.\n- Say one sentence at a time, under 9 seconds, then pause.\n\n> ! It only works in **Chrome or Edge**, and you must allow the microphone the first time. Sound is sent to the browser maker's servers for recognition (Google for Chrome). Taiwanese is sent to a recognition server on Hugging Face (running MediaTek Research's Breeze ASR 26 model). Do not say personal information.\n\n> The newer blocks (such as [[listenAndWait]] and [[whenHeard]]) exist only in the **new** OSEP. The old version has 5 blocks: start, pause, language, text and clear.",
   groups: [
     {
       name: "Start and pause"
@@ -37,7 +37,8 @@ OSEP.addText('voicetoTEXT', 'en', {
       },
       summary: "Sets which language to listen for.",
       tips: [
-        "It listens for one language at a time."
+        "It listens for one language at a time.",
+        "\"Taiwanese (Hokkien)\" exists only in the new OSEP."
       ]
     },
     beginVoice: {
@@ -261,6 +262,10 @@ OSEP.addText('voicetoTEXT', 'en', {
   ],
   faq: [
     {
+      q: "You chose Taiwanese and nothing happens?",
+      a: "Wait about 20 seconds. The server sleeps when nobody uses it, so the first sentence may take a minute or two. If there is still nothing, [[errorText]] shows the reason."
+    },
+    {
       q: "Nothing happens?",
       a: "Check that you use Chrome or Edge, the microphone is allowed, and you are online. [[errorText]] shows the reason."
     },
@@ -270,6 +275,10 @@ OSEP.addText('voicetoTEXT', 'en', {
     }
   ],
   changelog: [
+    {
+      date: "2026-12-25",
+      text: "Added Taiwanese (Hokkien)"
+    },
     {
       date: "2026-12-20",
       text: "Documentation page created"

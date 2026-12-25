@@ -18,8 +18,10 @@ const blockIconURI =
 // - 語系選單存固定的值，換介面語言開舊專案也對得上；改語系會馬上套用
 // - 新增：一句話並等待、當辨識到一句話、當聽到、還沒說完的文字、全部語音文字、正在辨識、錯誤訊息
 // opcode、原本 5 塊積木的文字都不變。
+// 2026-12-25 語系加「台語」：瀏覽器沒有台語辨識，改用 taigi-rec.js（錄音後送到 Breeze ASR 26 的伺服器）。
 
 const core = require('./stt-core');
+const TaigiRecognition = require('./taigi-rec');
 
 // new/ 注入時 patch_new.py 會把這個 id 換掉（帽子積木的 opcode 前面是插件 id）
 const EXT_ID = 'voicetoTEXT';
@@ -39,7 +41,9 @@ class voicetoTEXT {
         theLocale = this._setLocale();
         this.runtime = runtime;
 
-        this._rec = null; // SpeechRecognition，第一次開始才建立
+        this._rec = null; // 目前用的辨識器（下面兩個之一）
+        this._browserRec = null; // SpeechRecognition，第一次開始才建立
+        this._taigiRec = null; // 台語，第一次開始才建立
         this._lang = core.DEFAULT_LANG;
         this._active = false; // 已呼叫 start()，還沒收到 end
         this._wanted = false; // 使用者要它繼續聽（還沒按暫停）
@@ -188,8 +192,13 @@ class voicetoTEXT {
     // ---- 辨識器 ----
 
     _create () {
-        if (this._rec) return this._rec;
-        const Recognition = getRecognitionClass();
+        const isTaigi = this._lang === core.TAIGI;
+        const made = isTaigi ? this._taigiRec : this._browserRec;
+        if (made) {
+            this._rec = made;
+            return made;
+        }
+        const Recognition = isTaigi ? TaigiRecognition : getRecognitionClass();
         if (!Recognition) {
             this._error = 'unsupported';
             return null;
@@ -204,6 +213,8 @@ class voicetoTEXT {
         rec.onresult = event => this._onResult(event);
         rec.onerror = event => this._onError(event);
         rec.onend = () => this._onEnd();
+        if (isTaigi) this._taigiRec = rec;
+        else this._browserRec = rec;
         this._rec = rec;
         return rec;
     }
@@ -215,6 +226,8 @@ class voicetoTEXT {
         const rec = this._create();
         if (!rec) return false;
         rec.lang = this._lang;
+        // 台語辨識要等，「一句話並等待」錄到一句就先關麥克風
+        if (rec === this._taigiRec) rec.continuous = !this._once;
         this._lastError = '';
         this._startedAt = Date.now();
         try {
@@ -265,7 +278,23 @@ class voicetoTEXT {
         if (core.isFatal(err)) {
             this._wanted = false;
             this._once = false;
+        } else if (this._rec && this._rec === this._taigiRec) {
+            // 那句話已經送出去但沒有結果：讓等待中的積木繼續，不要一直等，也不要留著上一句
+            if (this._waiters.length) this._text = '';
+            if (this._once) {
+                this._once = false;
+                this._wanted = false;
+                if (this._rec && this._active) this._rec.stop();
+            }
+            this._resolveWaiters();
         }
+    }
+
+    /** 台語關掉麥克風後還在辨識剩下的句子時，又要開始聽：重新開麥克風，不用等辨識完。 */
+    _resumeTaigi () {
+        if (!this._active || !this._rec || this._rec !== this._taigiRec || this._lang !== core.TAIGI) return;
+        this._rec.continuous = !this._once;
+        this._rec.start();
     }
 
     _onEnd () {
@@ -338,7 +367,8 @@ class voicetoTEXT {
         this._wanted = true;
         this._once = false;
         this._quickEnds = 0;
-        if (!this._active) this._startNow();
+        if (this._active) this._resumeTaigi();
+        else this._startNow();
     }
 
     pauseVoice () {
@@ -352,7 +382,7 @@ class voicetoTEXT {
     }
 
     listenAndWait () {
-        if (!getRecognitionClass()) {
+        if (this._lang !== core.TAIGI && !getRecognitionClass()) {
             this._error = 'unsupported';
             return;
         }
@@ -363,6 +393,7 @@ class voicetoTEXT {
                 this._wanted = true;
                 this._once = true;
                 this._quickEnds = 0;
+                this._resumeTaigi();
                 if (!this._active && !this._startNow()) {
                     this._wanted = false;
                     this._once = false;

@@ -10,9 +10,12 @@ const LANGS = [
     {value: '日文', code: 'ja-JP', alias: ['ja', 'ja-jp', 'japanese', '日本語', '日語']},
     {value: '한국어', code: 'ko-KR', alias: ['ko', 'ko-kr', 'korean', '韓文', '韓語']},
     {value: '简中文', code: 'cmn-Hans-CN', alias: ['zh-cn', 'zh-hans-cn', 'zh-hans', '簡中文', 'chinese (simplified)', '簡體中文', '简体中文', '普通话']},
-    {value: '粵語', code: 'yue-Hant-HK', alias: ['zh-hk', 'yue', 'cantonese', '廣東話', '粤语']}
+    {value: '粵語', code: 'yue-Hant-HK', alias: ['zh-hk', 'yue', 'cantonese', '廣東話', '粤语']},
+    // 瀏覽器沒有台語，改用自己的辨識器（taigi-rec.js）
+    {value: '台語', code: 'nan-TW', alias: ['nan', 'taigi', 'taiwanese', 'taiwanese (hokkien)', 'hokkien', '臺語', '台语', '台灣話', '閩南語', '闽南语']}
 ];
 const DEFAULT_LANG = 'cmn-Hant-TW';
+const TAIGI = 'nan-TW';
 
 /**
  * 選單值、語言代碼或常見名稱 → 語言代碼。
@@ -29,9 +32,9 @@ const matchLang = function (value) {
     return null;
 };
 
-// 中文、日文、粵語句子之間不加空白，其他語言（含韓文）用空白分開
+// 中文、日文、粵語、台語句子之間不加空白，其他語言（含韓文）用空白分開
 const isCJK = function (code) {
-    return /^(cmn|zh|ja|yue)/i.test(String(code || ''));
+    return /^(cmn|zh|ja|yue|nan)/i.test(String(code || ''));
 };
 
 const joinText = function (list, code) {
@@ -91,6 +94,7 @@ const shouldRestart = function (wanted, lastError, quickEnds) {
 module.exports = {
     LANGS,
     DEFAULT_LANG,
+    TAIGI,
     matchLang,
     isCJK,
     joinText,
