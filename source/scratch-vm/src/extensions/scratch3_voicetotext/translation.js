@@ -37,9 +37,9 @@ export const beginVoice = {
 
 // 選單顯示的文字；存進專案的值固定用 stt-core.js 的 LANGS[].value（原作者中文介面的文字）
 export const lang_List = {
-    'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese', 'Taiwanese (Hokkien)'],
-    'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語', '台語'],
-    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语', '台语'],
+    'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese'],
+    'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語'],
+    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语'],
 };
 
 export const setLang ={
@@ -127,16 +127,6 @@ export const errors = {
         'en': "This language is not supported.",
         'zh-tw': "不支援這個語言",
         'zh-cn': '不支持这个语言'
-    },
-    'taigi-server': {
-        'en': "The Taiwanese recognition server cannot be reached. Please try again later.",
-        'zh-tw': "連不到台語辨識伺服器，請稍後再試",
-        'zh-cn': '连不上台语识别服务器，请稍后再试'
-    },
-    'taigi-busy': {
-        'en': "Too many sentences at once. Please wait a moment before speaking.",
-        'zh-tw': "台語辨識來不及處理，請等一下再說",
-        'zh-cn': '台语识别来不及处理，请稍等再说'
     },
     'bad-lang': {
         'en': "Unknown language.",

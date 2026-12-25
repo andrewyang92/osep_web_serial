@@ -579,5 +579,29 @@ window.OSEP_EXAMPLE_FILES = {
       "examples/handpose2scratch/en-1.sb3",
       "examples/handpose2scratch/en-2.sb3"
     ]
+  },
+  "taigiToText": {
+    "zh": [
+      null,
+      null,
+      null
+    ],
+    "new": {
+      "zh": [
+        "examples/taigiToText/zh-1-new.sb3",
+        "examples/taigiToText/zh-2-new.sb3",
+        "examples/taigiToText/zh-3-new.sb3"
+      ],
+      "en": [
+        "examples/taigiToText/en-1-new.sb3",
+        "examples/taigiToText/en-2-new.sb3",
+        "examples/taigiToText/en-3-new.sb3"
+      ]
+    },
+    "en": [
+      null,
+      null,
+      null
+    ]
   }
 };

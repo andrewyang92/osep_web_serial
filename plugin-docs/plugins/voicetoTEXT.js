@@ -8,7 +8,7 @@ OSEP.addPlugin({
   "name": "語音轉文字",
   "nameEn": "Speech to Text",
   "author": "estea chen",
-  "updated": "2026-12-25",
+  "updated": "2026-12-20",
   "tags": [
     "語音",
     "文字",
@@ -32,7 +32,7 @@ OSEP.addPlugin({
   "blockIcon": "images/voicetoTEXT/block-icon.png",
   "source": "../node_modules/scratch-vm/src/extensions/scratch3_voicetotext",
   "tagline": "對麥克風說話，把說的內容變成文字，或聽到某個詞就執行程式。",
-  "overview": "用說的控制 Scratch。支援繁中文、英文、日文、韓文、简中文、粵語和台語。\n\n### 三種用法\n- **問一句、答一句**：[[listenAndWait]]，聽完一句話就停，結果在 [[voicetoTEXT]]\n- **聽到關鍵字就動作**：[[beginVoice]] 開始後，用 [[whenHeard]]\n- **連續記錄**：[[beginVoice]] 開始後，用 [[allText]] 看全部內容\n\n### 說台語\n[[setLang]] 選「台語」，其他積木用法不變。\n- 結果是**華語的字**，不是台文，[[whenHeard]] 也要填華語的字。\n- 說完一句要等十幾秒才有結果，全班一起用會更久。\n- 一次一句，不要超過 9 秒，說完停一下。\n\n> ! 只能在 **Chrome 或 Edge** 使用，第一次要允許網站使用麥克風。聲音會送到瀏覽器公司的伺服器辨識（Chrome 是 Google）；台語會送到 Hugging Face 上的辨識伺服器（使用聯發創新基地的 Breeze ASR 26 模型）。不要說出個人資料。\n\n> 上表的新積木（例如 [[listenAndWait]]、[[whenHeard]]）在 OSEP **新版**才有；舊版只有開始、暫停、語言、語音文字和清除 5 塊。",
+  "overview": "用說的控制 Scratch。支援繁中文、英文、日文、韓文、简中文和粵語。\n\n### 三種用法\n- **問一句、答一句**：[[listenAndWait]]，聽完一句話就停，結果在 [[voicetoTEXT]]\n- **聽到關鍵字就動作**：[[beginVoice]] 開始後，用 [[whenHeard]]\n- **連續記錄**：[[beginVoice]] 開始後，用 [[allText]] 看全部內容\n\n> ! 只能在 **Chrome 或 Edge** 使用，第一次要允許網站使用麥克風。聲音會送到瀏覽器公司的伺服器辨識（Chrome 是 Google），不要說出個人資料。\n\n> 上表的新積木（例如 [[listenAndWait]]、[[whenHeard]]）在 OSEP **新版**才有；舊版只有開始、暫停、語言、語音文字和清除 5 塊。",
   "highlights": [],
   "groups": [
     {
@@ -53,8 +53,7 @@ OSEP.addPlugin({
                 "日文",
                 "한국어",
                 "简中文",
-                "粵語",
-                "台語"
+                "粵語"
               ],
               "value": "繁中文",
               "values": [
@@ -63,8 +62,7 @@ OSEP.addPlugin({
                 "日文",
                 "한국어",
                 "简中文",
-                "粵語",
-                "台語"
+                "粵語"
               ],
               "optionsEn": [
                 "Chinese (Traditional)",
@@ -72,8 +70,7 @@ OSEP.addPlugin({
                 "Japanese",
                 "Korean",
                 "Chinese (Simplified)",
-                "Cantonese",
-                "Taiwanese (Hokkien)"
+                "Cantonese"
               ],
               "valueEn": "Chinese (Traditional)",
               "acceptReporters": true,
@@ -83,8 +80,7 @@ OSEP.addPlugin({
           "summary": "設定要聽哪一種語言。",
           "detail": "",
           "tips": [
-            "一次只能聽一種語言。",
-            "「台語」在 OSEP 新版才有。"
+            "一次只能聽一種語言。"
           ]
         },
         {
@@ -394,8 +390,8 @@ OSEP.addPlugin({
   ],
   "faq": [
     {
-      "q": "選台語，說完沒有反應？",
-      "a": "先等 20 秒左右。伺服器太久沒人用會休眠，第一次可能要等一兩分鐘。還是沒有的話，用 [[errorText]] 看原因。"
+      "q": "可以聽台語嗎？",
+      "a": "請改用「台語轉文字」擴充功能。"
     },
     {
       "q": "沒有反應？",
@@ -407,10 +403,6 @@ OSEP.addPlugin({
     }
   ],
   "changelog": [
-    {
-      "date": "2026-12-25",
-      "text": "語言加入台語"
-    },
     {
       "date": "2026-12-20",
       "text": "建立說明頁"

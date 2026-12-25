@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 // 台語辨識器：錄麥克風 → 切成一句一句 → 送到 Hugging Face Space（Breeze ASR 26）辨識。
-// 介面做得和瀏覽器的 SpeechRecognition 一樣（start／stop／abort、onstart／onresult／onerror／onend），
-// index.js 可以用同一套流程。辨識結果是華語漢字，不是台文。
+// onresult(文字)、onerror(錯誤代碼)、onend()：麥克風關了而且全部辨識完。
 
 const taigi = require('./taigi-core');
 
@@ -14,7 +13,7 @@ const RETRY_LIMIT = 90 * 1000; // 伺服器休眠後要重新啟動，最多等�
 
 class TaigiRecognition {
     constructor () {
-        this.continuous = true; // false：錄到一句就關掉麥克風
+        this._continuous = true; // false：錄到一句就關掉麥克風
         this._session = 0; // 每次開、關麥克風都加 1，慢回來的舊權限要求就不算
         this._recording = false;
         this._running = false; // start() 之後、onend 之前
@@ -25,7 +24,19 @@ class TaigiRecognition {
         this._run = 0; // abort() 後加 1，舊的辨識結果就不算
     }
 
-    start () {
+    /** 麥克風開著（或正在等使用者允許） */
+    get listening () {
+        return this._recording;
+    }
+
+    /** 有句子送出去了，還在等文字 */
+    get recognizing () {
+        return this._sending;
+    }
+
+    /** continuous：true 一直聽到 stop()，false 聽到一句就關麥克風。 */
+    start (continuous) {
+        this._continuous = continuous;
         if (this._recording) return;
         this._recording = true;
         this._running = true;
@@ -33,7 +44,7 @@ class TaigiRecognition {
         const devices = typeof navigator !== 'undefined' && navigator.mediaDevices;
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!devices || !devices.getUserMedia || !Context) {
-            // 等 start() 結束後再通知，和瀏覽器的辨識器一樣
+            // 等 start() 結束後再通知
             Promise.resolve().then(() => this._fail(session, 'audio-capture'));
             return;
         }
@@ -46,7 +57,6 @@ class TaigiRecognition {
                     return;
                 }
                 this._openMic(stream, Context);
-                if (this.onstart) this.onstart();
             })
             .catch(e => {
                 const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
@@ -76,7 +86,7 @@ class TaigiRecognition {
     _fail (session, error) {
         if (session !== this._session) return;
         this._closeMic();
-        if (this.onerror) this.onerror({error});
+        if (this.onerror) this.onerror(error);
         this._endIfIdle();
     }
 
@@ -92,7 +102,7 @@ class TaigiRecognition {
             const sentence = this._segmenter.push(down.push(event.inputBuffer.getChannelData(0)));
             if (!sentence) return;
             this._enqueue(sentence);
-            if (!this.continuous) this._closeMic();
+            if (!this._continuous) this._closeMic();
         };
         // 要留著參考，不然會被回收而停止錄音；輸出沒有寫資料，所以不會從喇叭放出來
         this._source = context.createMediaStreamSource(stream);
@@ -125,7 +135,7 @@ class TaigiRecognition {
 
     _enqueue (samples) {
         if (this._queue.length >= MAX_QUEUE) {
-            if (this.onerror) this.onerror({error: 'taigi-busy'});
+            if (this.onerror) this.onerror('busy');
             return;
         }
         this._queue.push(taigi.encodeWav(samples));
@@ -151,13 +161,10 @@ class TaigiRecognition {
         };
         this._send(wav, run, Date.now()).then(
             text => finish(() => {
-                if (!text || !this.onresult) return;
-                const result = [{transcript: text}];
-                result.isFinal = true;
-                this.onresult({resultIndex: 0, results: [result]});
+                if (text && this.onresult) this.onresult(text);
             }),
             error => finish(() => {
-                if (this.onerror) this.onerror({error: (error && error.code) || 'taigi-server'});
+                if (this.onerror) this.onerror((error && error.code) || 'server');
             })
         );
     }
@@ -172,17 +179,16 @@ class TaigiRecognition {
         return fetch(`${SERVER}/transcribe`, {method: 'POST', body: form, signal: controller.signal})
             .then(response => {
                 if (response.ok) return response.json().then(data => String(data.text || '').trim());
-                if (response.status === 503) return failed('taigi-loading');
-                if (response.status === 429) return failed('taigi-busy');
-                return failed('taigi-server');
+                if (response.status === 503) return failed('loading');
+                return failed('server');
             })
             .catch(e => {
-                if (controller.signal.aborted) return failed('taigi-server');
+                if (controller.signal.aborted) return failed('server');
                 if (navigator.onLine === false) return failed('network');
                 // 啟動中的伺服器回的錯誤頁沒有跨網域許可，瀏覽器只會說連線失敗（沒有 code），一樣再試
-                const starting = !e.code || e.code === 'taigi-loading';
+                const starting = !e.code || e.code === 'loading';
                 if (!starting) throw e;
-                if (Date.now() - since > RETRY_LIMIT) return failed('taigi-server');
+                if (Date.now() - since > RETRY_LIMIT) return failed('server');
                 return new Promise(resolve => {
                     this._retryTimer = setTimeout(resolve, RETRY_DELAY);
                 }).then(() => (run === this._run ? this._send(wav, run, since) : ''));

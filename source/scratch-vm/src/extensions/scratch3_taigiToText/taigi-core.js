@@ -148,4 +148,16 @@ const encodeWav = function (samples) {
     return buffer;
 };
 
-module.exports = {RATE, Downsampler, Segmenter, encodeWav, MAX_LENGTH};
+// 比對用：去掉空白、標點，英文不分大小寫
+const normalize = function (text) {
+    return String(text === undefined || text === null ? '' : text)
+        .toLowerCase()
+        .replace(/[\s.,!?;:'"`~()[\]{}<>\-_/\\|，。！？；：、「」『』（）《》〈〉…—～·]/g, '');
+};
+
+const contains = function (text, phrase) {
+    const p = normalize(phrase);
+    return Boolean(p) && normalize(text).indexOf(p) >= 0;
+};
+
+module.exports = {RATE, Downsampler, Segmenter, encodeWav, contains};

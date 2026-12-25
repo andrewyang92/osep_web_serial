@@ -71707,7 +71707,8 @@ const builtinExtensions = {
   textBayes: () => __webpack_require__(/*! ../extensions/scratch3_textBayes */ "./node_modules/scratch-vm/src/extensions/scratch3_textBayes/index.js"),
   linearRegression: () => __webpack_require__(/*! ../extensions/scratch3_linearRegression */ "./node_modules/scratch-vm/src/extensions/scratch3_linearRegression/index.js"),
   textKNN: () => __webpack_require__(/*! ../extensions/scratch3_textKNN */ "./node_modules/scratch-vm/src/extensions/scratch3_textKNN/index.js"),
-  hierarchicalClustering: () => __webpack_require__(/*! ../extensions/scratch3_hierarchicalClustering */ "./node_modules/scratch-vm/src/extensions/scratch3_hierarchicalClustering/index.js")
+  hierarchicalClustering: () => __webpack_require__(/*! ../extensions/scratch3_hierarchicalClustering */ "./node_modules/scratch-vm/src/extensions/scratch3_hierarchicalClustering/index.js"),
+  taigiToText: () => __webpack_require__(/*! ../extensions/scratch3_taigiToText */ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/index.js")
 };
 builtinExtensions['qrcode'] = () => __webpack_require__(/*! ../extensions/scratch3_qrcode */ "./node_modules/scratch-vm/src/extensions/scratch3_qrcode/index.js");
 builtinExtensions['tmpose2scratch'] = () => __webpack_require__(/*! ../extensions/scratch3_tmpose2scratch */ "./node_modules/scratch-vm/src/extensions/scratch3_tmpose2scratch/index.js");
@@ -83032,367 +83033,6 @@ module.exports = {"MSG":{"en":{"CONTROL_ALLATONCE":"all at once","CONTROL_CLEARC
 
 /***/ },
 
-/***/ "./node_modules/scratch-vm/src/extensions/scratch3_voicetotext/taigi-core.js"
-/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
-(module, exports, __webpack_require__) {
-
-// Copyright (c) 2026 Andrew Yang
-// SPDX-License-Identifier: BSD-3-Clause
-// 台語辨識用的錄音處理（不依賴瀏覽器，可在 Node 測試）：降取樣、切句、包成 WAV。
-
-const RATE = 16000; // 辨識模型用的取樣率
-
-/** 把麥克風的取樣率（通常 48000）轉成 16000，可以一段一段接著餵。 */
-class Downsampler {
-    constructor (inRate) {
-        this._ratio = inRate / RATE;
-        this._sum = 0;
-        this._count = 0;
-        this._pos = 0;
-    }
-
-    push (input) {
-        if (this._ratio <= 1) return Float32Array.from(input);
-        const out = [];
-        for (let i = 0; i < input.length; i++) {
-            this._sum += input[i];
-            this._count++;
-            this._pos++;
-            if (this._pos >= this._ratio) {
-                out.push(this._sum / this._count);
-                this._sum = 0;
-                this._count = 0;
-                this._pos -= this._ratio;
-            }
-        }
-        return Float32Array.from(out);
-    }
-}
-
-const rms = function (samples) {
-    if (!samples.length) return 0;
-    let sum = 0;
-    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
-    return Math.sqrt(sum / samples.length);
-};
-
-const concat = function (chunks) {
-    const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-    let at = 0;
-    chunks.forEach(c => {
-        out.set(c, at);
-        at += c.length;
-    });
-    return out;
-};
-
-const PRE_ROLL = 0.3 * RATE; // 開口前多留一點，第一個字才不會被切掉
-const END_SILENCE = 0.8 * RATE; // 停頓多久算一句說完
-const MIN_SPEECH = 0.25 * RATE; // 比這個短的當作雜音
-const MAX_LENGTH = 9.5 * RATE; // 伺服器一次最多收 10 秒
-const MIN_THRESHOLD = 0.008;
-const MAX_THRESHOLD = 0.05;
-
-/** 用音量切句：push() 一小段聲音，一句說完時回傳那句的聲音，否則回傳 null。 */
-class Segmenter {
-    constructor () {
-        this._floor = 0.002; // 環境音量
-        this._reset();
-        this._pre = [];
-        this._preLength = 0;
-    }
-
-    _reset () {
-        this._chunks = [];
-        this._length = 0;
-        this._speech = 0;
-        this._silence = 0;
-        this._quietest = Infinity;
-        this._speaking = false;
-    }
-
-    push (samples) {
-        if (!samples.length) return null;
-        const level = rms(samples);
-        const threshold = Math.min(MAX_THRESHOLD, Math.max(MIN_THRESHOLD, this._floor * 3));
-        if (!this._speaking) {
-            if (level < threshold) {
-                this._floor = (this._floor * 0.95) + (level * 0.05);
-                this._pre.push(samples);
-                this._preLength += samples.length;
-                while (this._preLength - this._pre[0].length >= PRE_ROLL) {
-                    this._preLength -= this._pre.shift().length;
-                }
-                return null;
-            }
-            this._speaking = true;
-            this._chunks = this._pre;
-            this._length = this._preLength;
-            this._pre = [];
-            this._preLength = 0;
-        }
-        // 再加這一段會超過上限，就先把前面的送出去，這一段留給下一句
-        if (this._length + samples.length > MAX_LENGTH) {
-            // 整整 9.5 秒都沒停：可能是環境很吵，把環境音量調高
-            this._floor = Math.max(this._floor, this._quietest);
-            const out = this.flush();
-            this._pre = [samples];
-            this._preLength = samples.length;
-            return out;
-        }
-        this._chunks.push(samples);
-        this._length += samples.length;
-        this._quietest = Math.min(this._quietest, level);
-        if (level >= threshold * 0.7) {
-            this._speech += samples.length;
-            this._silence = 0;
-        } else {
-            this._silence += samples.length;
-        }
-        return this._silence >= END_SILENCE ? this.flush() : null;
-    }
-
-    /** 把說到一半的那句拿出來；沒有說話或太短回傳 null。 */
-    flush () {
-        const out = this._speech >= MIN_SPEECH ? concat(this._chunks) : null;
-        this._reset();
-        return out;
-    }
-}
-
-/** 16 位元單聲道 WAV（ArrayBuffer） */
-const encodeWav = function (samples) {
-    const buffer = new ArrayBuffer(44 + (samples.length * 2));
-    const view = new DataView(buffer);
-    const text = (at, s) => {
-        for (let i = 0; i < s.length; i++) view.setUint8(at + i, s.charCodeAt(i));
-    };
-    text(0, 'RIFF');
-    view.setUint32(4, 36 + (samples.length * 2), true);
-    text(8, 'WAVEfmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, RATE, true);
-    view.setUint32(28, RATE * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    text(36, 'data');
-    view.setUint32(40, samples.length * 2, true);
-    for (let i = 0; i < samples.length; i++) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(44 + (i * 2), Math.round(s * 32767), true);
-    }
-    return buffer;
-};
-
-module.exports = {RATE, Downsampler, Segmenter, encodeWav, MAX_LENGTH};
-
-
-/***/ },
-
-/***/ "./node_modules/scratch-vm/src/extensions/scratch3_voicetotext/taigi-rec.js"
-/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
-(module, exports, __webpack_require__) {
-
-// Copyright (c) 2026 Andrew Yang
-// SPDX-License-Identifier: BSD-3-Clause
-// 台語辨識器：錄麥克風 → 切成一句一句 → 送到 Hugging Face Space（Breeze ASR 26）辨識。
-// 介面做得和瀏覽器的 SpeechRecognition 一樣（start／stop／abort、onstart／onresult／onerror／onend），
-// index.js 可以用同一套流程。辨識結果是華語漢字，不是台文。
-
-const taigi = __webpack_require__(/*! ./taigi-core */ "./node_modules/scratch-vm/src/extensions/scratch3_voicetotext/taigi-core.js");
-
-const SERVER = 'https://justinahsu-taigi-asr.hf.space';
-const MAX_QUEUE = 5; // 伺服器一次只辨識一句，排太多句會等很久
-const REQUEST_TIMEOUT = 120 * 1000;
-const RETRY_DELAY = 5 * 1000;
-const RETRY_LIMIT = 90 * 1000; // 伺服器休眠後要重新啟動，最多等這麼久
-
-class TaigiRecognition {
-    constructor () {
-        this.continuous = true; // false：錄到一句就關掉麥克風
-        this._session = 0; // 每次開、關麥克風都加 1，慢回來的舊權限要求就不算
-        this._recording = false;
-        this._running = false; // start() 之後、onend 之前
-        this._queue = [];
-        this._controller = null;
-        this._retryTimer = null;
-        this._sending = false;
-        this._run = 0; // abort() 後加 1，舊的辨識結果就不算
-    }
-
-    start () {
-        if (this._recording) return;
-        this._recording = true;
-        this._running = true;
-        const session = ++this._session;
-        const devices = typeof navigator !== 'undefined' && navigator.mediaDevices;
-        const Context = window.AudioContext || window.webkitAudioContext;
-        if (!devices || !devices.getUserMedia || !Context) {
-            // 等 start() 結束後再通知，和瀏覽器的辨識器一樣
-            Promise.resolve().then(() => this._fail(session, 'audio-capture'));
-            return;
-        }
-        // 先叫醒伺服器（一段時間沒人用會休眠），失敗沒關係
-        fetch(`${SERVER}/health`).catch(() => {});
-        devices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}})
-            .then(stream => {
-                if (session !== this._session) {
-                    stream.getTracks().forEach(t => t.stop());
-                    return;
-                }
-                this._openMic(stream, Context);
-                if (this.onstart) this.onstart();
-            })
-            .catch(e => {
-                const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-                this._fail(session, denied ? 'not-allowed' : 'audio-capture');
-            });
-    }
-
-    /** 關麥克風，說到一半的那句和排隊中的都辨識完才結束。 */
-    stop () {
-        const rest = this._closeMic();
-        if (rest) this._enqueue(rest);
-        this._endIfIdle();
-    }
-
-    /** 馬上結束，還沒辨識的都不要。 */
-    abort () {
-        this._closeMic();
-        this._run++;
-        this._queue = [];
-        this._sending = false;
-        clearTimeout(this._retryTimer);
-        if (this._controller) this._controller.abort();
-        this._controller = null;
-        this._endIfIdle();
-    }
-
-    _fail (session, error) {
-        if (session !== this._session) return;
-        this._closeMic();
-        if (this.onerror) this.onerror({error});
-        this._endIfIdle();
-    }
-
-    _openMic (stream, Context) {
-        const context = new Context();
-        this._stream = stream;
-        this._context = context;
-        this._segmenter = new taigi.Segmenter();
-        const down = new taigi.Downsampler(context.sampleRate);
-        const node = context.createScriptProcessor(2048, 1, 1);
-        node.onaudioprocess = event => {
-            if (this._context !== context) return;
-            const sentence = this._segmenter.push(down.push(event.inputBuffer.getChannelData(0)));
-            if (!sentence) return;
-            this._enqueue(sentence);
-            if (!this.continuous) this._closeMic();
-        };
-        // 要留著參考，不然會被回收而停止錄音；輸出沒有寫資料，所以不會從喇叭放出來
-        this._source = context.createMediaStreamSource(stream);
-        this._node = node;
-        this._source.connect(node);
-        node.connect(context.destination);
-        if (context.state === 'suspended') context.resume();
-    }
-
-    /** 關麥克風，回傳說到一半的那句（沒有就 null）。 */
-    _closeMic () {
-        this._session++;
-        this._recording = false;
-        if (!this._context) return null;
-        const rest = this._segmenter.flush();
-        this._node.onaudioprocess = null;
-        this._source.disconnect();
-        this._node.disconnect();
-        this._stream.getTracks().forEach(t => t.stop());
-        this._context.close();
-        this._context = this._stream = this._source = this._node = this._segmenter = null;
-        return rest;
-    }
-
-    _endIfIdle () {
-        if (!this._running || this._recording || this._sending || this._queue.length) return;
-        this._running = false;
-        if (this.onend) this.onend();
-    }
-
-    _enqueue (samples) {
-        if (this._queue.length >= MAX_QUEUE) {
-            if (this.onerror) this.onerror({error: 'taigi-busy'});
-            return;
-        }
-        this._queue.push(taigi.encodeWav(samples));
-        this._next();
-    }
-
-    _next () {
-        if (this._sending) return;
-        if (!this._queue.length) {
-            this._endIfIdle();
-            return;
-        }
-        this._sending = true;
-        const run = this._run;
-        const wav = this._queue.shift();
-        const finish = notify => {
-            if (run !== this._run) return;
-            notify();
-            // notify 裡可能按了停止
-            if (run !== this._run) return;
-            this._sending = false;
-            this._next();
-        };
-        this._send(wav, run, Date.now()).then(
-            text => finish(() => {
-                if (!text || !this.onresult) return;
-                const result = [{transcript: text}];
-                result.isFinal = true;
-                this.onresult({resultIndex: 0, results: [result]});
-            }),
-            error => finish(() => {
-                if (this.onerror) this.onerror({error: (error && error.code) || 'taigi-server'});
-            })
-        );
-    }
-
-    _send (wav, run, since) {
-        const controller = new AbortController();
-        this._controller = controller;
-        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-        const form = new FormData();
-        form.append('audio', new Blob([wav], {type: 'audio/wav'}), 'speech.wav');
-        const failed = code => Promise.reject(Object.assign(new Error(code), {code}));
-        return fetch(`${SERVER}/transcribe`, {method: 'POST', body: form, signal: controller.signal})
-            .then(response => {
-                if (response.ok) return response.json().then(data => String(data.text || '').trim());
-                if (response.status === 503) return failed('taigi-loading');
-                if (response.status === 429) return failed('taigi-busy');
-                return failed('taigi-server');
-            })
-            .catch(e => {
-                if (controller.signal.aborted) return failed('taigi-server');
-                if (navigator.onLine === false) return failed('network');
-                // 啟動中的伺服器回的錯誤頁沒有跨網域許可，瀏覽器只會說連線失敗（沒有 code），一樣再試
-                const starting = !e.code || e.code === 'taigi-loading';
-                if (!starting) throw e;
-                if (Date.now() - since > RETRY_LIMIT) return failed('taigi-server');
-                return new Promise(resolve => {
-                    this._retryTimer = setTimeout(resolve, RETRY_DELAY);
-                }).then(() => (run === this._run ? this._send(wav, run, since) : ''));
-            })
-            .finally(() => clearTimeout(timer));
-    }
-}
-
-module.exports = TaigiRecognition;
-
-
-/***/ },
-
 /***/ "./node_modules/scratch-vm/src/extensions/scratch3_textSentimentTF/index.js"
 /*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
 (module, exports, __webpack_require__) {
@@ -86342,10 +85982,8 @@ const blockIconURI =
 // - 語系選單存固定的值，換介面語言開舊專案也對得上；改語系會馬上套用
 // - 新增：一句話並等待、當辨識到一句話、當聽到、還沒說完的文字、全部語音文字、正在辨識、錯誤訊息
 // opcode、原本 5 塊積木的文字都不變。
-// 2026-12-25 語系加「台語」：瀏覽器沒有台語辨識，改用 taigi-rec.js（錄音後送到 Breeze ASR 26 的伺服器）。
 
 const core = __webpack_require__(/*! ./stt-core */ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/stt-core.js");
-const TaigiRecognition = __webpack_require__(/*! ./taigi-rec */ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/taigi-rec.js");
 
 // new/ 注入時 patch_new.py 會把這個 id 換掉（帽子積木的 opcode 前面是插件 id）
 const EXT_ID = 'speechToText';
@@ -86365,9 +86003,7 @@ class voicetoTEXT {
         theLocale = this._setLocale();
         this.runtime = runtime;
 
-        this._rec = null; // 目前用的辨識器（下面兩個之一）
-        this._browserRec = null; // SpeechRecognition，第一次開始才建立
-        this._taigiRec = null; // 台語，第一次開始才建立
+        this._rec = null; // SpeechRecognition，第一次開始才建立
         this._lang = core.DEFAULT_LANG;
         this._active = false; // 已呼叫 start()，還沒收到 end
         this._wanted = false; // 使用者要它繼續聽（還沒按暫停）
@@ -86516,13 +86152,8 @@ class voicetoTEXT {
     // ---- 辨識器 ----
 
     _create () {
-        const isTaigi = this._lang === core.TAIGI;
-        const made = isTaigi ? this._taigiRec : this._browserRec;
-        if (made) {
-            this._rec = made;
-            return made;
-        }
-        const Recognition = isTaigi ? TaigiRecognition : getRecognitionClass();
+        if (this._rec) return this._rec;
+        const Recognition = getRecognitionClass();
         if (!Recognition) {
             this._error = 'unsupported';
             return null;
@@ -86537,8 +86168,6 @@ class voicetoTEXT {
         rec.onresult = event => this._onResult(event);
         rec.onerror = event => this._onError(event);
         rec.onend = () => this._onEnd();
-        if (isTaigi) this._taigiRec = rec;
-        else this._browserRec = rec;
         this._rec = rec;
         return rec;
     }
@@ -86550,8 +86179,6 @@ class voicetoTEXT {
         const rec = this._create();
         if (!rec) return false;
         rec.lang = this._lang;
-        // 台語辨識要等，「一句話並等待」錄到一句就先關麥克風
-        if (rec === this._taigiRec) rec.continuous = !this._once;
         this._lastError = '';
         this._startedAt = Date.now();
         try {
@@ -86602,23 +86229,7 @@ class voicetoTEXT {
         if (core.isFatal(err)) {
             this._wanted = false;
             this._once = false;
-        } else if (this._rec && this._rec === this._taigiRec) {
-            // 那句話已經送出去但沒有結果：讓等待中的積木繼續，不要一直等，也不要留著上一句
-            if (this._waiters.length) this._text = '';
-            if (this._once) {
-                this._once = false;
-                this._wanted = false;
-                if (this._rec && this._active) this._rec.stop();
-            }
-            this._resolveWaiters();
         }
-    }
-
-    /** 台語關掉麥克風後還在辨識剩下的句子時，又要開始聽：重新開麥克風，不用等辨識完。 */
-    _resumeTaigi () {
-        if (!this._active || !this._rec || this._rec !== this._taigiRec || this._lang !== core.TAIGI) return;
-        this._rec.continuous = !this._once;
-        this._rec.start();
     }
 
     _onEnd () {
@@ -86691,8 +86302,7 @@ class voicetoTEXT {
         this._wanted = true;
         this._once = false;
         this._quickEnds = 0;
-        if (this._active) this._resumeTaigi();
-        else this._startNow();
+        if (!this._active) this._startNow();
     }
 
     pauseVoice () {
@@ -86706,7 +86316,7 @@ class voicetoTEXT {
     }
 
     listenAndWait () {
-        if (this._lang !== core.TAIGI && !getRecognitionClass()) {
+        if (!getRecognitionClass()) {
             this._error = 'unsupported';
             return;
         }
@@ -86717,7 +86327,6 @@ class voicetoTEXT {
                 this._wanted = true;
                 this._once = true;
                 this._quickEnds = 0;
-                this._resumeTaigi();
                 if (!this._active && !this._startNow()) {
                     this._wanted = false;
                     this._once = false;
@@ -86786,12 +86395,9 @@ const LANGS = [
     {value: '日文', code: 'ja-JP', alias: ['ja', 'ja-jp', 'japanese', '日本語', '日語']},
     {value: '한국어', code: 'ko-KR', alias: ['ko', 'ko-kr', 'korean', '韓文', '韓語']},
     {value: '简中文', code: 'cmn-Hans-CN', alias: ['zh-cn', 'zh-hans-cn', 'zh-hans', '簡中文', 'chinese (simplified)', '簡體中文', '简体中文', '普通话']},
-    {value: '粵語', code: 'yue-Hant-HK', alias: ['zh-hk', 'yue', 'cantonese', '廣東話', '粤语']},
-    // 瀏覽器沒有台語，改用自己的辨識器（taigi-rec.js）
-    {value: '台語', code: 'nan-TW', alias: ['nan', 'taigi', 'taiwanese', 'taiwanese (hokkien)', 'hokkien', '臺語', '台语', '台灣話', '閩南語', '闽南语']}
+    {value: '粵語', code: 'yue-Hant-HK', alias: ['zh-hk', 'yue', 'cantonese', '廣東話', '粤语']}
 ];
 const DEFAULT_LANG = 'cmn-Hant-TW';
-const TAIGI = 'nan-TW';
 
 /**
  * 選單值、語言代碼或常見名稱 → 語言代碼。
@@ -86808,9 +86414,9 @@ const matchLang = function (value) {
     return null;
 };
 
-// 中文、日文、粵語、台語句子之間不加空白，其他語言（含韓文）用空白分開
+// 中文、日文、粵語句子之間不加空白，其他語言（含韓文）用空白分開
 const isCJK = function (code) {
-    return /^(cmn|zh|ja|yue|nan)/i.test(String(code || ''));
+    return /^(cmn|zh|ja|yue)/i.test(String(code || ''));
 };
 
 const joinText = function (list, code) {
@@ -86870,7 +86476,6 @@ const shouldRestart = function (wanted, lastError, quickEnds) {
 module.exports = {
     LANGS,
     DEFAULT_LANG,
-    TAIGI,
     matchLang,
     isCJK,
     joinText,
@@ -86881,367 +86486,6 @@ module.exports = {
     shouldRestart,
     MAX_QUICK_ENDS
 };
-
-
-/***/ },
-
-/***/ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/taigi-core.js"
-/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
-(module, exports, __webpack_require__) {
-
-// Copyright (c) 2026 Andrew Yang
-// SPDX-License-Identifier: BSD-3-Clause
-// 台語辨識用的錄音處理（不依賴瀏覽器，可在 Node 測試）：降取樣、切句、包成 WAV。
-
-const RATE = 16000; // 辨識模型用的取樣率
-
-/** 把麥克風的取樣率（通常 48000）轉成 16000，可以一段一段接著餵。 */
-class Downsampler {
-    constructor (inRate) {
-        this._ratio = inRate / RATE;
-        this._sum = 0;
-        this._count = 0;
-        this._pos = 0;
-    }
-
-    push (input) {
-        if (this._ratio <= 1) return Float32Array.from(input);
-        const out = [];
-        for (let i = 0; i < input.length; i++) {
-            this._sum += input[i];
-            this._count++;
-            this._pos++;
-            if (this._pos >= this._ratio) {
-                out.push(this._sum / this._count);
-                this._sum = 0;
-                this._count = 0;
-                this._pos -= this._ratio;
-            }
-        }
-        return Float32Array.from(out);
-    }
-}
-
-const rms = function (samples) {
-    if (!samples.length) return 0;
-    let sum = 0;
-    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
-    return Math.sqrt(sum / samples.length);
-};
-
-const concat = function (chunks) {
-    const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-    let at = 0;
-    chunks.forEach(c => {
-        out.set(c, at);
-        at += c.length;
-    });
-    return out;
-};
-
-const PRE_ROLL = 0.3 * RATE; // 開口前多留一點，第一個字才不會被切掉
-const END_SILENCE = 0.8 * RATE; // 停頓多久算一句說完
-const MIN_SPEECH = 0.25 * RATE; // 比這個短的當作雜音
-const MAX_LENGTH = 9.5 * RATE; // 伺服器一次最多收 10 秒
-const MIN_THRESHOLD = 0.008;
-const MAX_THRESHOLD = 0.05;
-
-/** 用音量切句：push() 一小段聲音，一句說完時回傳那句的聲音，否則回傳 null。 */
-class Segmenter {
-    constructor () {
-        this._floor = 0.002; // 環境音量
-        this._reset();
-        this._pre = [];
-        this._preLength = 0;
-    }
-
-    _reset () {
-        this._chunks = [];
-        this._length = 0;
-        this._speech = 0;
-        this._silence = 0;
-        this._quietest = Infinity;
-        this._speaking = false;
-    }
-
-    push (samples) {
-        if (!samples.length) return null;
-        const level = rms(samples);
-        const threshold = Math.min(MAX_THRESHOLD, Math.max(MIN_THRESHOLD, this._floor * 3));
-        if (!this._speaking) {
-            if (level < threshold) {
-                this._floor = (this._floor * 0.95) + (level * 0.05);
-                this._pre.push(samples);
-                this._preLength += samples.length;
-                while (this._preLength - this._pre[0].length >= PRE_ROLL) {
-                    this._preLength -= this._pre.shift().length;
-                }
-                return null;
-            }
-            this._speaking = true;
-            this._chunks = this._pre;
-            this._length = this._preLength;
-            this._pre = [];
-            this._preLength = 0;
-        }
-        // 再加這一段會超過上限，就先把前面的送出去，這一段留給下一句
-        if (this._length + samples.length > MAX_LENGTH) {
-            // 整整 9.5 秒都沒停：可能是環境很吵，把環境音量調高
-            this._floor = Math.max(this._floor, this._quietest);
-            const out = this.flush();
-            this._pre = [samples];
-            this._preLength = samples.length;
-            return out;
-        }
-        this._chunks.push(samples);
-        this._length += samples.length;
-        this._quietest = Math.min(this._quietest, level);
-        if (level >= threshold * 0.7) {
-            this._speech += samples.length;
-            this._silence = 0;
-        } else {
-            this._silence += samples.length;
-        }
-        return this._silence >= END_SILENCE ? this.flush() : null;
-    }
-
-    /** 把說到一半的那句拿出來；沒有說話或太短回傳 null。 */
-    flush () {
-        const out = this._speech >= MIN_SPEECH ? concat(this._chunks) : null;
-        this._reset();
-        return out;
-    }
-}
-
-/** 16 位元單聲道 WAV（ArrayBuffer） */
-const encodeWav = function (samples) {
-    const buffer = new ArrayBuffer(44 + (samples.length * 2));
-    const view = new DataView(buffer);
-    const text = (at, s) => {
-        for (let i = 0; i < s.length; i++) view.setUint8(at + i, s.charCodeAt(i));
-    };
-    text(0, 'RIFF');
-    view.setUint32(4, 36 + (samples.length * 2), true);
-    text(8, 'WAVEfmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, RATE, true);
-    view.setUint32(28, RATE * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    text(36, 'data');
-    view.setUint32(40, samples.length * 2, true);
-    for (let i = 0; i < samples.length; i++) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(44 + (i * 2), Math.round(s * 32767), true);
-    }
-    return buffer;
-};
-
-module.exports = {RATE, Downsampler, Segmenter, encodeWav, MAX_LENGTH};
-
-
-/***/ },
-
-/***/ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/taigi-rec.js"
-/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
-(module, exports, __webpack_require__) {
-
-// Copyright (c) 2026 Andrew Yang
-// SPDX-License-Identifier: BSD-3-Clause
-// 台語辨識器：錄麥克風 → 切成一句一句 → 送到 Hugging Face Space（Breeze ASR 26）辨識。
-// 介面做得和瀏覽器的 SpeechRecognition 一樣（start／stop／abort、onstart／onresult／onerror／onend），
-// index.js 可以用同一套流程。辨識結果是華語漢字，不是台文。
-
-const taigi = __webpack_require__(/*! ./taigi-core */ "./node_modules/scratch-vm/src/extensions/scratch3_speechToText/taigi-core.js");
-
-const SERVER = 'https://justinahsu-taigi-asr.hf.space';
-const MAX_QUEUE = 5; // 伺服器一次只辨識一句，排太多句會等很久
-const REQUEST_TIMEOUT = 120 * 1000;
-const RETRY_DELAY = 5 * 1000;
-const RETRY_LIMIT = 90 * 1000; // 伺服器休眠後要重新啟動，最多等這麼久
-
-class TaigiRecognition {
-    constructor () {
-        this.continuous = true; // false：錄到一句就關掉麥克風
-        this._session = 0; // 每次開、關麥克風都加 1，慢回來的舊權限要求就不算
-        this._recording = false;
-        this._running = false; // start() 之後、onend 之前
-        this._queue = [];
-        this._controller = null;
-        this._retryTimer = null;
-        this._sending = false;
-        this._run = 0; // abort() 後加 1，舊的辨識結果就不算
-    }
-
-    start () {
-        if (this._recording) return;
-        this._recording = true;
-        this._running = true;
-        const session = ++this._session;
-        const devices = typeof navigator !== 'undefined' && navigator.mediaDevices;
-        const Context = window.AudioContext || window.webkitAudioContext;
-        if (!devices || !devices.getUserMedia || !Context) {
-            // 等 start() 結束後再通知，和瀏覽器的辨識器一樣
-            Promise.resolve().then(() => this._fail(session, 'audio-capture'));
-            return;
-        }
-        // 先叫醒伺服器（一段時間沒人用會休眠），失敗沒關係
-        fetch(`${SERVER}/health`).catch(() => {});
-        devices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}})
-            .then(stream => {
-                if (session !== this._session) {
-                    stream.getTracks().forEach(t => t.stop());
-                    return;
-                }
-                this._openMic(stream, Context);
-                if (this.onstart) this.onstart();
-            })
-            .catch(e => {
-                const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-                this._fail(session, denied ? 'not-allowed' : 'audio-capture');
-            });
-    }
-
-    /** 關麥克風，說到一半的那句和排隊中的都辨識完才結束。 */
-    stop () {
-        const rest = this._closeMic();
-        if (rest) this._enqueue(rest);
-        this._endIfIdle();
-    }
-
-    /** 馬上結束，還沒辨識的都不要。 */
-    abort () {
-        this._closeMic();
-        this._run++;
-        this._queue = [];
-        this._sending = false;
-        clearTimeout(this._retryTimer);
-        if (this._controller) this._controller.abort();
-        this._controller = null;
-        this._endIfIdle();
-    }
-
-    _fail (session, error) {
-        if (session !== this._session) return;
-        this._closeMic();
-        if (this.onerror) this.onerror({error});
-        this._endIfIdle();
-    }
-
-    _openMic (stream, Context) {
-        const context = new Context();
-        this._stream = stream;
-        this._context = context;
-        this._segmenter = new taigi.Segmenter();
-        const down = new taigi.Downsampler(context.sampleRate);
-        const node = context.createScriptProcessor(2048, 1, 1);
-        node.onaudioprocess = event => {
-            if (this._context !== context) return;
-            const sentence = this._segmenter.push(down.push(event.inputBuffer.getChannelData(0)));
-            if (!sentence) return;
-            this._enqueue(sentence);
-            if (!this.continuous) this._closeMic();
-        };
-        // 要留著參考，不然會被回收而停止錄音；輸出沒有寫資料，所以不會從喇叭放出來
-        this._source = context.createMediaStreamSource(stream);
-        this._node = node;
-        this._source.connect(node);
-        node.connect(context.destination);
-        if (context.state === 'suspended') context.resume();
-    }
-
-    /** 關麥克風，回傳說到一半的那句（沒有就 null）。 */
-    _closeMic () {
-        this._session++;
-        this._recording = false;
-        if (!this._context) return null;
-        const rest = this._segmenter.flush();
-        this._node.onaudioprocess = null;
-        this._source.disconnect();
-        this._node.disconnect();
-        this._stream.getTracks().forEach(t => t.stop());
-        this._context.close();
-        this._context = this._stream = this._source = this._node = this._segmenter = null;
-        return rest;
-    }
-
-    _endIfIdle () {
-        if (!this._running || this._recording || this._sending || this._queue.length) return;
-        this._running = false;
-        if (this.onend) this.onend();
-    }
-
-    _enqueue (samples) {
-        if (this._queue.length >= MAX_QUEUE) {
-            if (this.onerror) this.onerror({error: 'taigi-busy'});
-            return;
-        }
-        this._queue.push(taigi.encodeWav(samples));
-        this._next();
-    }
-
-    _next () {
-        if (this._sending) return;
-        if (!this._queue.length) {
-            this._endIfIdle();
-            return;
-        }
-        this._sending = true;
-        const run = this._run;
-        const wav = this._queue.shift();
-        const finish = notify => {
-            if (run !== this._run) return;
-            notify();
-            // notify 裡可能按了停止
-            if (run !== this._run) return;
-            this._sending = false;
-            this._next();
-        };
-        this._send(wav, run, Date.now()).then(
-            text => finish(() => {
-                if (!text || !this.onresult) return;
-                const result = [{transcript: text}];
-                result.isFinal = true;
-                this.onresult({resultIndex: 0, results: [result]});
-            }),
-            error => finish(() => {
-                if (this.onerror) this.onerror({error: (error && error.code) || 'taigi-server'});
-            })
-        );
-    }
-
-    _send (wav, run, since) {
-        const controller = new AbortController();
-        this._controller = controller;
-        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-        const form = new FormData();
-        form.append('audio', new Blob([wav], {type: 'audio/wav'}), 'speech.wav');
-        const failed = code => Promise.reject(Object.assign(new Error(code), {code}));
-        return fetch(`${SERVER}/transcribe`, {method: 'POST', body: form, signal: controller.signal})
-            .then(response => {
-                if (response.ok) return response.json().then(data => String(data.text || '').trim());
-                if (response.status === 503) return failed('taigi-loading');
-                if (response.status === 429) return failed('taigi-busy');
-                return failed('taigi-server');
-            })
-            .catch(e => {
-                if (controller.signal.aborted) return failed('taigi-server');
-                if (navigator.onLine === false) return failed('network');
-                // 啟動中的伺服器回的錯誤頁沒有跨網域許可，瀏覽器只會說連線失敗（沒有 code），一樣再試
-                const starting = !e.code || e.code === 'taigi-loading';
-                if (!starting) throw e;
-                if (Date.now() - since > RETRY_LIMIT) return failed('taigi-server');
-                return new Promise(resolve => {
-                    this._retryTimer = setTimeout(resolve, RETRY_DELAY);
-                }).then(() => (run === this._run ? this._send(wav, run, since) : ''));
-            })
-            .finally(() => clearTimeout(timer));
-    }
-}
-
-module.exports = TaigiRecognition;
 
 
 /***/ },
@@ -87289,9 +86533,9 @@ exports.beginVoice = {
 
 // 選單顯示的文字；存進專案的值固定用 stt-core.js 的 LANGS[].value（原作者中文介面的文字）
 exports.lang_List = {
-    'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese', 'Taiwanese (Hokkien)'],
-    'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語', '台語'],
-    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语', '台语'],
+    'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese'],
+    'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語'],
+    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语'],
 };
 
 exports.setLang ={
@@ -87379,16 +86623,6 @@ exports.errors = {
         'en': "This language is not supported.",
         'zh-tw': "不支援這個語言",
         'zh-cn': '不支持这个语言'
-    },
-    'taigi-server': {
-        'en': "The Taiwanese recognition server cannot be reached. Please try again later.",
-        'zh-tw': "連不到台語辨識伺服器，請稍後再試",
-        'zh-cn': '连不上台语识别服务器，请稍后再试'
-    },
-    'taigi-busy': {
-        'en': "Too many sentences at once. Please wait a moment before speaking.",
-        'zh-tw': "台語辨識來不及處理，請等一下再說",
-        'zh-cn': '台语识别来不及处理，请稍等再说'
     },
     'bad-lang': {
         'en': "Unknown language.",
@@ -98137,6 +97371,699 @@ module.exports = {
         '資料有 {n} 筆，樹狀圖可能比較擁擠（12～20 筆最容易看）。', '数据有 {n} 条，树状图可能比较拥挤（12～20 条最容易看）。'),
     view_colorBy: t('Name colors: {v}', '名稱顏色：{v}', '名称颜色：{v}'),
     close: t('Close', '關閉', '关闭')
+};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/index.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+// 台語轉文字：錄麥克風，一句一句送到 Breeze ASR 26 的伺服器辨識（taigi-rec.js）。
+// 辨識結果是華語漢字，不是台文。
+const ArgumentType = __webpack_require__(/*! ../../extension-support/argument-type */ "./node_modules/scratch-vm/src/extension-support/argument-type.js");
+const BlockType = __webpack_require__(/*! ../../extension-support/block-type */ "./node_modules/scratch-vm/src/extension-support/block-type.js");
+const formatMessage = __webpack_require__(/*! format-message */ "./node_modules/format-message/index.js");
+const msg = __webpack_require__(/*! ./translation */ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/translation.js");
+const core = __webpack_require__(/*! ./taigi-core */ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/taigi-core.js");
+const TaigiRecognition = __webpack_require__(/*! ./taigi-rec */ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/taigi-rec.js");
+
+const EXT_ID = 'taigiToText';
+const MAX_SENTENCES = 200; // 「全部台語文字」最多留幾句
+const COLOR = '#B5446E';
+
+// 白色麥克風加聲波
+const blockIconURI = `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none" ' +
+    'stroke="#fff" stroke-width="2.6" stroke-linecap="round">' +
+    '<rect x="15" y="5" width="10" height="18" rx="5" fill="#fff" stroke="none"/>' +
+    '<path d="M10.5 18a9.5 9.5 0 0 0 19 0M20 27.5V34M14 34.5h12M5.5 12v8M34.5 12v8"/></svg>')}`;
+const menuIconURI = blockIconURI.replace(/%23fff/g, encodeURIComponent(COLOR));
+
+class TaigiToText {
+    constructor (runtime) {
+        this.runtime = runtime;
+        this._rec = null; // 第一次開始才建立
+        this._reset();
+        this.runtime.on('PROJECT_STOP_ALL', this._stopAll.bind(this));
+        // 開另一個專案時，不要留著上一個專案的文字
+        this.runtime.on('RUNTIME_DISPOSED', this._reset.bind(this));
+    }
+
+    _reset () {
+        this._stopAll();
+        this._sentence = '';
+        this._all = [];
+        this._error = '';
+    }
+
+    _locale () {
+        const locale = formatMessage.setup().locale;
+        return locale === 'zh-tw' || locale === 'zh-cn' ? locale : 'en';
+    }
+
+    getInfo () {
+        const l = this._locale();
+        const block = (opcode, blockType, more) => Object.assign({opcode, blockType, text: msg[opcode][l]}, more);
+        return {
+            id: EXT_ID,
+            name: msg.name[l],
+            color1: COLOR,
+            color2: '#93365A',
+            menuIconURI,
+            blockIconURI,
+            blocks: [
+                block('startListening', BlockType.COMMAND),
+                block('stopListening', BlockType.COMMAND),
+                block('listenAndWait', BlockType.COMMAND),
+                '---',
+                block('whenSentence', BlockType.HAT, {isEdgeActivated: false}),
+                block('whenHeard', BlockType.HAT, {
+                    isEdgeActivated: false,
+                    arguments: {
+                        TEXT: {type: ArgumentType.STRING, defaultValue: msg.whenHeardDefault[l]}
+                    }
+                }),
+                '---',
+                block('sentence', BlockType.REPORTER),
+                block('allText', BlockType.REPORTER),
+                block('clearText', BlockType.COMMAND),
+                '---',
+                block('isListening', BlockType.BOOLEAN),
+                block('isRecognizing', BlockType.BOOLEAN),
+                block('errorText', BlockType.REPORTER)
+            ]
+        };
+    }
+
+    // ---- 辨識器 ----
+
+    _recognizer () {
+        if (!this._rec) {
+            this._rec = new TaigiRecognition();
+            this._rec.onresult = text => this._onResult(text);
+            this._rec.onerror = error => this._onError(error);
+            this._rec.onend = () => this._onEnd();
+        }
+        return this._rec;
+    }
+
+    _onResult (text) {
+        this._error = '';
+        this._sentence = text;
+        this._all.push(text);
+        if (this._all.length > MAX_SENTENCES) this._all.shift();
+        this._once = false;
+        this.runtime.startHats(`${EXT_ID}_whenSentence`);
+        this.runtime.startHats(`${EXT_ID}_whenHeard`);
+        this._resolveWaiters();
+    }
+
+    _onError (error) {
+        this._error = error;
+        if (error === 'busy') return; // 只是最新那句沒收，前面的還在辨識
+        // 讓「聽一句台語並等待」繼續，不要一直等，也不要留著上一句
+        if (this._waiters.length) this._sentence = '';
+        this._once = false;
+        this._resolveWaiters();
+    }
+
+    _onEnd () {
+        // 「聽一句台語並等待」錄到的聲音沒有辨識出文字（例如雜音）：再聽一次
+        if (this._once) this._rec.start(false);
+        else this._resolveWaiters();
+    }
+
+    _resolveWaiters () {
+        const list = this._waiters || [];
+        this._waiters = [];
+        list.forEach(resolve => resolve());
+    }
+
+    _stopAll () {
+        this._once = false; // 「聽一句台語並等待」自己開的，聽到一句就停
+        if (this._rec) this._rec.abort();
+        this._resolveWaiters();
+    }
+
+    // ---- 積木 ----
+
+    startListening () {
+        this._error = '';
+        this._once = false;
+        this._recognizer().start(true);
+    }
+
+    stopListening () {
+        this._once = false;
+        if (this._rec) this._rec.stop();
+    }
+
+    listenAndWait () {
+        const rec = this._recognizer();
+        return new Promise(resolve => {
+            // 已經在聽（或另一段程式也在等一句）就一起等下一句
+            if (!rec.listening && !this._once) {
+                rec.abort(); // 之前停止後還在辨識的舊句子不算
+                this._error = '';
+                this._once = true;
+                rec.start(false);
+            }
+            this._waiters.push(resolve);
+        });
+    }
+
+    whenSentence () {
+        return true;
+    }
+
+    whenHeard (args) {
+        return core.contains(this._sentence, args.TEXT);
+    }
+
+    sentence () {
+        return this._sentence;
+    }
+
+    allText () {
+        return this._all.join('，');
+    }
+
+    clearText () {
+        this._sentence = '';
+        this._all = [];
+    }
+
+    isListening () {
+        return Boolean(this._rec && this._rec.listening);
+    }
+
+    isRecognizing () {
+        return Boolean(this._rec && this._rec.recognizing);
+    }
+
+    errorText () {
+        return this._error ? msg.errors[this._error][this._locale()] : '';
+    }
+}
+
+module.exports = TaigiToText;
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/taigi-core.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+// 台語辨識用的錄音處理（不依賴瀏覽器，可在 Node 測試）：降取樣、切句、包成 WAV。
+
+const RATE = 16000; // 辨識模型用的取樣率
+
+/** 把麥克風的取樣率（通常 48000）轉成 16000，可以一段一段接著餵。 */
+class Downsampler {
+    constructor (inRate) {
+        this._ratio = inRate / RATE;
+        this._sum = 0;
+        this._count = 0;
+        this._pos = 0;
+    }
+
+    push (input) {
+        if (this._ratio <= 1) return Float32Array.from(input);
+        const out = [];
+        for (let i = 0; i < input.length; i++) {
+            this._sum += input[i];
+            this._count++;
+            this._pos++;
+            if (this._pos >= this._ratio) {
+                out.push(this._sum / this._count);
+                this._sum = 0;
+                this._count = 0;
+                this._pos -= this._ratio;
+            }
+        }
+        return Float32Array.from(out);
+    }
+}
+
+const rms = function (samples) {
+    if (!samples.length) return 0;
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+    return Math.sqrt(sum / samples.length);
+};
+
+const concat = function (chunks) {
+    const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+    let at = 0;
+    chunks.forEach(c => {
+        out.set(c, at);
+        at += c.length;
+    });
+    return out;
+};
+
+const PRE_ROLL = 0.3 * RATE; // 開口前多留一點，第一個字才不會被切掉
+const END_SILENCE = 0.8 * RATE; // 停頓多久算一句說完
+const MIN_SPEECH = 0.25 * RATE; // 比這個短的當作雜音
+const MAX_LENGTH = 9.5 * RATE; // 伺服器一次最多收 10 秒
+const MIN_THRESHOLD = 0.008;
+const MAX_THRESHOLD = 0.05;
+
+/** 用音量切句：push() 一小段聲音，一句說完時回傳那句的聲音，否則回傳 null。 */
+class Segmenter {
+    constructor () {
+        this._floor = 0.002; // 環境音量
+        this._reset();
+        this._pre = [];
+        this._preLength = 0;
+    }
+
+    _reset () {
+        this._chunks = [];
+        this._length = 0;
+        this._speech = 0;
+        this._silence = 0;
+        this._quietest = Infinity;
+        this._speaking = false;
+    }
+
+    push (samples) {
+        if (!samples.length) return null;
+        const level = rms(samples);
+        const threshold = Math.min(MAX_THRESHOLD, Math.max(MIN_THRESHOLD, this._floor * 3));
+        if (!this._speaking) {
+            if (level < threshold) {
+                this._floor = (this._floor * 0.95) + (level * 0.05);
+                this._pre.push(samples);
+                this._preLength += samples.length;
+                while (this._preLength - this._pre[0].length >= PRE_ROLL) {
+                    this._preLength -= this._pre.shift().length;
+                }
+                return null;
+            }
+            this._speaking = true;
+            this._chunks = this._pre;
+            this._length = this._preLength;
+            this._pre = [];
+            this._preLength = 0;
+        }
+        // 再加這一段會超過上限，就先把前面的送出去，這一段留給下一句
+        if (this._length + samples.length > MAX_LENGTH) {
+            // 整整 9.5 秒都沒停：可能是環境很吵，把環境音量調高
+            this._floor = Math.max(this._floor, this._quietest);
+            const out = this.flush();
+            this._pre = [samples];
+            this._preLength = samples.length;
+            return out;
+        }
+        this._chunks.push(samples);
+        this._length += samples.length;
+        this._quietest = Math.min(this._quietest, level);
+        if (level >= threshold * 0.7) {
+            this._speech += samples.length;
+            this._silence = 0;
+        } else {
+            this._silence += samples.length;
+        }
+        return this._silence >= END_SILENCE ? this.flush() : null;
+    }
+
+    /** 把說到一半的那句拿出來；沒有說話或太短回傳 null。 */
+    flush () {
+        const out = this._speech >= MIN_SPEECH ? concat(this._chunks) : null;
+        this._reset();
+        return out;
+    }
+}
+
+/** 16 位元單聲道 WAV（ArrayBuffer） */
+const encodeWav = function (samples) {
+    const buffer = new ArrayBuffer(44 + (samples.length * 2));
+    const view = new DataView(buffer);
+    const text = (at, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(at + i, s.charCodeAt(i));
+    };
+    text(0, 'RIFF');
+    view.setUint32(4, 36 + (samples.length * 2), true);
+    text(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, RATE, true);
+    view.setUint32(28, RATE * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    text(36, 'data');
+    view.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(44 + (i * 2), Math.round(s * 32767), true);
+    }
+    return buffer;
+};
+
+// 比對用：去掉空白、標點，英文不分大小寫
+const normalize = function (text) {
+    return String(text === undefined || text === null ? '' : text)
+        .toLowerCase()
+        .replace(/[\s.,!?;:'"`~()[\]{}<>\-_/\\|，。！？；：、「」『』（）《》〈〉…—～·]/g, '');
+};
+
+const contains = function (text, phrase) {
+    const p = normalize(phrase);
+    return Boolean(p) && normalize(text).indexOf(p) >= 0;
+};
+
+module.exports = {RATE, Downsampler, Segmenter, encodeWav, contains};
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/taigi-rec.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+// 台語辨識器：錄麥克風 → 切成一句一句 → 送到 Hugging Face Space（Breeze ASR 26）辨識。
+// onresult(文字)、onerror(錯誤代碼)、onend()：麥克風關了而且全部辨識完。
+
+const taigi = __webpack_require__(/*! ./taigi-core */ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/taigi-core.js");
+
+const SERVER = 'https://justinahsu-taigi-asr.hf.space';
+const MAX_QUEUE = 5; // 伺服器一次只辨識一句，排太多句會等很久
+const REQUEST_TIMEOUT = 120 * 1000;
+const RETRY_DELAY = 5 * 1000;
+const RETRY_LIMIT = 90 * 1000; // 伺服器休眠後要重新啟動，最多等這麼久
+
+class TaigiRecognition {
+    constructor () {
+        this._continuous = true; // false：錄到一句就關掉麥克風
+        this._session = 0; // 每次開、關麥克風都加 1，慢回來的舊權限要求就不算
+        this._recording = false;
+        this._running = false; // start() 之後、onend 之前
+        this._queue = [];
+        this._controller = null;
+        this._retryTimer = null;
+        this._sending = false;
+        this._run = 0; // abort() 後加 1，舊的辨識結果就不算
+    }
+
+    /** 麥克風開著（或正在等使用者允許） */
+    get listening () {
+        return this._recording;
+    }
+
+    /** 有句子送出去了，還在等文字 */
+    get recognizing () {
+        return this._sending;
+    }
+
+    /** continuous：true 一直聽到 stop()，false 聽到一句就關麥克風。 */
+    start (continuous) {
+        this._continuous = continuous;
+        if (this._recording) return;
+        this._recording = true;
+        this._running = true;
+        const session = ++this._session;
+        const devices = typeof navigator !== 'undefined' && navigator.mediaDevices;
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!devices || !devices.getUserMedia || !Context) {
+            // 等 start() 結束後再通知
+            Promise.resolve().then(() => this._fail(session, 'audio-capture'));
+            return;
+        }
+        // 先叫醒伺服器（一段時間沒人用會休眠），失敗沒關係
+        fetch(`${SERVER}/health`).catch(() => {});
+        devices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}})
+            .then(stream => {
+                if (session !== this._session) {
+                    stream.getTracks().forEach(t => t.stop());
+                    return;
+                }
+                this._openMic(stream, Context);
+            })
+            .catch(e => {
+                const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+                this._fail(session, denied ? 'not-allowed' : 'audio-capture');
+            });
+    }
+
+    /** 關麥克風，說到一半的那句和排隊中的都辨識完才結束。 */
+    stop () {
+        const rest = this._closeMic();
+        if (rest) this._enqueue(rest);
+        this._endIfIdle();
+    }
+
+    /** 馬上結束，還沒辨識的都不要。 */
+    abort () {
+        this._closeMic();
+        this._run++;
+        this._queue = [];
+        this._sending = false;
+        clearTimeout(this._retryTimer);
+        if (this._controller) this._controller.abort();
+        this._controller = null;
+        this._endIfIdle();
+    }
+
+    _fail (session, error) {
+        if (session !== this._session) return;
+        this._closeMic();
+        if (this.onerror) this.onerror(error);
+        this._endIfIdle();
+    }
+
+    _openMic (stream, Context) {
+        const context = new Context();
+        this._stream = stream;
+        this._context = context;
+        this._segmenter = new taigi.Segmenter();
+        const down = new taigi.Downsampler(context.sampleRate);
+        const node = context.createScriptProcessor(2048, 1, 1);
+        node.onaudioprocess = event => {
+            if (this._context !== context) return;
+            const sentence = this._segmenter.push(down.push(event.inputBuffer.getChannelData(0)));
+            if (!sentence) return;
+            this._enqueue(sentence);
+            if (!this._continuous) this._closeMic();
+        };
+        // 要留著參考，不然會被回收而停止錄音；輸出沒有寫資料，所以不會從喇叭放出來
+        this._source = context.createMediaStreamSource(stream);
+        this._node = node;
+        this._source.connect(node);
+        node.connect(context.destination);
+        if (context.state === 'suspended') context.resume();
+    }
+
+    /** 關麥克風，回傳說到一半的那句（沒有就 null）。 */
+    _closeMic () {
+        this._session++;
+        this._recording = false;
+        if (!this._context) return null;
+        const rest = this._segmenter.flush();
+        this._node.onaudioprocess = null;
+        this._source.disconnect();
+        this._node.disconnect();
+        this._stream.getTracks().forEach(t => t.stop());
+        this._context.close();
+        this._context = this._stream = this._source = this._node = this._segmenter = null;
+        return rest;
+    }
+
+    _endIfIdle () {
+        if (!this._running || this._recording || this._sending || this._queue.length) return;
+        this._running = false;
+        if (this.onend) this.onend();
+    }
+
+    _enqueue (samples) {
+        if (this._queue.length >= MAX_QUEUE) {
+            if (this.onerror) this.onerror('busy');
+            return;
+        }
+        this._queue.push(taigi.encodeWav(samples));
+        this._next();
+    }
+
+    _next () {
+        if (this._sending) return;
+        if (!this._queue.length) {
+            this._endIfIdle();
+            return;
+        }
+        this._sending = true;
+        const run = this._run;
+        const wav = this._queue.shift();
+        const finish = notify => {
+            if (run !== this._run) return;
+            notify();
+            // notify 裡可能按了停止
+            if (run !== this._run) return;
+            this._sending = false;
+            this._next();
+        };
+        this._send(wav, run, Date.now()).then(
+            text => finish(() => {
+                if (text && this.onresult) this.onresult(text);
+            }),
+            error => finish(() => {
+                if (this.onerror) this.onerror((error && error.code) || 'server');
+            })
+        );
+    }
+
+    _send (wav, run, since) {
+        const controller = new AbortController();
+        this._controller = controller;
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+        const form = new FormData();
+        form.append('audio', new Blob([wav], {type: 'audio/wav'}), 'speech.wav');
+        const failed = code => Promise.reject(Object.assign(new Error(code), {code}));
+        return fetch(`${SERVER}/transcribe`, {method: 'POST', body: form, signal: controller.signal})
+            .then(response => {
+                if (response.ok) return response.json().then(data => String(data.text || '').trim());
+                if (response.status === 503) return failed('loading');
+                return failed('server');
+            })
+            .catch(e => {
+                if (controller.signal.aborted) return failed('server');
+                if (navigator.onLine === false) return failed('network');
+                // 啟動中的伺服器回的錯誤頁沒有跨網域許可，瀏覽器只會說連線失敗（沒有 code），一樣再試
+                const starting = !e.code || e.code === 'loading';
+                if (!starting) throw e;
+                if (Date.now() - since > RETRY_LIMIT) return failed('server');
+                return new Promise(resolve => {
+                    this._retryTimer = setTimeout(resolve, RETRY_DELAY);
+                }).then(() => (run === this._run ? this._send(wav, run, since) : ''));
+            })
+            .finally(() => clearTimeout(timer));
+    }
+}
+
+module.exports = TaigiRecognition;
+
+
+/***/ },
+
+/***/ "./node_modules/scratch-vm/src/extensions/scratch3_taigiToText/translation.js"
+/*! //osep add (claude/textSentiment/faceExpressionMediapipe) */
+(module, exports, __webpack_require__) {
+
+// Copyright (c) 2026 Andrew Yang
+// SPDX-License-Identifier: BSD-3-Clause
+exports.name = {
+    'en': 'Taiwanese to Text',
+    'zh-tw': '台語轉文字',
+    'zh-cn': '台语转文字'
+};
+
+exports.startListening = {
+    'en': 'start listening for Taiwanese',
+    'zh-tw': '開始聽台語',
+    'zh-cn': '开始听台语'
+};
+
+exports.stopListening = {
+    'en': 'stop listening for Taiwanese',
+    'zh-tw': '停止聽台語',
+    'zh-cn': '停止听台语'
+};
+
+exports.listenAndWait = {
+    'en': 'listen for a Taiwanese sentence and wait',
+    'zh-tw': '聽一句台語並等待',
+    'zh-cn': '听一句台语并等待'
+};
+
+exports.whenSentence = {
+    'en': 'when a Taiwanese sentence is recognized',
+    'zh-tw': '當辨識到一句台語',
+    'zh-cn': '当识别到一句台语'
+};
+
+exports.whenHeard = {
+    'en': 'when Taiwanese text contains [TEXT]',
+    'zh-tw': '當台語文字包含 [TEXT]',
+    'zh-cn': '当台语文字包含 [TEXT]'
+};
+
+exports.whenHeardDefault = {
+    'en': '你好',
+    'zh-tw': '你好',
+    'zh-cn': '你好'
+};
+
+exports.sentence = {
+    'en': 'Taiwanese text',
+    'zh-tw': '台語文字',
+    'zh-cn': '台语文字'
+};
+
+exports.allText = {
+    'en': 'all Taiwanese text',
+    'zh-tw': '全部台語文字',
+    'zh-cn': '全部台语文字'
+};
+
+exports.clearText = {
+    'en': 'clear Taiwanese text',
+    'zh-tw': '清除台語文字',
+    'zh-cn': '清除台语文字'
+};
+
+exports.isListening = {
+    'en': 'listening for Taiwanese?',
+    'zh-tw': '正在聽台語？',
+    'zh-cn': '正在听台语？'
+};
+
+exports.isRecognizing = {
+    'en': 'recognizing Taiwanese?',
+    'zh-tw': '正在辨識台語？',
+    'zh-cn': '正在识别台语？'
+};
+
+exports.errorText = {
+    'en': 'Taiwanese recognition error',
+    'zh-tw': '台語辨識錯誤訊息',
+    'zh-cn': '台语识别错误信息'
+};
+
+exports.errors = {
+    'not-allowed': {
+        'en': 'Microphone permission was denied.',
+        'zh-tw': '麥克風權限被拒絕，請在網址列左邊允許使用麥克風',
+        'zh-cn': '麦克风权限被拒绝，请在地址栏左侧允许使用麦克风'
+    },
+    'audio-capture': {
+        'en': 'The microphone cannot be used.',
+        'zh-tw': '找不到麥克風，或麥克風不能使用',
+        'zh-cn': '找不到麦克风，或麦克风无法使用'
+    },
+    'network': {
+        'en': 'No internet connection.',
+        'zh-tw': '沒有連上網路',
+        'zh-cn': '没有连上网络'
+    },
+    'server': {
+        'en': 'The Taiwanese recognition server cannot be reached. Please try again later.',
+        'zh-tw': '連不到台語辨識伺服器，請稍後再試',
+        'zh-cn': '连不上台语识别服务器，请稍后再试'
+    },
+    'busy': {
+        'en': 'Too many sentences at once. Please wait a moment before speaking.',
+        'zh-tw': '台語辨識來不及處理，請等一下再說',
+        'zh-cn': '台语识别来不及处理，请稍等再说'
+    }
 };
 
 
@@ -126038,10 +125965,8 @@ const blockIconURI =
 // - 語系選單存固定的值，換介面語言開舊專案也對得上；改語系會馬上套用
 // - 新增：一句話並等待、當辨識到一句話、當聽到、還沒說完的文字、全部語音文字、正在辨識、錯誤訊息
 // opcode、原本 5 塊積木的文字都不變。
-// 2026-12-25 語系加「台語」：瀏覽器沒有台語辨識，改用 taigi-rec.js（錄音後送到 Breeze ASR 26 的伺服器）。
 
 const core = __webpack_require__(/*! ./stt-core */ "./node_modules/scratch-vm/src/extensions/scratch3_voicetotext/stt-core.js");
-const TaigiRecognition = __webpack_require__(/*! ./taigi-rec */ "./node_modules/scratch-vm/src/extensions/scratch3_voicetotext/taigi-rec.js");
 
 // new/ 注入時 patch_new.py 會把這個 id 換掉（帽子積木的 opcode 前面是插件 id）
 const EXT_ID = 'voicetoTEXT';
@@ -126061,9 +125986,7 @@ class voicetoTEXT {
         theLocale = this._setLocale();
         this.runtime = runtime;
 
-        this._rec = null; // 目前用的辨識器（下面兩個之一）
-        this._browserRec = null; // SpeechRecognition，第一次開始才建立
-        this._taigiRec = null; // 台語，第一次開始才建立
+        this._rec = null; // SpeechRecognition，第一次開始才建立
         this._lang = core.DEFAULT_LANG;
         this._active = false; // 已呼叫 start()，還沒收到 end
         this._wanted = false; // 使用者要它繼續聽（還沒按暫停）
@@ -126212,13 +126135,8 @@ class voicetoTEXT {
     // ---- 辨識器 ----
 
     _create () {
-        const isTaigi = this._lang === core.TAIGI;
-        const made = isTaigi ? this._taigiRec : this._browserRec;
-        if (made) {
-            this._rec = made;
-            return made;
-        }
-        const Recognition = isTaigi ? TaigiRecognition : getRecognitionClass();
+        if (this._rec) return this._rec;
+        const Recognition = getRecognitionClass();
         if (!Recognition) {
             this._error = 'unsupported';
             return null;
@@ -126233,8 +126151,6 @@ class voicetoTEXT {
         rec.onresult = event => this._onResult(event);
         rec.onerror = event => this._onError(event);
         rec.onend = () => this._onEnd();
-        if (isTaigi) this._taigiRec = rec;
-        else this._browserRec = rec;
         this._rec = rec;
         return rec;
     }
@@ -126246,8 +126162,6 @@ class voicetoTEXT {
         const rec = this._create();
         if (!rec) return false;
         rec.lang = this._lang;
-        // 台語辨識要等，「一句話並等待」錄到一句就先關麥克風
-        if (rec === this._taigiRec) rec.continuous = !this._once;
         this._lastError = '';
         this._startedAt = Date.now();
         try {
@@ -126298,23 +126212,7 @@ class voicetoTEXT {
         if (core.isFatal(err)) {
             this._wanted = false;
             this._once = false;
-        } else if (this._rec && this._rec === this._taigiRec) {
-            // 那句話已經送出去但沒有結果：讓等待中的積木繼續，不要一直等，也不要留著上一句
-            if (this._waiters.length) this._text = '';
-            if (this._once) {
-                this._once = false;
-                this._wanted = false;
-                if (this._rec && this._active) this._rec.stop();
-            }
-            this._resolveWaiters();
         }
-    }
-
-    /** 台語關掉麥克風後還在辨識剩下的句子時，又要開始聽：重新開麥克風，不用等辨識完。 */
-    _resumeTaigi () {
-        if (!this._active || !this._rec || this._rec !== this._taigiRec || this._lang !== core.TAIGI) return;
-        this._rec.continuous = !this._once;
-        this._rec.start();
     }
 
     _onEnd () {
@@ -126387,8 +126285,7 @@ class voicetoTEXT {
         this._wanted = true;
         this._once = false;
         this._quickEnds = 0;
-        if (this._active) this._resumeTaigi();
-        else this._startNow();
+        if (!this._active) this._startNow();
     }
 
     pauseVoice () {
@@ -126402,7 +126299,7 @@ class voicetoTEXT {
     }
 
     listenAndWait () {
-        if (this._lang !== core.TAIGI && !getRecognitionClass()) {
+        if (!getRecognitionClass()) {
             this._error = 'unsupported';
             return;
         }
@@ -126413,7 +126310,6 @@ class voicetoTEXT {
                 this._wanted = true;
                 this._once = true;
                 this._quickEnds = 0;
-                this._resumeTaigi();
                 if (!this._active && !this._startNow()) {
                     this._wanted = false;
                     this._once = false;
@@ -126482,12 +126378,9 @@ const LANGS = [
     {value: '日文', code: 'ja-JP', alias: ['ja', 'ja-jp', 'japanese', '日本語', '日語']},
     {value: '한국어', code: 'ko-KR', alias: ['ko', 'ko-kr', 'korean', '韓文', '韓語']},
     {value: '简中文', code: 'cmn-Hans-CN', alias: ['zh-cn', 'zh-hans-cn', 'zh-hans', '簡中文', 'chinese (simplified)', '簡體中文', '简体中文', '普通话']},
-    {value: '粵語', code: 'yue-Hant-HK', alias: ['zh-hk', 'yue', 'cantonese', '廣東話', '粤语']},
-    // 瀏覽器沒有台語，改用自己的辨識器（taigi-rec.js）
-    {value: '台語', code: 'nan-TW', alias: ['nan', 'taigi', 'taiwanese', 'taiwanese (hokkien)', 'hokkien', '臺語', '台语', '台灣話', '閩南語', '闽南语']}
+    {value: '粵語', code: 'yue-Hant-HK', alias: ['zh-hk', 'yue', 'cantonese', '廣東話', '粤语']}
 ];
 const DEFAULT_LANG = 'cmn-Hant-TW';
-const TAIGI = 'nan-TW';
 
 /**
  * 選單值、語言代碼或常見名稱 → 語言代碼。
@@ -126504,9 +126397,9 @@ const matchLang = function (value) {
     return null;
 };
 
-// 中文、日文、粵語、台語句子之間不加空白，其他語言（含韓文）用空白分開
+// 中文、日文、粵語句子之間不加空白，其他語言（含韓文）用空白分開
 const isCJK = function (code) {
-    return /^(cmn|zh|ja|yue|nan)/i.test(String(code || ''));
+    return /^(cmn|zh|ja|yue)/i.test(String(code || ''));
 };
 
 const joinText = function (list, code) {
@@ -126566,7 +126459,6 @@ const shouldRestart = function (wanted, lastError, quickEnds) {
 module.exports = {
     LANGS,
     DEFAULT_LANG,
-    TAIGI,
     matchLang,
     isCJK,
     joinText,
@@ -126624,9 +126516,9 @@ exports.beginVoice = {
 
 // 選單顯示的文字；存進專案的值固定用 stt-core.js 的 LANGS[].value（原作者中文介面的文字）
 exports.lang_List = {
-    'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese', 'Taiwanese (Hokkien)'],
-    'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語', '台語'],
-    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语', '台语'],
+    'en': ['Chinese (Traditional)', 'English', 'Japanese', 'Korean', 'Chinese (Simplified)', 'Cantonese'],
+    'zh-tw': ['繁中文', 'English', '日文', '한국어', '简中文', '粵語'],
+    'zh-cn': ['繁体中文', 'English', '日语', '한국어', '简体中文', '粤语'],
 };
 
 exports.setLang ={
@@ -126714,16 +126606,6 @@ exports.errors = {
         'en': "This language is not supported.",
         'zh-tw': "不支援這個語言",
         'zh-cn': '不支持这个语言'
-    },
-    'taigi-server': {
-        'en': "The Taiwanese recognition server cannot be reached. Please try again later.",
-        'zh-tw': "連不到台語辨識伺服器，請稍後再試",
-        'zh-cn': '连不上台语识别服务器，请稍后再试'
-    },
-    'taigi-busy': {
-        'en': "Too many sentences at once. Please wait a moment before speaking.",
-        'zh-tw': "台語辨識來不及處理，請等一下再說",
-        'zh-cn': '台语识别来不及处理，请稍等再说'
     },
     'bad-lang': {
         'en': "Unknown language.",
@@ -177170,6 +177052,23 @@ const translationMap = {
   featured: true,
   disabled: false,
   internetConnectionRequired: false,
+  useAutoScan: false
+}, {
+  name: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
+    defaultMessage: "Taiwanese to Text",
+    id: "gui.extension.taigiToText.title"
+  }),
+  extensionId: "taigiToText",
+  collaborator: "Andrew Yang",
+  iconURL: "static/osep/taigiToText.png",
+  insetIconURL: "static/osep/taigiToText-small.svg",
+  description: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
+    defaultMessage: "Turn spoken Taiwanese (Hokkien) into text, written in Mandarin words.",
+    id: "gui.extension.taigiToText.description"
+  }),
+  featured: true,
+  disabled: false,
+  internetConnectionRequired: true,
   useAutoScan: false
 }]);
 
@@ -471297,6 +471196,8 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.textKNN.description":"找出最像的几句话来投票，猜新句子是哪一类",
     "gui.extension.hierarchicalClustering.title":"层次聚类",
     "gui.extension.hierarchicalClustering.description":"把相似的数据一层层合并，画出树状图再切成几类",
+    "gui.extension.taigiToText.title":"台语转文字",
+    "gui.extension.taigiToText.description":"说台语（闽南语），自动转成普通话文字",
     "gui.alerts.lostPeripheralConnection": "Scratch与{extensionName}的连接已断开。",
     "gui.alerts.tryAgain": "重试",
     "gui.alerts.download": "下载",
@@ -473017,6 +472918,8 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.textKNN.description":"找出最像的幾句話來投票，猜新句子是哪一類",
     "gui.extension.hierarchicalClustering.title":"階層式分群",
     "gui.extension.hierarchicalClustering.description":"把相似的資料一層層合併，畫出樹狀圖再切成幾群",
+    "gui.extension.taigiToText.title":"台語轉文字",
+    "gui.extension.taigiToText.description":"說台語，自動轉成華語的文字",
     "gui.extension.llmstudio.description":"使用LLM Studio AI的人工智慧模型進行自然語言處理任務",
     "gui.extension.llmstudio.title":"LLM Studio AI",
     "gui.extension.urltxt.description": "訪問網站和取得文字檔內容",

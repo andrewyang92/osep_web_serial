@@ -42,4 +42,5 @@ OSEP_PLUGIN_LIST = [
     'linearRegression',
     'textKNN',
     'hierarchicalClustering',
+    'taigiToText',
 ];
