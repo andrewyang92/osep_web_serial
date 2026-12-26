@@ -262,7 +262,7 @@ OSEP.addText('voicetoTEXT', 'en', {
   faq: [
     {
       q: "Does it understand Taiwanese?",
-      a: "Use the \"Taiwanese to Text\" extension instead."
+      a: "Use the \"Taiwanese Speech Recognition (Breeze)\" extension instead."
     },
     {
       q: "Nothing happens?",

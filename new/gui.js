@@ -97382,7 +97382,7 @@ module.exports = {
 
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
-// 台語轉文字：錄麥克風，一句一句送到 Breeze ASR 26 的伺服器辨識（taigi-rec.js）。
+// 台語語音辨識（Breeze）：錄麥克風，一句一句送到 Breeze ASR 26 的伺服器辨識（taigi-rec.js）。
 // 辨識結果是華語漢字，不是台文。
 const ArgumentType = __webpack_require__(/*! ../../extension-support/argument-type */ "./node_modules/scratch-vm/src/extension-support/argument-type.js");
 const BlockType = __webpack_require__(/*! ../../extension-support/block-type */ "./node_modules/scratch-vm/src/extension-support/block-type.js");
@@ -97961,9 +97961,9 @@ module.exports = TaigiRecognition;
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 exports.name = {
-    'en': 'Taiwanese to Text',
-    'zh-tw': '台語轉文字',
-    'zh-cn': '台语转文字'
+    'en': 'Taiwanese Speech Recognition (Breeze)',
+    'zh-tw': '台語語音辨識（Breeze）',
+    'zh-cn': '台语语音识别（Breeze）'
 };
 
 exports.startListening = {
@@ -177078,7 +177078,7 @@ const translationMap = {
   useAutoScan: false
 }, {
   name: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_1__.FormattedMessage, {
-    defaultMessage: "Taiwanese to Text",
+    defaultMessage: "Taiwanese Speech Recognition (Breeze)",
     id: "gui.extension.taigiToText.title"
   }),
   extensionId: "taigiToText",
@@ -471221,7 +471221,7 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.textKNN.description":"找出最像的几句话来投票，猜新句子是哪一类",
     "gui.extension.hierarchicalClustering.title":"层次聚类",
     "gui.extension.hierarchicalClustering.description":"把相似的数据一层层合并，画出树状图再切成几类",
-    "gui.extension.taigiToText.title":"台语转文字",
+    "gui.extension.taigiToText.title":"台语语音识别（Breeze）",
     "gui.extension.taigiToText.description":"说台语（闽南语），自动转成普通话文字",
     "gui.menuBar.extensionDocs":"扩展功能说明",
     "gui.alerts.lostPeripheralConnection": "Scratch与{extensionName}的连接已断开。",
@@ -472944,7 +472944,7 @@ __webpack_require__.r(__webpack_exports__);
     "gui.extension.textKNN.description":"找出最像的幾句話來投票，猜新句子是哪一類",
     "gui.extension.hierarchicalClustering.title":"階層式分群",
     "gui.extension.hierarchicalClustering.description":"把相似的資料一層層合併，畫出樹狀圖再切成幾群",
-    "gui.extension.taigiToText.title":"台語轉文字",
+    "gui.extension.taigiToText.title":"台語語音辨識（Breeze）",
     "gui.extension.taigiToText.description":"說台語，自動轉成華語的文字",
     "gui.menuBar.extensionDocs":"擴充功能說明",
     "gui.extension.llmstudio.description":"使用LLM Studio AI的人工智慧模型進行自然語言處理任務",

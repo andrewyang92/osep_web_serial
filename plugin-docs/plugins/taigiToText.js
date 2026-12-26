@@ -1,12 +1,12 @@
 /*
- * 台語轉文字 擴充功能說明資料
+ * 台語語音辨識（Breeze） 擴充功能說明資料
  * 積木文字、參數、類型由 tools/extract-plugin.js 從擴充功能原始碼同步；說明文字是手寫的，重新同步時會保留。
  * 說明文字可用簡單格式：空一行=新段落、**粗體**、`程式碼`、開頭「- 」=清單、[[opcode]]=連到這個擴充功能的積木。
  */
 OSEP.addPlugin({
   "id": "taigiToText",
-  "name": "台語轉文字",
-  "nameEn": "Taiwanese to Text",
+  "name": "台語語音辨識（Breeze）",
+  "nameEn": "Taiwanese Speech Recognition (Breeze)",
   "author": "Andrew Yang",
   "updated": "2026-12-25",
   "tags": [

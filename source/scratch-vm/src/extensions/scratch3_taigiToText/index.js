@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
-// 台語轉文字：錄麥克風，一句一句送到 Breeze ASR 26 的伺服器辨識（taigi-rec.js）。
+// 台語語音辨識（Breeze）：錄麥克風，一句一句送到 Breeze ASR 26 的伺服器辨識（taigi-rec.js）。
 // 辨識結果是華語漢字，不是台文。
 const ArgumentType = require('../../extension-support/argument-type');
 const BlockType = require('../../extension-support/block-type');

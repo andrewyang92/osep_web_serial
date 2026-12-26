@@ -1435,7 +1435,7 @@ export default [
   {
     name: (
       <FormattedMessage
-        defaultMessage="Taiwanese to Text"
+        defaultMessage="Taiwanese Speech Recognition (Breeze)"
         description="Name for the Taiwanese speech to text extension"
         id="gui.extension.taigiToText.title"
       />

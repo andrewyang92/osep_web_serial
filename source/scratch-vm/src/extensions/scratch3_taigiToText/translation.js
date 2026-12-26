@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Andrew Yang
 // SPDX-License-Identifier: BSD-3-Clause
 export const name = {
-    'en': 'Taiwanese to Text',
-    'zh-tw': '台語轉文字',
-    'zh-cn': '台语转文字'
+    'en': 'Taiwanese Speech Recognition (Breeze)',
+    'zh-tw': '台語語音辨識（Breeze）',
+    'zh-cn': '台语语音识别（Breeze）'
 };
 
 export const startListening = {

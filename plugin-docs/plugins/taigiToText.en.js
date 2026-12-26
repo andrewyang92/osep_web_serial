@@ -1,5 +1,5 @@
 /*
- * Taiwanese to Text extension: English descriptions.
+ * Taiwanese Speech Recognition (Breeze) extension: English descriptions.
  * Block text, menus and defaults come from plugins/taigiToText.js (synced from the extension source).
  */
 OSEP.addText('taigiToText', 'en', {

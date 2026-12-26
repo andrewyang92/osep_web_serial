@@ -67406,7 +67406,7 @@ export default {
     "gui.extension.textKNN.description":"找出最像的几句话来投票，猜新句子是哪一类",
     "gui.extension.hierarchicalClustering.title":"层次聚类",
     "gui.extension.hierarchicalClustering.description":"把相似的数据一层层合并，画出树状图再切成几类",
-    "gui.extension.taigiToText.title":"台语转文字",
+    "gui.extension.taigiToText.title":"台语语音识别（Breeze）",
     "gui.extension.taigiToText.description":"说台语（闽南语），自动转成普通话文字",
     "gui.extension.gasolass.description":"LASS 环境监测",
     "gui.extension.gasothingspeak.description":"ThingSpeak 物联网平台",
@@ -68346,7 +68346,7 @@ export default {
     "gui.extension.textKNN.description":"找出最像的幾句話來投票，猜新句子是哪一類",
     "gui.extension.hierarchicalClustering.title":"階層式分群",
     "gui.extension.hierarchicalClustering.description":"把相似的資料一層層合併，畫出樹狀圖再切成幾群",
-    "gui.extension.taigiToText.title":"台語轉文字",
+    "gui.extension.taigiToText.title":"台語語音辨識（Breeze）",
     "gui.extension.taigiToText.description":"說台語，自動轉成華語的文字",
     "gui.extension.claude.description":"使用 Claude 的人工智慧模型進行自然語言處理任務",
   }
